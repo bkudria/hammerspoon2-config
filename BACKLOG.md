@@ -15,7 +15,7 @@ Document the Hammerspoon 1 config in `hammerspoon1-legacy-config/`, one file at 
 - [x] Work with user to document `cloak.yue`
 - [x] Work with user to document `extensions.yue`
 - [x] Work with user to document `apps.yue`
-- [ ] Work with user to document `thrust.yue`
+- [x] Work with user to document `thrust.yue`
 - [ ] Work with user to document `actions.yue`
 - [ ] Work with user to document `yasnippets.yue`
 - [ ] Work with user to document `selected_text.yue`
