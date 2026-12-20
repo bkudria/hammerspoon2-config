@@ -29,6 +29,12 @@ Read from the loader, `require.js` in the app bundle, and checked by requiring a
 - IPC keeps working after a failed load only if `hs.ipc.start()` had already run. A failure before it leaves `hs2` unable to connect until a good config is reloaded by hand. So `init.js` starts IPC before it requires anything.
 - With `out/` missing, as after `npm run clean`, `init.js` fails with "Cannot find module './out/init.js'". TypeScript refuses to compile an import of a file that doesn't exist, so this is the one way a missing module reaches Hammerspoon 2.
 
+## Hotkeys
+
+- A key that another app already holds can be bound without any sign of trouble: `hs.hotkey.bind` returns a hotkey and logs nothing, but its callback never runs. Checked with Hammerspoon 1 holding the same key first: Hammerspoon 1 got every press.
+- A Hyper chord that Karabiner sends, with all four modifiers, reaches a key bound with `["cmd", "alt", "shift", "ctrl"]`.
+- The backtick key can be named `` "`" `` or `"grave"`.
+
 ## On-screen messages
 
 - `hs.ui.alert` takes a font, a duration, padding and a position, and nothing else. A message with its own colours needs `hs.canvas` or `hs.ui.window`.
