@@ -6,8 +6,8 @@ The config is being ported from a Hammerspoon 1 config, piece by piece. Each pie
 
 Hammerspoon 2 loads `init.js` from its config directory, and nothing else. On this machine that directory, `~/.config/Hammerspoon2`, is a symlink to this repo, so the working tree is the live config.
 
-- `init.js` stays plain JavaScript, and small: it is the part that has to work when the compiled config doesn't. It starts IPC, requires the compiled output, `out/init.js`, and opens the console if that fails to load.
-- `init.ts` is the entry point of the config proper, and `src/` holds its modules. `npm run build` compiles them with `tsc` into `out/`, which git ignores. `npm run watch` recompiles on save, and `npm run clean` removes `out/`.
+- `init.js` stays plain JavaScript, and small: it is the part that has to work when the compiled config doesn't. It starts IPC, requires the compiled output, `out/config.js`, and opens the console if that fails to load.
+- `config.ts` is the entry point of the config proper, and `src/` holds its modules. `npm run build` compiles them with `tsc` into `out/`, which git ignores. `npm run watch` recompiles on save, and `npm run clean` removes `out/`.
 - A build that fails type-checking writes nothing, so `out/` keeps the last build that passed.
 - A new build takes effect when Hammerspoon 2 reloads, which it does not do on its own. `npm run reload` builds, reloads, and waits for the config to load. If the load fails, it prints the errors and exits with status 1. `node scripts/reload.js --help` has the details.
 - `npm test` builds, then runs the tests in `test/` with Node's built-in runner.
@@ -21,8 +21,8 @@ Hammerspoon 2 loads `init.js` from its config directory, and nothing else. On th
 
 Start with the least structure that works, and reshape it when a piece needs more.
 
-- **`init.ts` holds the key map and starts the modules.** Every Hyper key is listed there once, with a description and its action, and `src/hyper.ts` binds the list. Hyper is `cmd+alt+shift+ctrl`. A module exports its actions and doesn't know its keys.
-- **No file calls `hs` when it is loaded.** A module with something to set up exports a function for `init.ts` to call, as `src/clock.ts` exports `startHourlyTime`. The tests depend on this: they load the compiled files in Node, where there is no `hs`.
+- **`config.ts` holds the key map and starts the modules.** Every Hyper key is listed there once, with a description and its action, in a call to `Hyper` from `src/hyper.ts`, which binds them. Hyper is `cmd+alt+shift+ctrl`. A module exports its actions and doesn't know its keys.
+- **No file calls `hs` when it is loaded.** A module with something to set up exports a function for `config.ts` to call, as `src/clock.ts` exports `startHourlyTime`. The tests depend on this: they load the compiled files in Node, where there is no `hs`.
 - **Logic is kept apart from the `hs` calls.** What can be decided without the Mac, such as which hour to show or where a box goes on a screen, is a plain function, written test-first. Its tests are in `test/<module>.test.js`, require the compiled output, and use no stand-in for `hs`.
 - **Code that calls `hs` stays thin.** It is checked by hand or from the shell.
 

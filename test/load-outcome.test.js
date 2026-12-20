@@ -10,7 +10,7 @@ const started = message('debug', 'Loading user config from: file:///Users/someon
 const loadingModule = message('debug', 'Loading module: ui')
 const complete = message('debug', 'User config complete')
 const exception = message('error', 'JavaScript Exception: Error: Deliberate failure')
-const trace = message('error', 'Stack trace: @file:///Users/someone/.config/Hammerspoon2/out/init.js:4:16')
+const trace = message('error', 'Stack trace: @file:///Users/someone/.config/Hammerspoon2/out/config.js:4:16')
 const failed = message('error', 'User config failed to load')
 
 test('a load that completed has loaded', () => {

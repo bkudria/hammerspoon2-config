@@ -7,12 +7,12 @@ Checked against Hammerspoon 2.0.0-rc.1.
 - Hammerspoon 2 shows nothing on screen: no alert, no notification, and the console window stays closed. The only signs are three errors in the console: "JavaScript Exception: Error: …" with the message, "Stack trace: …", and "User config failed to load".
 - Loading stops at the exception, so the rest of the config doesn't run. With keys bound in the config, that means dead keys and no hint why.
 - So `init.js` catches a failure of the compiled config, opens the console and throws the error again. Hammerspoon 2 then logs it as before, with the stack trace of where it was first thrown.
-- With `out/` missing, as after `npm run clean`, `init.js` fails with "Cannot find module './out/init.js'". TypeScript refuses to compile an import of a file that doesn't exist, so a missing build is the one way a missing module reaches Hammerspoon 2.
+- With `out/` missing, as after `npm run clean`, `init.js` fails with "Cannot find module './out/config.js'". TypeScript refuses to compile an import of a file that doesn't exist, so a missing build is the one way a missing module reaches Hammerspoon 2.
 
 ## Reading a stack trace
 
-- The positions are in the compiled files, such as `out/init.js:4:16`, and not in the TypeScript sources, although source maps are built.
-- For a required file the line is one more than the line in that file: a `throw` on line 3 of `out/init.js` is reported at line 4. For `init.js` itself the line is exact.
+- The positions are in the compiled files, such as `out/config.js:4:16`, and not in the TypeScript sources, although source maps are built.
+- For a required file the line is one more than the line in that file: a `throw` on line 3 of `out/config.js` is reported at line 4. For `init.js` itself the line is exact.
 
 ## A callback that fails
 

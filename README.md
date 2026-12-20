@@ -37,7 +37,7 @@ The build compiles the TypeScript into `out/`, which `init.js` loads. Reload Ham
 ## Layout
 
 - `init.js` is what Hammerspoon 2 loads. It is plain JavaScript: it starts IPC, loads the compiled config, and opens the console if that fails.
-- `init.ts` lists every Hyper key with its action, and starts the modules.
+- `config.ts` lists every Hyper key with its action, and starts the modules.
 - `src/` holds the modules.
 - `test/` holds the tests. They cover the logic that needs no Mac, and run in Node against the compiled output.
 - `scripts/` holds the tooling that runs in Node.

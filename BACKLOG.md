@@ -25,5 +25,5 @@ The structure was walked on paper through three pieces that come after the clock
 - **The overlay shows one message at a time, for two seconds.** A menu's name has to stay up while the menu is open, and the hourly time must not replace it. Each caller needs a message of its own, with a way to take it down.
 - **A key left to another tool needs an entry with no action**, so that the map shows it is taken.
 - **Opening an app returns a promise**, so the type of an action has to allow one.
-- **One module that fails to start stops the whole load.** With several modules, `init.ts` should start each one separately, say which one failed, and go on with the rest. Timing each module's start belongs here too.
+- **One module that fails to start stops the whole load.** With several modules, `config.ts` should start each one separately, say which one failed, and go on with the rest. Timing each module's start belongs here too.
 - **The mode has to last across reloads.** A `mode` module can own it, save it with `hs.userdefaults`, and tell the others when it changes.

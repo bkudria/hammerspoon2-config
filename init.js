@@ -2,7 +2,7 @@
 hs.ipc.start()
 
 try {
-  require("./out/init.js")
+  require("./out/config.js")
 } catch (error) {
   // Hammerspoon 2 logs the error and shows nothing; the console is where it logs it
   hs.openConsole()
