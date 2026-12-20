@@ -29,7 +29,9 @@ Check the API before using it, and don't carry over what you know of Hammerspoon
 
 `hammerspoon1-legacy-config/` is a copy of the Hammerspoon 1 config that this one replaces. It is a temporary reference: it exists only on this machine, `.git/info/exclude` ignores it, and it will be deleted once the port is done. Read it; don't edit it, build on it or commit it.
 
-It is written in Yuescript (`.yue`), which compiles to Lua. `init.lua` installs the Yuescript loader and requires `index.yue`, which loads the other modules and binds the keys. `Spoons/` holds third-party code.
+It is written in Yuescript (`.yue`), which compiles to Lua. `init.lua` installs the Yuescript loader and requires `index`, which loads the other modules and binds the keys. `Spoons/` holds third-party code.
+
+The live config, in `~/.hammerspoon`, also holds a compiled `.lua` twin beside each `.yue` file, and the twins are what Hammerspoon 1 runs: Lua finds `index.lua` before the Yuescript loader is asked. The copy leaves the twins out. A twin can be older than its source.
 
 ## Working through the backlog
 
@@ -52,6 +54,7 @@ A document has these parts:
 To write one:
 
 - Compare the legacy copy with the live config in `~/.hammerspoon` first, and report any difference before going on.
+- Compare the file's twin with its source: compile the source with `yue -p`, and ignore comments and blank lines. Where they differ, the twin is what happens and the source is what the user last intended, so the document records both.
 - Read the file, and for the reasons read its history: the live config is tracked in the dotfiles repo rooted at `~`. Its `spec/` directory tests `drive.yue`.
 - Ask the user what the code and the history can't say: why something was built, whether they still use it, what an outside tool does on its side.
 - Hammerspoon 1 still runs the live config. Before each query of it, through the `hs` command or otherwise, show the user the exact command and wait for a yes.
