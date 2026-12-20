@@ -27,9 +27,9 @@ The first piece is the clock, together with the groundwork that every later piec
   - Then bind the key to show that text in a plain `hs.ui.alert`.
   - The key is Hyper `0` while the clock is built. Hammerspoon 1 holds Hyper `` ` ``, and a key it holds never reaches Hammerspoon 2: `NOTES.md` records the experiment.
 
-- [ ] **Show the date on a second Hyper key.**
+- [x] **Show the date on a second Hyper key.**
   - Write a failing test first: the text for a given day is two lines, the weekday and then the month with a two-digit day, such as "Sunday" over "December 20".
-  - Then bind it to a second spare key, agreed with the user, since Hammerspoon 1 holds Hyper `1`.
+  - Then bind it to a second spare key, since Hammerspoon 1 holds Hyper `1`. The key is Hyper `9`.
   - With a second key to place, decide in the structure review where the Hyper keys are declared, and what to keep of the old config's single key map.
 
 - [ ] **Draw it like the old clock.** Replace the plain alert with an `hs.canvas` overlay: Futura Bold at 200 points, centred, in red (`#fb4934`) on a near-black box (`#282828`, 90% opaque) with 10-point rounded corners and no border. It fades in and out over 0.15 seconds, and stays for 2 seconds.
