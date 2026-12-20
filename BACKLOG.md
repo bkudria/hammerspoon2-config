@@ -24,7 +24,7 @@ Document the Hammerspoon 1 config in `hammerspoon1-legacy-config/`, one file at 
 - [x] Work with user to document `paster.yue`
 - [x] Work with user to document `hyper.yue`
 - [x] Work with user to document `dispatch.yue`
-- [ ] Work with user to document `deck.yue`
+- [x] Work with user to document `deck.yue`
 - [ ] Work with user to document `matte.yue`
 - [ ] Work with user to document `gates.yue`
 - [ ] Work with user to document `light.yue`
