@@ -8,6 +8,7 @@ What building this config has taught about Hammerspoon 2: where it differs from 
 - `hs2` doesn't take code as an argument, as Hammerspoon 1's `hs -c` did. It reads JavaScript from standard input, with `--no-prompt` when the input is piped. It prints the value of what it ran, an array or object as JSON that `jq` can read, and nothing for `undefined`. It runs the input a line at a time, so a statement can't span lines. In zsh, `echo` turns a `\n` inside the JavaScript into a real line break, which splits the statement; `printf '%s\n'` passes it through.
 - Calling `hs.reload()` through `hs2` does reload, but `hs2` then exits with status 1 and "Hammerspoon 2 did not reply": the reload ends the old runtime before it can answer. Starting the reload from a timer lets the answer go out first, which is what `npm run reload` does.
 - `hs.consoleHistory()` returns the console's messages, and they survive a reload. Each reload leaves "Destroying JSContext", "Creating JSContext", "Loading user config from …" and "User config complete", so a reload can be confirmed from the shell.
+- The console keeps a limited number of messages at each level, set by "Console history length" in its settings: 100 on this Mac. Older ones are dropped, so a log that has to cover days must be read before it rolls over.
 - `npm run reload` confirms it that way. After asking for the reload it reads the messages logged since, waits for the load to end, and on a failed load prints the errors and exits with status 1. It knows the load by the wording of Hammerspoon 2's own messages, so if a new version words them differently the command will wait ten seconds and say the load didn't finish.
 
 ## Building
@@ -32,6 +33,10 @@ Read from the loader, `require.js` in the app bundle, and checked by requiring a
 ## When a callback fails
 
 - An exception thrown in a timer's callback is logged like a failed load's, as "JavaScript Exception: Error: …" and "Stack trace: …", and nothing shows on screen. The config keeps running, and later callbacks still fire. A hotkey's callback has not been checked.
+
+## Timers
+
+- A timer from `hs.timer.doAfter` set for the next full hour fired 16 milliseconds after it, with the Mac awake throughout.
 
 ## Hotkeys
 
