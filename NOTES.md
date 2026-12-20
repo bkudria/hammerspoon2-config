@@ -14,11 +14,18 @@ What building this config has taught about Hammerspoon 2: where it differs from 
 
 - Hammerspoon 2 loads only its `init.js`. Here that file requires `out/init.js`, so the compiled files run as they stand at the next launch or reload, whether or not the build that wrote them passed. `tsc` writes its output even when type-checking fails, so `tsconfig.json` sets `noEmitOnError`: a failed build then writes nothing, and `out/` keeps the last build that passed.
 
+## Requiring files
+
+Read from the loader, `require.js` in the app bundle, and checked by requiring a compiled file through `hs2`:
+
+- A path can leave out its extension: `require` tries the path as given, then with `.js`, `.json` and `/index.js`. So a TypeScript `import` of `"./src/clock"` works as `tsc` compiles it.
+- A name with no leading `./`, `../`, `/` or `~/` is never looked up in `node_modules`. It only matches the Node built-ins that Hammerspoon 2 implements itself.
+
 ## When the config fails to load
 
 - Nothing appears on screen: no alert, no notification, and the console window doesn't open. The only signs are three errors in the console: "JavaScript Exception: Error: …" with the message, "Stack trace: …", and "User config failed to load". A good load ends with "User config complete" instead. So `init.js` catches a failure of the compiled config, opens the console and throws the error again. Hammerspoon 2 then logs it as before, with the stack trace of where it was first thrown.
 - Loading stops at the exception, so the rest of the config doesn't run.
-- The stack trace gives positions in the compiled files, such as `out/init.js:4:16`, and not in the TypeScript sources, although source maps are built.
+- The stack trace gives positions in the compiled files, such as `out/init.js:4:16`, and not in the TypeScript sources, although source maps are built. For a required file the line is one more than the line in that file: a `throw` on line 3 of `out/init.js` is reported at line 4. For `init.js` itself the line is exact.
 - IPC keeps working after a failed load only if `hs.ipc.start()` had already run. A failure before it leaves `hs2` unable to connect until a good config is reloaded by hand. So `init.js` starts IPC before it requires anything.
 - With `out/` missing, as after `npm run clean`, `init.js` fails with "Cannot find module './out/init.js'". TypeScript refuses to compile an import of a file that doesn't exist, so this is the one way a missing module reaches Hammerspoon 2.
 
