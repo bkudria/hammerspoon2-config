@@ -1,3 +1,5 @@
+import { type OverlayStyle, showOverlay } from "./overlay"
+
 const twoDigits = (value: number): string => String(value).padStart(2, "0")
 
 export function timeText(moment: Date): string {
@@ -11,10 +13,12 @@ export function dateText(day: Date): string {
   return `${weekday.format(day)}\n${month.format(day)} ${twoDigits(day.getDate())}`
 }
 
+const style: OverlayStyle = { font: "Futura-Bold", size: 200, color: "#fb4934" }
+
 export function showTime(): void {
-  hs.ui.alert(timeText(new Date())).show()
+  showOverlay(timeText(new Date()), style)
 }
 
 export function showDate(): void {
-  hs.ui.alert(dateText(new Date())).show()
+  showOverlay(dateText(new Date()), style)
 }
