@@ -5,13 +5,22 @@ What building this config has taught about Hammerspoon 2: where it differs from 
 ## Reaching it from the shell
 
 - `hs2` can't connect until the config has called `hs.ipc.start()`. Before that it exits with status 1 and the message "Cannot connect to the Hammerspoon 2 IPC broker".
-- `hs2` doesn't take code as an argument, as Hammerspoon 1's `hs -c` did. It reads JavaScript from standard input, with `--no-prompt` when the input is piped. It prints the value of what it ran, an array or object as JSON that `jq` can read, and nothing for `undefined`.
+- `hs2` doesn't take code as an argument, as Hammerspoon 1's `hs -c` did. It reads JavaScript from standard input, with `--no-prompt` when the input is piped. It prints the value of what it ran, an array or object as JSON that `jq` can read, and nothing for `undefined`. It runs the input a line at a time, so a statement can't span lines.
 - Calling `hs.reload()` through `hs2` does reload, but `hs2` then exits with status 1 and "Hammerspoon 2 did not reply": the reload ends the old runtime before it can answer. Starting the reload from a timer lets the answer go out first, which is what `npm run reload` does.
 - `hs.consoleHistory()` returns the console's messages, and they survive a reload. Each reload leaves "Destroying JSContext", "Creating JSContext", "Loading user config from …" and "User config complete", so a reload can be confirmed from the shell.
+- `npm run reload` confirms it that way. After asking for the reload it reads the messages logged since, waits for the load to end, and on a failed load prints the errors and exits with status 1. It knows the load by the wording of Hammerspoon 2's own messages, so if a new version words them differently the command will wait ten seconds and say the load didn't finish.
 
 ## Building
 
 - Hammerspoon 2 loads only its `init.js`. Here that file requires `out/init.js`, so the compiled files run as they stand at the next launch or reload, whether or not the build that wrote them passed. `tsc` writes its output even when type-checking fails, so `tsconfig.json` sets `noEmitOnError`: a failed build then writes nothing, and `out/` keeps the last build that passed.
+
+## When the config fails to load
+
+- Nothing appears on screen: no alert, no notification, and the console window doesn't open. The only signs are three errors in the console: "JavaScript Exception: Error: …" with the message, "Stack trace: …", and "User config failed to load". A good load ends with "User config complete" instead.
+- Loading stops at the exception, so the rest of the config doesn't run.
+- The stack trace gives positions in the compiled files, such as `out/init.js:4:16`, and not in the TypeScript sources, although source maps are built.
+- IPC keeps working after a failed load only if `hs.ipc.start()` had already run. A failure before it leaves `hs2` unable to connect until a good config is reloaded by hand.
+- With `out/` missing, as after `npm run clean`, `init.js` fails with "Cannot find module './out/init.js'". TypeScript refuses to compile an import of a file that doesn't exist, so this is the one way a missing module reaches Hammerspoon 2.
 
 ## On-screen messages
 

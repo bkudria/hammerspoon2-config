@@ -1,0 +1,54 @@
+'use strict'
+
+const test = require('node:test')
+const assert = require('node:assert/strict')
+const { loadOutcome } = require('../scripts/load-outcome')
+
+const message = (level, text) => ({ level, message: text })
+
+const started = message('debug', 'Loading user config from: file:///Users/someone/.config/Hammerspoon2/init.js...')
+const loadingModule = message('debug', 'Loading module: ui')
+const complete = message('debug', 'User config complete')
+const exception = message('error', 'JavaScript Exception: Error: Deliberate failure')
+const trace = message('error', 'Stack trace: @file:///Users/someone/.config/Hammerspoon2/out/init.js:4:16')
+const failed = message('error', 'User config failed to load')
+
+test('a load that completed has loaded', () => {
+  assert.deepEqual(loadOutcome([started, loadingModule, complete]), { status: 'loaded' })
+})
+
+test('a load that threw has failed, with the errors it logged', () => {
+  assert.deepEqual(loadOutcome([started, loadingModule, exception, trace, failed]), {
+    status: 'failed',
+    errors: [exception.message, trace.message],
+  })
+})
+
+test('a load that has started and not finished is still loading', () => {
+  assert.deepEqual(loadOutcome([started, loadingModule]), { status: 'loading' })
+})
+
+test('before the reload has started, it is still loading', () => {
+  const destroying = message('debug', 'Destroying JSContext: 5EBEDC59-0E6C-42A8-AE21-C13E8800EBD4')
+  assert.deepEqual(loadOutcome([]), { status: 'loading' })
+  assert.deepEqual(loadOutcome([destroying]), { status: 'loading' })
+})
+
+test('only the latest load counts', () => {
+  const earlierFailure = [started, exception, trace, failed]
+  const earlierSuccess = [started, complete]
+  assert.deepEqual(loadOutcome([...earlierFailure, started, complete]), { status: 'loaded' })
+  assert.deepEqual(loadOutcome([...earlierFailure, started]), { status: 'loading' })
+  assert.deepEqual(loadOutcome([...earlierSuccess, started, exception, trace, failed]), {
+    status: 'failed',
+    errors: [exception.message, trace.message],
+  })
+})
+
+test('an error logged before the load is not one of its errors', () => {
+  const unrelated = message('error', 'JavaScript Exception: Error: from a timer in the old config')
+  assert.deepEqual(loadOutcome([unrelated, started, exception, trace, failed]), {
+    status: 'failed',
+    errors: [exception.message, trace.message],
+  })
+})
