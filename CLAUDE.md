@@ -15,13 +15,15 @@ Hammerspoon 2 loads `init.js` from its config directory. On this machine that di
 
 `require` follows CommonJS, with two rules of Hammerspoon 2's own. A local path needs its leading `./`. And only `init.js` runs at global scope: a required file's top-level declarations are private to it, so files share state through their exports.
 
-## API reference
+## References
 
 Check the API before using it, and don't carry over what you know of Hammerspoon 1: the modules were reorganised, and several are gone.
 
 - `hammerspoon.d.ts` declares every module, type and method, with its documentation. It runs to about 17,000 lines, so search it instead of reading it whole.
-- The app bundles the rendered reference and its guides as HTML, under `/Applications/Hammerspoon 2.app/Contents/Resources/js/html/`. `migration-guide.html` maps each Hammerspoon 1 module to its replacement, or says it is gone. `getting-started.html` covers object lifetime and `require`.
-- The same reference is online at https://www.hammerspoon.org/2/.
+- [Hammerspoon 1 to 2 migration guide](https://www.hammerspoon.org/2/latest/js/migration-guide.html): maps each Hammerspoon 1 module to its replacement, or says it is gone.
+- [Hammerspoon 2 API reference](https://www.hammerspoon.org/2/latest/js/index.html)
+- [Hammerspoon 1 API docs](https://www.hammerspoon.org/docs/index.html), for reading the legacy config.
+- [Yuescript language reference](https://yuescript.org/all-in-one/), for reading the legacy config.
 
 ## The legacy config
 
