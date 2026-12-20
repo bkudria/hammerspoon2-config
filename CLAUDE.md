@@ -41,11 +41,19 @@ Start with the least structure that works, and reshape it when a piece needs mor
 Check the API before using it, and don't carry over what you know of Hammerspoon 1: the modules were reorganised, and several are gone.
 
 - `hammerspoon.d.ts` declares every module, type and method, with its documentation. It runs to about 17,000 lines, so search it instead of reading it whole.
-- `docs/hs2/` records what building this config has taught about Hammerspoon 2 that its own documentation doesn't say, one topic to a file: `shell`, `console`, `loading`, `errors`, `hotkeys`, `drawing`, `timers` and `missing`. Read a topic before working in its area. When you find out something new, a pitfall above all, add it there, and say how it was checked.
+- `docs/hs2/` records what building this config has taught about Hammerspoon 2 that its own documentation doesn't say, one topic to a file. List the directory, and read a topic before working in its area.
 - [Hammerspoon 1 to 2 migration guide](https://www.hammerspoon.org/2/latest/js/migration-guide.html): maps each Hammerspoon 1 module to its replacement, or says it is gone.
 - [Hammerspoon 2 API reference](https://www.hammerspoon.org/2/latest/js/index.html)
 - [Hammerspoon 1 API docs](https://www.hammerspoon.org/docs/index.html), for reading the legacy config.
 - [Yuescript language reference](https://yuescript.org/all-in-one/), for reading the legacy config.
+
+## Keeping `docs/`
+
+`docs/` is Claude's to keep. Organise it however you see fit: add, split, merge, rename and remove files and directories there without asking.
+
+- When you find out something about Hammerspoon 2 that its documentation doesn't say, a pitfall above all, add it to `docs/hs2/`, and say how it was checked.
+- Correct or remove what turns out to be wrong, or stops being true with a new version of Hammerspoon 2.
+- When a file moves, fix what points at it: this file, `README.md` and `BACKLOG.md`.
 
 ## Porting a piece
 
