@@ -9,7 +9,7 @@ Document the Hammerspoon 1 config in `hammerspoon1-legacy-config/`, one file at 
 - [x] Work with user to document `gruvbox.yue`
 - [x] Work with user to document `loader.yue`
 - [x] Work with user to document `clock.yue`
-- [ ] Work with user to document `flux.yue`
+- [x] Work with user to document `flux.yue`
 - [ ] Work with user to document `settings.yue`
 - [ ] Work with user to document `screens.yue`
 - [ ] Work with user to document `cloak.yue`
