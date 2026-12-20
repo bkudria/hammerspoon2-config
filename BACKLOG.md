@@ -19,7 +19,7 @@ Document the Hammerspoon 1 config in `hammerspoon1-legacy-config/`, one file at 
 - [x] Work with user to document `actions.yue`
 - [x] Work with user to document `yasnippets.yue`
 - [x] Work with user to document `selected_text.yue`
-- [ ] Work with user to document `typer.yue`
+- [x] Work with user to document `typer.yue`
 - [ ] Work with user to document `clipper.yue`
 - [ ] Work with user to document `paster.yue`
 - [ ] Work with user to document `hyper.yue`
