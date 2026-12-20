@@ -42,14 +42,15 @@ The first piece is the clock, together with the groundwork that every later piec
   - Recompiling brings into effect the swap of the remote's `screen` and `power` buttons that the sources already hold.
   - Then bind the time and the date to those keys in Hammerspoon 2, in place of the spare ones.
 
-- [ ] **Show the time at every full hour.** Day and night, and only at the top of the hour.
+- [x] **Show the time at every full hour.** Day and night, and only at the top of the hour.
   - Write failing tests first: when the next full hour comes after a given moment; and whether a timer that fires at a given moment shows anything, and which hour.
   - A firing within a minute of a full hour shows that hour, so one that comes a second early shows `14:00`. A firing further off, such as at 14:37 after a wake, shows nothing. No hour shows twice.
   - Then schedule it, and log each display to the console, so that the trial can be checked from the shell.
 
 - [ ] **Try it beside Hammerspoon 1.** Use it through at least one sleep and wake. The keys are Hammerspoon 2's by then, and both apps show the time at each full hour.
   - From the console, check that the time showed once at each full hour the Mac was awake, and never late.
-  - How long the trial runs is agreed with the user when it starts.
+  - The trial started at noon on 20 December 2026 and runs until the next morning.
+  - The console keeps only its last 100 messages at each level, so read it before more than a day has passed.
 
 - [ ] **Switch the clock off in Hammerspoon 1.** In the old config, remove the hourly display from `clock.yue`, which is all that is left of the clock there. Its `clock` module keeps running, because `flux` needs the sunrise and sunset it works out.
   - Recompile `clock.yue` with `yue`, and reload Hammerspoon 1.
