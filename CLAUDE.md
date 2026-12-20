@@ -1,6 +1,6 @@
 This repo is a Hammerspoon 2 configuration, written in TypeScript. Hammerspoon 2 is a rewrite of Hammerspoon: a Swift app that runs a JavaScript config in JavaScriptCore, where Hammerspoon 1 ran Lua.
 
-The config is being ported from a Hammerspoon 1 config, piece by piece. Each piece is built here, tried, and then switched off in Hammerspoon 1, which keeps running the rest. So far the clock is ported. `BACKLOG.md` lists what comes next.
+The config is being ported from a Hammerspoon 1 config, piece by piece. Each piece is built here, tried, and then switched off in Hammerspoon 1, which keeps running the rest. `BACKLOG.md` says how far the port has got and what comes next.
 
 ## How it loads and builds
 
