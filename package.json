@@ -2,7 +2,7 @@
   "name": "hammerspoon2-config",
   "version": "1.0.0",
   "private": true,
-  "description": "Third-party JS libraries for Hammerspoon 2.\nRun `npm run bundle` after adding packages with `npm install <package>`.",
+  "description": "A Hammerspoon 2 configuration, written in TypeScript.",
   "dependencies": {},
   "scripts": {
     "build": "tsc",
