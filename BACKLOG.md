@@ -20,7 +20,7 @@ The clock is built: Hyper `` ` `` shows the time, Hyper `1` the date, and the ti
 
 Hyper and a letter opens an app, or brings it to the front, through `hs.application.launchOrFocus`. Each app has its own file in `src/apps/`. The keys are on spare letters while Hammerspoon 1 still holds the real ones: A Chrome, F Emacs, H Slack, J Notion, M Reeder, O iTerm, P Zoom. Island and Notion Calendar are left out, as neither is installed, and so is 1Password, which has had no key since February 2025.
 
-- [ ] **Review the structure with the user.**
+- [x] **Review the structure with the user.**
 - [ ] **Try the cases `launchOrFocus` wasn't tried on.** Emacs with no frames, which Hammerspoon 1 handled with `emacsclient`, and Chrome with no windows. `docs/hs2/applications.md` says what was tried. Port the window handling for any app where it falls short.
 - [ ] **Port the second press.** Chrome, Slack, Emacs and iTerm do something more when their key is pressed with the app already in front; see requirement 2 of `legacy-docs/apps.yue.md`. Each goes in its app's file.
 - [ ] **Move each app to its real letter.** Remove its key from `index.yue` in Hammerspoon 1, recompile, have the user reload it, then move the key in `config.ts`. An app moves once its second press is ported, so it loses nothing. Note in `legacy-docs/apps.yue.md` and `legacy-docs/index.yue.md` what was ported.
