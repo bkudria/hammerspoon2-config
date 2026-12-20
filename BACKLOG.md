@@ -22,8 +22,7 @@ Hyper and a letter opens an app, or brings it to the front, through `hs.applicat
 
 - [x] **Review the structure with the user.**
 - [x] **Move each app to its real letter.** All seven moved at once, before their second press was ported, so Chrome, Slack, Emacs and iTerm do nothing more on a second press until it is.
-- [ ] **Try the cases `launchOrFocus` wasn't tried on.** Emacs with no frames, which Hammerspoon 1 handled with `emacsclient`, and Chrome with no windows. `docs/hs2/applications.md` says what was tried. Port the window handling for any app where it falls short.
-- [ ] **Port the second press.** Chrome, Slack, Emacs and iTerm do something more when their key is pressed with the app already in front; see requirement 2 of `legacy-docs/apps.yue.md`. Each goes in its app's file.
+Left out for now, at the user's choice: the second press (requirement 2 of `legacy-docs/apps.yue.md`), which the user rarely used, and Emacs with no frames, which Hammerspoon 1 handled with `emacsclient` and nobody has tried with `launchOrFocus`. Either can come back as an item of its own, in the app's file.
 
 ## What the next pieces will need
 
