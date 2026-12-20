@@ -9,7 +9,7 @@ Hammerspoon 2 loads `init.js` from its config directory, and nothing else. On th
 - `init.js` stays plain JavaScript, and small: it is the part that has to work when the compiled config doesn't. It starts IPC, requires the compiled output, `out/init.js`, and opens the console if that fails to load.
 - `init.ts` is the entry point of the config proper, and `src/` holds its modules. `npm run build` compiles them with `tsc` into `out/`, which git ignores. `npm run watch` recompiles on save, and `npm run clean` removes `out/`.
 - A build that fails type-checking writes nothing, so `out/` keeps the last build that passed.
-- A new build takes effect when Hammerspoon 2 reloads, which it does not do on its own. `npm run reload` builds, reloads, and waits for the config to load. If the load fails, it prints the errors and exits with status 1.
+- A new build takes effect when Hammerspoon 2 reloads, which it does not do on its own. `npm run reload` builds, reloads, and waits for the config to load. If the load fails, it prints the errors and exits with status 1. `node scripts/reload.js --help` has the details.
 - `npm test` builds, then runs the tests in `test/` with Node's built-in runner.
 - `hammerspoon.d.ts` is a symlink into the app bundle, so the types match the installed version. It declares `hs`, `console` and the `HS*` types as globals; nothing imports them.
 - `tsconfig.json` compiles `*.ts` and `src/**/*.ts` as CommonJS, in strict mode.

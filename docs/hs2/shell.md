@@ -30,4 +30,4 @@ Checked against Hammerspoon 2.0.0-rc.1.
   void hs.timer.doAfter(0.1, () => hs.reload())
   ```
 
-- `npm run reload` does this, and then confirms the load from the console's history; see `console.md`. It knows a load by the wording of Hammerspoon 2's own messages. If a new version words them differently, the command will wait ten seconds and say that the load didn't finish.
+- `npm run reload` does this, and then confirms the load from the console's history; see `console.md`. `node scripts/reload.js --help` says how it works, what its exit statuses mean, and where it would break with a new version of Hammerspoon 2.
