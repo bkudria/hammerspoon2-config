@@ -22,14 +22,14 @@ The first piece is the clock, together with the groundwork that every later piec
   - If a failed load is silent or unclear, make it say what failed and where, with a failing test first for any logic in the report.
   - Startup timing waits until there is a second module to time.
 
-- [ ] **Show the time on Hyper `` ` ``.** Hyper is `cmd+alt+shift+ctrl`.
+- [ ] **Show the time on a Hyper key.** Hyper is `cmd+alt+shift+ctrl`.
   - Write a failing test first: the text for a given moment is the 24-hour time, such as `14:00`, `09:05` and `00:00`. This sets up `npm test`.
   - Then bind the key to show that text in a plain `hs.ui.alert`.
-  - Press the key while Hammerspoon 1 still holds it, and record which app acts. Then decide with the user how the two apps share the keys during the trial: Hammerspoon 1's keys go off first, or Hammerspoon 2's use other modifiers for a while.
+  - The key is Hyper `0` while the clock is built. Hammerspoon 1 holds Hyper `` ` ``, and a key it holds never reaches Hammerspoon 2: `NOTES.md` records the experiment.
 
-- [ ] **Show the date on Hyper `1`.**
+- [ ] **Show the date on a second Hyper key.**
   - Write a failing test first: the text for a given day is two lines, the weekday and then the month with a two-digit day, such as "Sunday" over "December 20".
-  - Then bind the key.
+  - Then bind it to a second spare key, agreed with the user, since Hammerspoon 1 holds Hyper `1`.
   - With a second key to place, decide in the structure review where the Hyper keys are declared, and what to keep of the old config's single key map.
 
 - [ ] **Draw it like the old clock.** Replace the plain alert with an `hs.canvas` overlay: Futura Bold at 200 points, centred, in red (`#fb4934`) on a near-black box (`#282828`, 90% opaque) with 10-point rounded corners and no border. It fades in and out over 0.15 seconds, and stays for 2 seconds.
@@ -37,19 +37,22 @@ The first piece is the clock, together with the groundwork that every later piec
   - Showing it again while it is up replaces what is there.
   - Any calculation the drawing needs, such as the box's size and place, starts with a failing test. The drawing itself is checked by eye against Hammerspoon 1's, including over a full-screen app.
 
+- [ ] **Move the clock's keys to Hammerspoon 2.** Once the new clock draws like the old one, it takes over Hyper `` ` `` and `1`.
+  - In the old config, remove the two keys from `index.yue`. Hammerspoon 1 runs the compiled files, so recompile `index.yue` and `apps.yue` with `yue`, and reload it.
+  - Recompiling brings into effect the swap of the remote's `screen` and `power` buttons that the sources already hold.
+  - Then bind the time and the date to those keys in Hammerspoon 2, in place of the spare ones.
+
 - [ ] **Show the time at every full hour.** Day and night, and only at the top of the hour.
   - Write failing tests first: when the next full hour comes after a given moment; and whether a timer that fires at a given moment shows anything, and which hour.
   - A firing within a minute of a full hour shows that hour, so one that comes a second early shows `14:00`. A firing further off, such as at 14:37 after a wake, shows nothing. No hour shows twice.
   - Then schedule it, and log each display to the console, so that the trial can be checked from the shell.
 
-- [ ] **Try it beside Hammerspoon 1.** Use it through at least one sleep and wake, with the keys arranged as the earlier experiment decided.
+- [ ] **Try it beside Hammerspoon 1.** Use it through at least one sleep and wake. The keys are Hammerspoon 2's by then, and both apps show the time at each full hour.
   - From the console, check that the time showed once at each full hour the Mac was awake, and never late.
-  - How long the trial runs is agreed with the user once the experiment's result is known.
+  - How long the trial runs is agreed with the user when it starts.
 
-- [ ] **Switch the clock off in Hammerspoon 1.** In the old config, remove Hyper `` ` `` and `1` from `index.yue`, and the hourly display from `clock.yue`. Its `clock` module keeps running, because `flux` needs the sunrise and sunset it works out.
-  - Hammerspoon 1 runs the compiled files, so recompile `index.yue`, `clock.yue` and `apps.yue` with `yue`, and reload it.
-  - Recompiling brings into effect the swap of the remote's `screen` and `power` buttons that the sources already hold.
-  - If the experiment shows that the two apps can't share a key, the keys' part of this item moves up, before the trial.
+- [ ] **Switch the clock off in Hammerspoon 1.** In the old config, remove the hourly display from `clock.yue`, which is all that is left of the clock there. Its `clock` module keeps running, because `flux` needs the sunrise and sunset it works out.
+  - Recompile `clock.yue` with `yue`, and reload Hammerspoon 1.
 
 - [ ] **Check the structure on paper.** Without writing code, walk the structure through the next pieces: the app keys, a menu, and the `mode` that several modules share. Record in `NOTES.md` what holds and what would have to change.
 
