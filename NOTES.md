@@ -60,3 +60,24 @@ The migration guide lists these as gone, with no replacement:
 - `hs.redshift`.
 
 `HSWindow` has no method to toggle a window's zoom.
+
+## The structure, walked through the next pieces
+
+The structure was checked on paper against three pieces of the old config that come after the clock: the app keys, a menu, and the mode that several modules share. No code was written for them.
+
+What holds:
+
+- **One key map.** An app's key and an arrow key fit as entries with a description and an action, and an `apps` module exports the actions.
+- **Logic apart from the `hs` calls.** Each piece has a decision that needs no Mac: whether a press opens an app or acts inside it, what a key does while a menu is open, whether media mode keeps a screen uncloaked. They can be tested the way the clock's hours are.
+- **A module shares its state through its exports.** `require` keeps one copy of each file, so a `mode` module can own the mode, and the others read it by importing.
+- **No file calls `hs` when it is loaded.** A module exports a function that `init.ts` calls to start it, as the clock does. This is also what lets the tests load the compiled files in Node.
+
+What would have to change:
+
+- **The key map has to nest for menus.** An entry's action becomes a function or another map, and the entry's description is the menu's name. `src/hyper.ts` grows from a loop into a module with state: which menu is open, and what each key does then.
+- **A key that the menu doesn't list should close it.** `hs.hotkey.createModal` binds the keys it is given, and nothing in its declarations catches the others, so this probably needs `hs.eventtap`.
+- **The overlay shows one message at a time, for two seconds.** A menu's name has to stay up while the menu is open, and the hourly time must not replace it. Each caller needs a message of its own, with a way to take it down.
+- **A key left to another tool needs an entry with no action**, so that the map shows it is taken.
+- **Opening an app returns a promise**, so the type of an action has to allow one.
+- **One module that fails to start stops the whole load.** With several modules, `init.ts` should start each one separately, say which one failed, and go on with the rest.
+- **The mode has to last across reloads.** `hs.userdefaults` can save it, and can tell a watcher when it changes.
