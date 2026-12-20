@@ -18,7 +18,7 @@ The first piece is the clock, together with the groundwork that every later piec
   - Done when one command puts a changed config into effect, and the console can be read from the shell.
   - Start `NOTES.md` with the gaps already known, such as `hs.ui.alert` taking no colours.
 
-- [ ] **See what a failed load looks like.** Make the config throw while it loads, on purpose, and record in `NOTES.md` what Hammerspoon 2 shows and logs.
+- [x] **See what a failed load looks like.** Make the config throw while it loads, on purpose, and record in `NOTES.md` what Hammerspoon 2 shows and logs.
   - If a failed load is silent or unclear, make it say what failed and where, with a failing test first for any logic in the report.
   - Startup timing waits until there is a second module to time.
 
