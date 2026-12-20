@@ -35,7 +35,7 @@ Read from the loader, `require.js` in the app bundle, and checked by requiring a
 
 ## Hotkeys
 
-- A key that another app already holds can be bound without any sign of trouble: `hs.hotkey.bind` returns a hotkey and logs nothing, but its callback never runs. Checked with Hammerspoon 1 holding the same key first: Hammerspoon 1 got every press.
+- A key that another app already holds can be bound without any sign of trouble: `hs.hotkey.bind` returns a hotkey and logs nothing, but its callback never runs. Checked with Hammerspoon 1 holding the same key first: Hammerspoon 1 got every press. Once Hammerspoon 1 let go of the key, the binding started to work with no reload of Hammerspoon 2.
 - A Hyper chord that Karabiner sends, with all four modifiers, reaches a key bound with `["cmd", "alt", "shift", "ctrl"]`.
 - The backtick key can be named `` "`" `` or `"grave"`.
 
