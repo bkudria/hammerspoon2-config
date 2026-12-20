@@ -22,7 +22,7 @@ The first piece is the clock, together with the groundwork that every later piec
   - If a failed load is silent or unclear, make it say what failed and where, with a failing test first for any logic in the report.
   - Startup timing waits until there is a second module to time.
 
-- [ ] **Show the time on a Hyper key.** Hyper is `cmd+alt+shift+ctrl`.
+- [x] **Show the time on a Hyper key.** Hyper is `cmd+alt+shift+ctrl`.
   - Write a failing test first: the text for a given moment is the 24-hour time, such as `14:00`, `09:05` and `00:00`. This sets up `npm test`.
   - Then bind the key to show that text in a plain `hs.ui.alert`.
   - The key is Hyper `0` while the clock is built. Hammerspoon 1 holds Hyper `` ` ``, and a key it holds never reaches Hammerspoon 2: `NOTES.md` records the experiment.
