@@ -29,6 +29,10 @@ Read from the loader, `require.js` in the app bundle, and checked by requiring a
 - IPC keeps working after a failed load only if `hs.ipc.start()` had already run. A failure before it leaves `hs2` unable to connect until a good config is reloaded by hand. So `init.js` starts IPC before it requires anything.
 - With `out/` missing, as after `npm run clean`, `init.js` fails with "Cannot find module './out/init.js'". TypeScript refuses to compile an import of a file that doesn't exist, so this is the one way a missing module reaches Hammerspoon 2.
 
+## When a callback fails
+
+- An exception thrown in a timer's callback is logged like a failed load's, as "JavaScript Exception: Error: …" and "Stack trace: …", and nothing shows on screen. The config keeps running, and later callbacks still fire. A hotkey's callback has not been checked.
+
 ## Hotkeys
 
 - A key that another app already holds can be bound without any sign of trouble: `hs.hotkey.bind` returns a hotkey and logs nothing, but its callback never runs. Checked with Hammerspoon 1 holding the same key first: Hammerspoon 1 got every press.

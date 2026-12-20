@@ -10,3 +10,11 @@ const month = new Intl.DateTimeFormat("en-US", { month: "long" })
 export function dateText(day: Date): string {
   return `${weekday.format(day)}\n${month.format(day)} ${twoDigits(day.getDate())}`
 }
+
+export function showTime(): void {
+  hs.ui.alert(timeText(new Date())).show()
+}
+
+export function showDate(): void {
+  hs.ui.alert(dateText(new Date())).show()
+}
