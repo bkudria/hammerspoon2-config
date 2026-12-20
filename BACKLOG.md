@@ -32,7 +32,7 @@ The first piece is the clock, together with the groundwork that every later piec
   - Then bind it to a second spare key, since Hammerspoon 1 holds Hyper `1`. The key is Hyper `9`.
   - With a second key to place, decide in the structure review where the Hyper keys are declared, and what to keep of the old config's single key map.
 
-- [ ] **Draw it like the old clock.** Replace the plain alert with an `hs.canvas` overlay: Futura Bold at 200 points, centred, in red (`#fb4934`) on a near-black box (`#282828`, 90% opaque) with 10-point rounded corners and no border. It fades in and out over 0.15 seconds, and stays for 2 seconds.
+- [x] **Draw it like the old clock.** Replace the plain alert with an `hs.canvas` overlay: Futura Bold at 200 points, centred, in red (`#fb4934`) on a near-black box (`#282828`, 90% opaque) with 10-point rounded corners and no border. It fades in and out over 0.15 seconds, and stays for 2 seconds.
   - It appears on the screen that holds the focused window, or on the primary screen if no window has focus. The date follows the same rule; in the old config it had no fallback.
   - Showing it again while it is up replaces what is there.
   - Any calculation the drawing needs, such as the box's size and place, starts with a failing test. The drawing itself is checked by eye against Hammerspoon 1's, including over a full-screen app.
