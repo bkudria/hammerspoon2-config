@@ -13,14 +13,13 @@ Hyper({
   "`": ["Show the time", showTime],
   "1": ["Show the date", showDate],
 
-  // Trial letters for the apps, while Hammerspoon 1 holds their real ones
-  a: ["Open Chrome", chrome.focus],
-  f: ["Open Emacs", emacs.focus],
-  h: ["Open Slack", slack.focus],
-  j: ["Open Notion", notion.focus],
-  m: ["Open Reeder", reeder.focus],
-  o: ["Open iTerm", iterm.focus],
-  p: ["Open Zoom", zoom.focus],
+  b: ["Open Chrome", chrome.focus],
+  e: ["Open Emacs", emacs.focus],
+  k: ["Open Slack", slack.focus],
+  n: ["Open Notion", notion.focus],
+  r: ["Open Reeder", reeder.focus],
+  t: ["Open iTerm", iterm.focus],
+  z: ["Open Zoom", zoom.focus],
 })
 
 logModuleStarts(
