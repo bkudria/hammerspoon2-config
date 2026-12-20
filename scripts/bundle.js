@@ -26,7 +26,8 @@ const { execFileSync } = require('child_process');
 const fs   = require('fs');
 const path = require('path');
 
-const pkgPath = path.join(__dirname, 'package.json');
+const root    = path.join(__dirname, '..');
+const pkgPath = path.join(root, 'package.json');
 const pkg     = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
 const deps    = Object.keys(pkg.dependencies || {});
 
@@ -36,7 +37,7 @@ if (deps.length === 0) {
     process.exit(0);
 }
 
-const libDir = path.join(__dirname, 'lib');
+const libDir = path.join(root, 'lib');
 if (!fs.existsSync(libDir)) {
     fs.mkdirSync(libDir);
 }

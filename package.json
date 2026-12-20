@@ -6,7 +6,7 @@
   "dependencies": {},
   "scripts": {
     "build": "tsc",
-    "bundle": "node bundle.js",
+    "bundle": "node scripts/bundle.js",
     "clean": "rm -rf out",
     "logs-tail": "echo 'hs.consoleHistory()' | hs2 --no-prompt | jq -cS '.[]'",
     "reload": "npm run build && node scripts/reload.js",

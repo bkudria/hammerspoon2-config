@@ -11,7 +11,7 @@ Hammerspoon 2 loads `init.js` from its config directory. On this machine that di
 - A new build takes effect when Hammerspoon 2 reloads, which it does not do on its own: use "Reload Config" in its menu bar icon, or call `hs.reload()`.
 - `hammerspoon.d.ts` is a symlink into the app bundle, so the types match the installed version. It declares `hs`, `console` and the `HS*` types as globals; nothing imports them.
 - `tsconfig.json` compiles `*.ts` and `src/**/*.ts` as CommonJS, in strict mode.
-- `npm run bundle` runs `bundle.js`, which bundles each package under `dependencies` in `package.json` into `lib/<name>.js` for the config to require. There are none yet.
+- `npm run bundle` runs `scripts/bundle.js`, which bundles each package under `dependencies` in `package.json` into `lib/<name>.js` for the config to require. There are none yet.
 
 `require` follows CommonJS, with two rules of Hammerspoon 2's own. A local path needs its leading `./`. And only `init.js` runs at global scope: a required file's top-level declarations are private to it, so files share state through their exports.
 
