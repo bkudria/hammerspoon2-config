@@ -37,7 +37,7 @@ The first piece is the clock, together with the groundwork that every later piec
   - Showing it again while it is up replaces what is there.
   - Any calculation the drawing needs, such as the box's size and place, starts with a failing test. The drawing itself is checked by eye against Hammerspoon 1's, including over a full-screen app.
 
-- [ ] **Move the clock's keys to Hammerspoon 2.** Once the new clock draws like the old one, it takes over Hyper `` ` `` and `1`.
+- [x] **Move the clock's keys to Hammerspoon 2.** Once the new clock draws like the old one, it takes over Hyper `` ` `` and `1`.
   - In the old config, remove the two keys from `index.yue`. Hammerspoon 1 runs the compiled files, so recompile `index.yue` and `apps.yue` with `yue`, and reload it.
   - Recompiling brings into effect the swap of the remote's `screen` and `power` buttons that the sources already hold.
   - Then bind the time and the date to those keys in Hammerspoon 2, in place of the spare ones.
