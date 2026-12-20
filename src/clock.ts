@@ -40,3 +40,33 @@ export function showTime(): void {
 export function showDate(): void {
   showOverlay(dateText(new Date()), style)
 }
+
+let lastShown: Date | null = null
+let hourlyTimer: HSTimer | null = null
+
+function scheduleNextHour(): void {
+  hourlyTimer?.stop()
+  const now = new Date()
+  const next = nextFullHour(now)
+  hourlyTimer = hs.timer.doAfter((next.getTime() - now.getTime()) / 1000, showHourIfDue)
+  console.log(`Clock: next hourly display at ${timeText(next)}`)
+}
+
+function showHourIfDue(): void {
+  const hour = hourToShow(new Date(), lastShown)
+  // Scheduled before anything is drawn, so that a failure to draw doesn't end the hourly display
+  scheduleNextHour()
+
+  if (!hour) {
+    console.log("Clock: timer fired away from a new hour, nothing shown")
+    return
+  }
+  lastShown = hour
+  console.log(`Clock: showing ${timeText(hour)} on the hour`)
+  showOverlay(timeText(hour), style)
+}
+
+export function startHourlyTime(): void {
+  scheduleNextHour()
+  hs.power.on("systemDidWake", scheduleNextHour)
+}
