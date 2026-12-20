@@ -5,7 +5,10 @@
   "description": "Third-party JS libraries for Hammerspoon 2.\nRun `npm run bundle` after adding packages with `npm install <package>`.",
   "dependencies": {},
   "scripts": {
-    "bundle": "node bundle.js"
+    "build": "tsc",
+    "bundle": "node bundle.js",
+    "clean": "rm -rf out",
+    "watch": "tsc --watch"
   },
   "keywords": [],
   "author": "",

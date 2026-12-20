@@ -7,7 +7,7 @@
       "ES2025"
     ],
     // Output directory for compiled JavaScript
-    "outDir": "./js",
+    "outDir": "./out",
     // Strict type checking
     "strict": true,
     "noImplicitAny": true,
@@ -41,6 +41,6 @@
   // Exclude output and dependencies
   "exclude": [
     "node_modules",
-    "js"
+    "out"
   ]
 }

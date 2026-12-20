@@ -1,3 +1,1 @@
-
-require("./js/config.js")
-
+require("./out/init.js")
