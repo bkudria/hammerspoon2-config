@@ -14,7 +14,7 @@ The first piece is the clock, together with the groundwork that every later piec
 
 ## The clock
 
-- [ ] **Reach Hammerspoon 2 from the shell.** The config calls `hs.ipc.start()`, so that `hs2` can connect. One npm script builds and, only if the build succeeds, tells Hammerspoon 2 to reload. Neither has logic to test.
+- [x] **Reach Hammerspoon 2 from the shell.** The config calls `hs.ipc.start()`, so that `hs2` can connect. One npm script builds and, only if the build succeeds, tells Hammerspoon 2 to reload. Neither has logic to test.
   - Done when one command puts a changed config into effect, and the console can be read from the shell.
   - Start `NOTES.md` with the gaps already known, such as `hs.ui.alert` taking no colours.
 
