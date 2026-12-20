@@ -6,5 +6,11 @@
   "dependencies": {},
   "scripts": {
     "bundle": "node bundle.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "typescript": "^7.1.2"
   }
 }
