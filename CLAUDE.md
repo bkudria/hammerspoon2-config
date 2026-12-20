@@ -6,7 +6,7 @@ The config is being rewritten from a Hammerspoon 1 config. So far it does almost
 
 Hammerspoon 2 loads `init.js` from its config directory. On this machine that directory, `~/.config/Hammerspoon2`, is a symlink to this repo, so the working tree is the live config.
 
-- `init.js` stays plain JavaScript and only requires the compiled output, `out/init.js`.
+- `init.js` stays plain JavaScript, and small: it is the part that has to work when the compiled config doesn't. It starts IPC, requires the compiled output, `out/init.js`, and opens the console if that fails to load.
 - `init.ts` is the entry point of the config proper. `npm run build` compiles it with `tsc` into `out/`, which git ignores. `npm run watch` recompiles on save, and `npm run clean` removes `out/`.
 - A new build takes effect when Hammerspoon 2 reloads, which it does not do on its own: use "Reload Config" in its menu bar icon, or call `hs.reload()`.
 - `hammerspoon.d.ts` is a symlink into the app bundle, so the types match the installed version. It declares `hs`, `console` and the `HS*` types as globals; nothing imports them.

@@ -16,10 +16,10 @@ What building this config has taught about Hammerspoon 2: where it differs from 
 
 ## When the config fails to load
 
-- Nothing appears on screen: no alert, no notification, and the console window doesn't open. The only signs are three errors in the console: "JavaScript Exception: Error: …" with the message, "Stack trace: …", and "User config failed to load". A good load ends with "User config complete" instead.
+- Nothing appears on screen: no alert, no notification, and the console window doesn't open. The only signs are three errors in the console: "JavaScript Exception: Error: …" with the message, "Stack trace: …", and "User config failed to load". A good load ends with "User config complete" instead. So `init.js` catches a failure of the compiled config, opens the console and throws the error again. Hammerspoon 2 then logs it as before, with the stack trace of where it was first thrown.
 - Loading stops at the exception, so the rest of the config doesn't run.
 - The stack trace gives positions in the compiled files, such as `out/init.js:4:16`, and not in the TypeScript sources, although source maps are built.
-- IPC keeps working after a failed load only if `hs.ipc.start()` had already run. A failure before it leaves `hs2` unable to connect until a good config is reloaded by hand.
+- IPC keeps working after a failed load only if `hs.ipc.start()` had already run. A failure before it leaves `hs2` unable to connect until a good config is reloaded by hand. So `init.js` starts IPC before it requires anything.
 - With `out/` missing, as after `npm run clean`, `init.js` fails with "Cannot find module './out/init.js'". TypeScript refuses to compile an import of a file that doesn't exist, so this is the one way a missing module reaches Hammerspoon 2.
 
 ## On-screen messages
