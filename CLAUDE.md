@@ -33,13 +33,35 @@ It is written in Yuescript (`.yue`), which compiles to Lua. `init.lua` installs 
 
 ## Working through the backlog
 
-`BACKLOG.md` is the list of what to do next. For now each item is a legacy file to document together with the user, so that both sides understand what the old config did. What gets ported, changed or dropped is then decided with the user, file by file. Take one item at a time.
+`BACKLOG.md` is the list of what to do next. For now each item is a legacy file to document together with the user, so that both sides understand what the old config did. Take one item at a time, and tick it once its document is written and the user has reviewed it.
+
+The port is planned only after every file is documented, so that the redesign sees the whole of the old config. Until then nothing is decided: a document records which way the user leans, and the plan makes the decisions.
+
+## The legacy documents
+
+Each legacy file gets one document, `legacy-docs/<file name>.md`. The documents are working notes for planning the port. They record what the old config did for the user and why, as functional requirements, and leave out how the Yuescript did it. Like the legacy config, they exist only on this machine, `.git/info/exclude` ignores them, and they will be deleted once the port is done.
+
+A document has these parts:
+
+- An opening paragraph saying what the file was for.
+- **Requirements**, numbered. Each one has three entries. **What** is the observable behaviour, with the exact values that matter. **Why** is the reason and where it came from, or "unknown". **Leaning** is whether the user would keep, change or drop it, or is undecided, with their reason.
+- **Works with**: the other modules and outside tools that the file depends on or serves. For an outside tool, record the interface and the user's account of the other side. Don't read the tool's own configuration.
+- **Not in effect**: code that is never called, commented out or unfinished, each piece with what it seems to have been for, briefly.
+- **Open questions**.
+
+To write one:
+
+- Compare the legacy copy with the live config in `~/.hammerspoon` first, and report any difference before going on.
+- Read the file, and for the reasons read its history: the live config is tracked in the dotfiles repo rooted at `~`. Its `spec/` directory tests `drive.yue`.
+- Ask the user what the code and the history can't say: why something was built, whether they still use it, what an outside tool does on its side.
+- Hammerspoon 1 still runs the live config. Before each query of it, through the `hs` command or otherwise, show the user the exact command and wait for a yes.
+- Leave out whether Hammerspoon 2 can do the same: that is checked when the port is planned.
 
 ## The repo is meant to be published
 
 Treat every commit as a publication. Never commit credentials, personal or work details, work-specific tools or configuration, or internal hostnames.
 
-The legacy config contains some of these: a hostname, home coordinates, display identifiers and absolute home paths. Documents and ported code describe the behaviour without them. Where ported code needs such a value, ask how to supply it. `~/CLAUDE.local.md` lists the names that are private; when unsure whether something is, ask before committing it.
+The legacy config contains some of these: a hostname, home coordinates, display identifiers and absolute home paths. The legacy documents state them exactly, since they are never committed. Ported code, and anything else that is committed, describes the behaviour without them. Where ported code needs such a value, ask how to supply it. `~/CLAUDE.local.md` lists the names that are private; when unsure whether something is, ask before committing it.
 
 ## Committing
 
