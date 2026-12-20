@@ -8,6 +8,8 @@
     ],
     // Output directory for compiled JavaScript
     "outDir": "./out",
+    // init.js requires the compiled files as they stand, so a failed build must leave them alone
+    "noEmitOnError": true,
     // Strict type checking
     "strict": true,
     "noImplicitAny": true,

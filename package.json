@@ -8,6 +8,8 @@
     "build": "tsc",
     "bundle": "node bundle.js",
     "clean": "rm -rf out",
+    "logs-tail": "echo 'hs.consoleHistory()' | hs2 --no-prompt | jq -cS '.[]'",
+    "reload": "npm run build && echo 'void hs.timer.doAfter(0.1, () => hs.reload())' | hs2 --no-prompt",
     "watch": "tsc --watch"
   },
   "keywords": [],
