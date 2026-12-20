@@ -3,7 +3,7 @@
 Document the Hammerspoon 1 config in `hammerspoon1-legacy-config/`, one file at a time. The files are in the order Hammerspoon 1 loads them, followed by the four modules it never loads. `CLAUDE.md` says where the documents live and what each one covers. The port is planned once every file is documented.
 
 - [x] Work with user to document `init.lua`
-- [ ] Work with user to document `index.yue`
+- [x] Work with user to document `index.yue`
 - [ ] Work with user to document `drive.yue`
 - [ ] Work with user to document `console.yue`
 - [ ] Work with user to document `gruvbox.yue`
