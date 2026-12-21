@@ -1,11 +1,11 @@
-import { appWith } from "./apps"
+import { appForBundleID } from "./apps"
 
 export type Direction = "left" | "right" | "up" | "down"
 
 export type Arrows = Partial<Record<Direction, () => void>>
 
 export function arrowPress(bundleID: string | null, direction: Direction): (() => void) | null {
-  return appWith(bundleID)?.arrows?.[direction] ?? null
+  return appForBundleID(bundleID)?.arrows?.[direction] ?? null
 }
 
 export function arrow(direction: Direction): () => void {

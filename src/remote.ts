@@ -1,4 +1,4 @@
-import { type App, apps, appWith } from "./apps"
+import { type App, apps, appForBundleID } from "./apps"
 
 declare global {
   // What the remote's buttons call, through hs2. A global keeps where this file is out of their commands.
@@ -43,7 +43,7 @@ export function buttonPress(
   if (!isButton(name)) return { error: `The remote has no button named ${name}` }
 
   const taker = Object.values<App>(apps).find((app) => app.buttonsWhileRunning?.[name] && isRunning(app.bundleID))
-  const front = appWith(frontBundleID)
+  const front = appForBundleID(frontBundleID)
   const press = taker?.buttonsWhileRunning?.[name] ?? (front ? (front.buttons?.[name] ?? defaults[name]) : undefined)
   return press ? { press } : {}
 }

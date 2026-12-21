@@ -6,7 +6,7 @@ export const bundleID = "com.google.Chrome"
 export const arrows = tabArrows
 
 // macOS's own shortcut for an app's next window
-export const secondPress = () => hs.eventtap.keyStroke(["cmd"], "`")
+export const whenFrontmost = () => hs.eventtap.keyStroke(["cmd"], "`")
 
 // The texts typed are commands of SurfingKeys, an extension
 export const buttons: Buttons = {

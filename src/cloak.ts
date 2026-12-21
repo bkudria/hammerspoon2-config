@@ -2,17 +2,17 @@ import { type Mode, onModeChange, savedMode } from "./mode"
 
 type ScreenId = Pick<HSScreen, "uuid">
 
-interface Holding {
+interface ScreenUsage {
   focused: ScreenId | null
   pointer: ScreenId | null
 }
 
-export function isInUse(screen: ScreenId, { focused, pointer }: Holding): boolean {
+export function isInUse(screen: ScreenId, { focused, pointer }: ScreenUsage): boolean {
   return [focused, pointer].some((holding) => holding?.uuid === screen.uuid)
 }
 
-export function mayCloak(screen: ScreenId, holding: Holding, mode: Mode | null): boolean {
-  return mode !== "media" && !isInUse(screen, holding)
+export function mayCloak(screen: ScreenId, usage: ScreenUsage, mode: Mode | null): boolean {
+  return mode !== "media" && !isInUse(screen, usage)
 }
 
 const oledUuid = "7AD41316-E066-4DC9-85A5-8BB89406EC5F"
