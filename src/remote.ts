@@ -42,9 +42,13 @@ export function buttonPress(
 ): { press?: () => void; error?: string } {
   if (!isButton(name)) return { error: `The remote has no button named ${name}` }
 
-  const taker = Object.values<App>(apps).find((app) => app.buttonsWhileRunning?.[name] && isRunning(app.bundleID))
-  const front = appForBundleID(frontBundleID)
-  const press = taker?.buttonsWhileRunning?.[name] ?? (front ? (front.buttons?.[name] ?? defaults[name]) : undefined)
+  const runningApp = Object.values<App>(apps).find((app) => app.buttonsWhileRunning?.[name] && isRunning(app.bundleID))
+  const pressWhileRunning = runningApp?.buttonsWhileRunning?.[name]
+
+  const frontApp = appForBundleID(frontBundleID)
+  const pressInFront = frontApp ? (frontApp.buttons?.[name] ?? defaults[name]) : undefined
+
+  const press = pressWhileRunning ?? pressInFront
   return press ? { press } : {}
 }
 
