@@ -16,13 +16,18 @@ export function dimmingScript(mode: Mode): string {
 
 const setting = "mode"
 
-// Null when no mode was ever chosen
-export function savedMode(): Mode | null {
-  return hs.userdefaults.get(setting)
+// Null for anything that names no mode: whatever is saved outlives the version of the config that saved it
+export function toMode(value: unknown): Mode | null {
+  return typeof value === "string" && Object.hasOwn(modes, value) ? (value as Mode) : null
 }
 
-export function onModeChange(listener: (mode: Mode) => void): void {
-  hs.userdefaults.on(setting, listener)
+// Null when no mode was ever chosen
+export function savedMode(): Mode | null {
+  return toMode(hs.userdefaults.get(setting))
+}
+
+export function onModeChange(listener: (mode: Mode | null) => void): void {
+  hs.userdefaults.on(setting, (value) => listener(toMode(value)))
 }
 
 // Saves the mode, which lasts across reloads, and has HazeOver dim the windows behind the active one to suit it
