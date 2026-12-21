@@ -16,7 +16,11 @@ npm install
 npm run build
 ```
 
-The build compiles the TypeScript into `out/`, which `init.js` loads. Reload Hammerspoon 2 to pick up a new build.
+The build compiles the TypeScript into `out/`, which `init.js` loads.
+
+Before the first reload, know that each time the config loads, it asks macOS to make Hammerspoon 2 the default browser, so that it can open web links in Chrome behind the app in front. To prevent that, remove `links: startLinks` from `config.ts`, and its import, before building.
+
+Reload Hammerspoon 2 to pick up a new build.
 
 `hammerspoon.d.ts` is a symlink to the type definitions inside `/Applications/Hammerspoon 2.app`, so the app has to be installed there.
 
