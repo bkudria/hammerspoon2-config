@@ -83,6 +83,11 @@ export function showOverlay(message: string): void {
   current = { canvas, timer }
 }
 
+// The sign that the config broke as it loaded or started
+export function showBroken(): void {
+  showOverlay("!!!")
+}
+
 // Shows a message in a box until the function it returns is called. A message shown for a moment doesn't replace it.
 export function holdOverlay(message: string, look: Look): () => void {
   const canvas = draw(message, look)

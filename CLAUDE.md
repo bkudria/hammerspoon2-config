@@ -6,7 +6,7 @@ The config is being ported from a Hammerspoon 1 config, piece by piece. Each pie
 
 Hammerspoon 2 loads `init.js` from its config directory, and nothing else. On this machine that directory, `~/.config/Hammerspoon2`, is a symlink to this repo, so the working tree is the live config.
 
-- `init.js` stays plain JavaScript, and small: it is the part that has to work when the compiled config doesn't. It starts IPC, requires the compiled output, `out/config.js`, and opens the console if that fails to load.
+- `init.js` stays plain JavaScript, and small: it is the part that has to work when the compiled config doesn't. It starts IPC and requires the compiled output, `out/config.js`. If that fails to load, it opens the console and shows `!!!`.
 - `config.ts` is the entry point of the config proper, and `src/` holds its modules. `npm run build` compiles them with `tsc` into `out/`, which git ignores. `npm run watch` recompiles on save, and `npm run clean` removes `out/`.
 - A build that fails type-checking writes nothing, so `out/` keeps the last build that passed.
 - A new build takes effect when Hammerspoon 2 reloads, which it does not do on its own. `npm run reload` builds, reloads, and waits for the config to load. If the load fails, it prints the errors and exits with status 1. If the config loads but logs an error on the way, such as a module that failed to start, it prints the errors and exits with status 3. `node scripts/reload.js --help` has the details.
@@ -34,7 +34,7 @@ Start with the least structure that works, and reshape it when a piece needs mor
 - Pipe one line of JavaScript to `hs2`, with `printf` and not `echo`: `printf '%s\n' 'hs.appinfo.version' | hs2 --no-prompt`. It runs its input a line at a time, and prints an array or object as JSON.
 - `npm run logs-tail` prints the console's history. The console keeps a limited number of messages at each level, and `docs/hs2/console.md` says how to read the limit.
 - A config that loads without a problem shows nothing on screen. One that loads with a problem, a key that didn't bind or a module that failed to start, opens the console and shows `!!!`: `reportStartup` in `src/modules.ts` does both.
-- A config that fails to load shows nothing on screen but the console, which `init.js` opens. A stack trace gives lines in the compiled files, and for a required file the line is one too high.
+- A config that fails to load gets the same two signs from `init.js`. With `out/` missing there is no overlay to show, and the console is the only sign. A stack trace gives lines in the compiled files, and for a required file the line is one too high.
 
 ## References
 

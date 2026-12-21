@@ -1,4 +1,4 @@
-import { showOverlay } from "./overlay"
+import { showBroken } from "./overlay"
 
 export interface ModuleStart {
   name: string
@@ -28,8 +28,6 @@ export function startupProblems(keyProblems: string[], starts: ModuleStart[]): s
   ]
 }
 
-const startupBroke = "!!!"
-
 // Logs how the start went. A start with problems also opens the console, which lists them, and says so on screen.
 export function reportStartup(keyProblems: string[], starts: ModuleStart[]): void {
   for (const { name, ms, error } of starts) {
@@ -41,5 +39,5 @@ export function reportStartup(keyProblems: string[], starts: ModuleStart[]): voi
 
   for (const problem of problems) console.error(problem)
   hs.openConsole()
-  showOverlay(startupBroke)
+  showBroken()
 }

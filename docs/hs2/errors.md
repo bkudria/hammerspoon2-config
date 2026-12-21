@@ -6,8 +6,9 @@ Checked against Hammerspoon 2.0.0-rc.1.
 
 - Hammerspoon 2 shows nothing on screen: no alert, no notification, and the console window stays closed. The only signs are three errors in the console: "JavaScript Exception: Error: …" with the message, "Stack trace: …", and "User config failed to load".
 - Loading stops at the exception, so the rest of the config doesn't run. With keys bound in the config, that means dead keys and no hint why.
-- So `init.js` catches a failure of the compiled config, opens the console and throws the error again. Hammerspoon 2 then logs it as before, with the stack trace of where it was first thrown.
-- With `out/` missing, as after `npm run clean`, `init.js` fails with "Cannot find module './out/config.js'". TypeScript refuses to compile an import of a file that doesn't exist, so a missing build is the one way a missing module reaches Hammerspoon 2.
+- So `init.js` catches a failure of the compiled config, opens the console, shows `!!!` and throws the error again. Hammerspoon 2 then logs it as before, with the stack trace of where it was first thrown.
+- The runtime keeps running after a failed load. The `!!!` is drawn in the catch, by the compiled overlay, and it showed and came down two seconds later on its timer. Tried on 21 December 2026 with a throw at the top of the compiled config.
+- With `out/` missing, as after `npm run clean`, `init.js` fails with "Cannot find module './out/config.js'". TypeScript refuses to compile an import of a file that doesn't exist, so a missing build is the one way a missing module reaches Hammerspoon 2. The overlay is missing then too, so `init.js` shows no `!!!`, and the error logged is still the first one: tried the same day.
 
 ## A config that loads with something broken
 
