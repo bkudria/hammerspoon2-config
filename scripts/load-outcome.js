@@ -10,15 +10,16 @@ function loadOutcome(messages) {
   if (start === -1) return { status: 'loading' }
 
   const latestLoad = messages.slice(start)
-  const logged = (text) => latestLoad.some(({ message }) => message === text)
+  const end = latestLoad.findIndex(({ message }) => message === COMPLETE || message === FAILED)
+  if (end === -1) return { status: 'loading' }
 
-  if (logged(FAILED)) {
-    const errors = latestLoad
-      .filter(({ level, message }) => level === 'error' && message !== FAILED)
-      .map(({ message }) => message)
-    return { status: 'failed', errors }
-  }
-  return { status: logged(COMPLETE) ? 'loaded' : 'loading' }
+  const errors = latestLoad
+    .slice(0, end)
+    .filter(({ level }) => level === 'error')
+    .map(({ message }) => message)
+
+  if (latestLoad[end].message === FAILED) return { status: 'failed', errors }
+  return errors.length > 0 ? { status: 'loadedWithErrors', errors } : { status: 'loaded' }
 }
 
 module.exports = { loadOutcome }

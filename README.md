@@ -27,7 +27,7 @@ The build compiles the TypeScript into `out/`, which `init.js` loads. Reload Ham
 | Command | What it does |
 | --- | --- |
 | `npm run build` | Compiles the TypeScript into `out/`. A build that fails type-checking writes nothing. |
-| `npm run reload` | Builds, reloads Hammerspoon 2, and reports a config that failed to load. |
+| `npm run reload` | Builds, reloads Hammerspoon 2, and reports a config that failed to load, or that loaded with errors. |
 | `npm test` | Builds, then runs the tests. |
 | `npm run watch` | Recompiles on save. |
 | `npm run logs-tail` | Prints the history of Hammerspoon 2's console, one JSON object to a line. |
