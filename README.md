@@ -35,7 +35,6 @@ Reload Hammerspoon 2 to pick up a new build.
 | `npm test` | Builds, then runs the tests. |
 | `npm run watch` | Recompiles on save. |
 | `npm run logs-tail` | Prints the history of Hammerspoon 2's console, one JSON object to a line. |
-| `npm run bundle` | Bundles each npm dependency into `lib/`, for the config to require. |
 | `npm run clean` | Removes `out/`. |
 
 ## Layout
