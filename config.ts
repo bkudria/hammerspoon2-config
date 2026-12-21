@@ -9,6 +9,7 @@ import { showDate, showTime, startHourlyTime } from "./src/clock"
 import { Hyper } from "./src/hyper"
 import { sending } from "./src/keystroke"
 import { logModuleStarts, startModules } from "./src/modules"
+import { showOverlay } from "./src/overlay"
 
 Hyper({
   "`": ["Show the time", showTime],
@@ -38,5 +39,5 @@ logModuleStarts(
   }),
 )
 
-// Show an alert when Hammerspoon loads
-hs.ui.alert("Hammerspoon loaded!").duration(1).show()
+const configLoaded = "!!!"
+showOverlay(configLoaded)

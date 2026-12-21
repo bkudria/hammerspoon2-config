@@ -28,12 +28,9 @@ export function overlayFrames(screen: Rect, text: Size, padding: number): { box:
   }
 }
 
-export interface OverlayStyle {
-  font: string
-  size: number
-  color: string
-}
-
+const font = { textFont: "Futura-Bold", textSize: 200 }
+const textColor = { hex: "#fb4934" }
+const padding = font.textSize / 2
 const fill = { hex: "#282828", alpha: 0.9 }
 const cornerRadius = 10
 const fadeSeconds = 0.15
@@ -42,21 +39,20 @@ const shownSeconds = 2
 let current: { canvas: HSCanvas; timer: HSTimer } | null = null
 
 // Shows a message in a box for a moment, in place of any message still showing.
-export function showOverlay(message: string, style: OverlayStyle): void {
+export function showOverlay(message: string): void {
   const screen = hs.screen.main() ?? hs.screen.primary()
   if (!screen) return
 
   current?.timer.stop()
   current?.canvas.destroy()
 
-  const font = { textFont: style.font, textSize: style.size }
   const canvas = hs.canvas.create(screen.fullFrame)
   const measured = canvas.minimumTextSize(font, message)
   if (!("w" in measured)) {
     canvas.destroy()
-    throw new Error(`Could not measure "${message}" in ${style.font}`)
+    throw new Error(`Could not measure "${message}" in ${font.textFont}`)
   }
-  const { box, text } = overlayFrames(screen.fullFrame, measured, style.size / 2)
+  const { box, text } = overlayFrames(screen.fullFrame, measured, padding)
 
   canvas
     .setFrame(box)
@@ -65,7 +61,7 @@ export function showOverlay(message: string, style: OverlayStyle): void {
     .ignoreMouseEvents(true)
     .appendElements([
       { type: "rectangle", action: "fill", fillColor: fill, roundedRectRadii: cornerRadius },
-      { type: "text", text: message, frame: text, ...font, textColor: { hex: style.color }, textAlignment: "center" },
+      { type: "text", text: message, frame: text, ...font, textColor, textAlignment: "center" },
     ])
     .show(fadeSeconds)
 

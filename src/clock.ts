@@ -1,4 +1,4 @@
-import { type OverlayStyle, showOverlay } from "./overlay"
+import { showOverlay } from "./overlay"
 
 const twoDigits = (value: number): string => String(value).padStart(2, "0")
 
@@ -31,14 +31,12 @@ export function hourToShow(firedAt: Date, lastShown: Date | null): Date | null {
   return offBy <= toleranceMs && !alreadyShown ? nearest : null
 }
 
-const style: OverlayStyle = { font: "Futura-Bold", size: 200, color: "#fb4934" }
-
 export function showTime(): void {
-  showOverlay(timeText(new Date()), style)
+  showOverlay(timeText(new Date()))
 }
 
 export function showDate(): void {
-  showOverlay(dateText(new Date()), style)
+  showOverlay(dateText(new Date()))
 }
 
 let lastShown: Date | null = null
@@ -63,7 +61,7 @@ function showHourIfDue(): void {
   }
   lastShown = hour
   console.log(`Clock: showing ${timeText(hour)} on the hour`)
-  showOverlay(timeText(hour), style)
+  showOverlay(timeText(hour))
 }
 
 export function startHourlyTime(): void {
