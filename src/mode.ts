@@ -13,10 +13,21 @@ export function dimmingScript(mode: Mode): string {
   )
 }
 
+const setting = "mode"
+
+// Null when no mode was ever chosen
+export function savedMode(): Mode | null {
+  return hs.userdefaults.get(setting)
+}
+
+export function onModeChange(listener: (mode: Mode) => void): void {
+  hs.userdefaults.on(setting, listener)
+}
+
 // Saves the mode, which lasts across reloads, and has HazeOver dim the windows behind the active one to suit it
 export function chooseMode(mode: Mode): () => Promise<void> {
   return async () => {
-    hs.userdefaults.set("mode", mode)
+    hs.userdefaults.set(setting, mode)
     showOverlay(modes[mode].name)
 
     const { success, raw } = await hs.osascript.applescript(dimmingScript(mode))

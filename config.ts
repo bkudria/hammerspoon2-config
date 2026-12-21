@@ -1,6 +1,6 @@
 import { apps } from "./src/apps"
 import { arrow } from "./src/arrows"
-import { cloak, uncloak } from "./src/cloak"
+import { cloak, startCloaking, uncloak } from "./src/cloak"
 import { showDate, showTime, startHourlyTime } from "./src/clock"
 import { Hyper } from "./src/hyper"
 import { chooseMode } from "./src/mode"
@@ -25,7 +25,7 @@ Hyper({
     "System",
     {
       up: ["Uncloak the OLED screen", uncloak],
-      down: ["Cloak the OLED screen, unless it is in use", cloak],
+      down: ["Cloak the OLED screen, unless it is in use or media mode is on", cloak],
       s: ["Choose normal mode", chooseMode("normal")],
       w: ["Choose media mode", chooseMode("media")],
     },
@@ -50,6 +50,7 @@ Hyper({
 logModuleStarts(
   startModules({
     clock: startHourlyTime,
+    cloak: startCloaking,
     remote: startRemote,
   }),
 )

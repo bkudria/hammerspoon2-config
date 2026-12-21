@@ -4,13 +4,15 @@ The port goes piece by piece: small, well-defined pieces first, each one built i
 
 ##
 
-## The modes
+## The cloak, by itself
 
-The System menu, on Hyper `A`, has two keys for the mode. `S` chooses normal mode, which has HazeOver dim to 30, and `W` media mode, which dims to 100. The mode's name shows for a moment, and the mode is saved with `hs.userdefaults`, under `mode`. `src/mode.ts` does it. Hammerspoon 1 keeps a mode of its own on Hyper `S`, and its cloak follows that one, so its keys are still what keeps the OLED screen uncloaked in media mode.
+The OLED screen goes black once it has gone 5 minutes without the focused window or the pointer on it, and comes back when a window gains focus, loses focus or moves while the screen is in use. Media mode keeps it uncovered, and choosing it brings a black screen back at once. The cloak follows a change of screens. A reload lifts it, and starts the 5 minutes again. `src/cloak.ts` does it, and logs each time it covers or uncovers the screen.
 
-- [ ] **Try it.** macOS may ask first whether Hammerspoon 2 may control HazeOver.
-  - `W` shows "Media" and dims all the way, and `S` shows "Normal" and dims a little.
-  - Both turn HazeOver on if it was off.
+- [ ] **Switch the cloak off in Hammerspoon 1**, with its Up, Down, `S` and `W` keys. Until then both apps cover the screen, and neither lifts the other's cloak.
+- [ ] **Try it.**
+  - After 5 minutes of work on another screen, the OLED screen goes black, and focusing a window on it brings it back.
+  - In media mode it stays uncovered for longer than 5 minutes.
+  - Choosing media mode while it is black brings it back at once.
+  - It is still right after the Mac has slept, and after a screen is disconnected and connected again.
+- [ ] **Move the System menu to Hyper `S`**, once Hammerspoon 1 has given the key up. Its `C`, `L` and `R` there, for the console, the screensaver and a reload, are not ported.
 - [ ] **Review the structure with the user.**
-
-Cloaking the OLED screen by itself comes after this, and reads the mode: it leaves the screen alone in media mode. It also has to put the cloak back after a reload, and follow a change of screens, which the cloak by hand doesn't.
