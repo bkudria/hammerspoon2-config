@@ -1,4 +1,7 @@
+import type { App } from "../apps"
 import { tabArrows } from "../tabs"
 
-export const bundleID = "com.googlecode.iterm2"
-export const arrows = tabArrows
+export const iterm = {
+  bundleID: "com.googlecode.iterm2",
+  arrows: tabArrows,
+} satisfies App

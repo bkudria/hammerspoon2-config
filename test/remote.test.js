@@ -5,31 +5,29 @@ const assert = require('node:assert/strict')
 const { buttonPress, runButton } = require('../out/src/remote')
 
 const { arrowPress } = require('../out/src/arrows')
-const chromeFile = require('../out/src/apps/chrome')
-const reederFile = require('../out/src/apps/reeder')
-const zoomFile = require('../out/src/apps/zoom')
+const { apps } = require('../out/src/apps')
 
-const chrome = chromeFile.bundleID
+const chrome = apps.chrome.bundleID
 const slack = 'com.tinyspeck.slackmacgap'
 
-function assertListedPresses(file, names) {
+function assertListedPresses(app, names) {
   for (const name of names) {
-    const { press } = buttonPress(file.bundleID, name)
+    const { press } = buttonPress(app.bundleID, name)
     assert.equal(typeof press, 'function', name)
-    assert.equal(press, file.buttons[name], name)
+    assert.equal(press, app.buttons[name], name)
   }
 }
 
 test("each of Chrome's buttons is the press that Chrome's file lists", () => {
-  assertListedPresses(chromeFile, ['playpause', 'tapup', 'tapdown', 'tapleft', 'tapright', 'back', 'mute', 'plus', 'minus', 'screen'])
+  assertListedPresses(apps.chrome, ['playpause', 'tapup', 'tapdown', 'tapleft', 'tapright', 'back', 'mute', 'plus', 'minus', 'screen'])
 })
 
 test("each of Reeder's buttons is the press that Reeder's file lists", () => {
-  assertListedPresses(reederFile, ['tapup', 'tapdown', 'tapleft', 'tapright', 'back', 'screen'])
+  assertListedPresses(apps.reeder, ['tapup', 'tapdown', 'tapleft', 'tapright', 'back', 'screen'])
 })
 
 test("Zoom's one button is the press that Zoom's file lists", () => {
-  assertListedPresses(zoomFile, ['back'])
+  assertListedPresses(apps.zoom, ['back'])
 })
 
 test('back means the same in every listed app that gives it no meaning of its own', () => {
@@ -37,7 +35,7 @@ test('back means the same in every listed app that gives it no meaning of its ow
   assert.equal(typeof emacs, 'function')
   assert.equal(iterm, emacs)
   assert.equal(inSlack, emacs)
-  for (const file of [chromeFile, reederFile, zoomFile]) assert.notEqual(buttonPress(file.bundleID, 'back').press, emacs)
+  for (const app of [apps.chrome, apps.reeder, apps.zoom]) assert.notEqual(buttonPress(app.bundleID, 'back').press, emacs)
 })
 
 test('tapdown in Slack means what the down arrow means there', () => {
@@ -46,30 +44,30 @@ test('tapdown in Slack means what the down arrow means there', () => {
   assert.equal(press, arrowPress(slack, 'down'))
 })
 
-const zoomRunning = (bundleID) => bundleID === zoomFile.bundleID
+const zoomRunning = (bundleID) => bundleID === apps.zoom.bundleID
 const chromeRunning = (bundleID) => bundleID === chrome
 
 test('while Zoom is running, microphone is the press that Zoom lists for then, whichever app is in front', () => {
-  const press = zoomFile.buttonsWhileRunning?.microphone
+  const press = apps.zoom.buttonsWhileRunning?.microphone
   assert.equal(typeof press, 'function')
-  for (const front of [chrome, zoomFile.bundleID, 'com.apple.finder', null]) {
+  for (const front of [chrome, apps.zoom.bundleID, 'com.apple.finder', null]) {
     assert.deepEqual(buttonPress(front, 'microphone', zoomRunning), { press }, `${front}`)
   }
 })
 
 test('while Zoom is running, screen is the press that Zoom lists for then, in place of what the app in front lists', () => {
-  const press = zoomFile.buttonsWhileRunning.screen
+  const press = apps.zoom.buttonsWhileRunning.screen
   assert.equal(typeof press, 'function')
-  assert.notEqual(press, zoomFile.buttonsWhileRunning.microphone)
-  for (const front of [chrome, reederFile.bundleID, zoomFile.bundleID, 'com.apple.finder', null]) {
+  assert.notEqual(press, apps.zoom.buttonsWhileRunning.microphone)
+  for (const front of [chrome, apps.reeder.bundleID, apps.zoom.bundleID, 'com.apple.finder', null]) {
     assert.deepEqual(buttonPress(front, 'screen', zoomRunning), { press }, `${front}`)
   }
 })
 
 test('while Zoom is not running, screen is the press that the app in front lists', () => {
-  assert.deepEqual(buttonPress(chrome, 'screen', chromeRunning), { press: chromeFile.buttons.screen })
+  assert.deepEqual(buttonPress(chrome, 'screen', chromeRunning), { press: apps.chrome.buttons.screen })
   assert.deepEqual(buttonPress(slack, 'screen', chromeRunning), {})
-  assert.deepEqual(buttonPress(zoomFile.bundleID, 'screen'), {})
+  assert.deepEqual(buttonPress(apps.zoom.bundleID, 'screen'), {})
 })
 
 test('while Zoom is not running, microphone does nothing', () => {
@@ -78,12 +76,12 @@ test('while Zoom is not running, microphone does nothing', () => {
 })
 
 test('a running app takes only the buttons that it lists for then', () => {
-  assert.deepEqual(buttonPress(chrome, 'playpause', zoomRunning), { press: chromeFile.buttons.playpause })
-  assert.deepEqual(buttonPress(zoomFile.bundleID, 'back', zoomRunning), { press: zoomFile.buttons.back })
+  assert.deepEqual(buttonPress(chrome, 'playpause', zoomRunning), { press: apps.chrome.buttons.playpause })
+  assert.deepEqual(buttonPress(apps.zoom.bundleID, 'back', zoomRunning), { press: apps.zoom.buttons.back })
 })
 
 test('power is a button, though no app gives it a meaning', () => {
-  for (const front of [chrome, reederFile.bundleID, zoomFile.bundleID, 'com.apple.finder']) {
+  for (const front of [chrome, apps.reeder.bundleID, apps.zoom.bundleID, 'com.apple.finder']) {
     assert.deepEqual(buttonPress(front, 'power'), {}, front)
     assert.deepEqual(buttonPress(front, 'power', zoomRunning), {}, front)
   }
@@ -93,7 +91,7 @@ test('a button that an app gives no meaning does nothing', () => {
   assert.deepEqual(buttonPress(slack, 'playpause'), {})
   assert.deepEqual(buttonPress(slack, 'tapleft'), {})
   assert.deepEqual(buttonPress(slack, 'tapright'), {})
-  for (const name of ['mute', 'plus', 'minus']) assert.deepEqual(buttonPress(reederFile.bundleID, name), {}, name)
+  for (const name of ['mute', 'plus', 'minus']) assert.deepEqual(buttonPress(apps.reeder.bundleID, name), {}, name)
   assert.deepEqual(buttonPress('org.gnu.Emacs', 'tapup'), {})
 })
 

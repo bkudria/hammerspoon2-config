@@ -1,32 +1,32 @@
 import { runAppleScript } from "../applescript"
-import type { Buttons } from "../remote"
+import type { App } from "../apps"
 import { tabArrows } from "../tabs"
 
-export const bundleID = "com.google.Chrome"
-export const arrows = tabArrows
-
-// macOS's own shortcut for an app's next window
-export const whenFrontmost = () => hs.eventtap.keyStroke(["cmd"], "`")
-
-// The texts typed are commands of SurfingKeys, an extension
-export const buttons: Buttons = {
-  playpause: () => hs.eventtap.keyStroke([], "space"),
-  tapup: () => hs.eventtap.keyStrokes("!rUp"),
-  tapdown: () => hs.eventtap.keyStrokes("!rDown"),
-  // Scrolls a page down
-  tapleft: () => hs.eventtap.keyStrokes("!rLeft"),
-  // Closes the tab, or on Imgur goes to the next item
-  tapright: () => hs.eventtap.keyStrokes("!rRight"),
-  // Reopens the tab closed last
-  back: () => hs.eventtap.keyStroke(["cmd", "shift"], "t"),
-  // Removes what sticks to the page as it scrolls
-  mute: () => hs.eventtap.keyStrokes("__"),
-  // Zoom the page in and out
-  plus: () => hs.eventtap.keyStrokes("zi"),
-  minus: () => hs.eventtap.keyStrokes("zo"),
-  // Reloads the page without its cache
-  screen: () => hs.eventtap.keyStroke(["cmd", "shift"], "r"),
-}
+export const chrome = {
+  bundleID: "com.google.Chrome",
+  arrows: tabArrows,
+  // macOS's own shortcut for an app's next window
+  whenFrontmost: () => hs.eventtap.keyStroke(["cmd"], "`"),
+  // The texts typed are commands of SurfingKeys, an extension
+  buttons: {
+    playpause: () => hs.eventtap.keyStroke([], "space"),
+    tapup: () => hs.eventtap.keyStrokes("!rUp"),
+    tapdown: () => hs.eventtap.keyStrokes("!rDown"),
+    // Scrolls a page down
+    tapleft: () => hs.eventtap.keyStrokes("!rLeft"),
+    // Closes the tab, or on Imgur goes to the next item
+    tapright: () => hs.eventtap.keyStrokes("!rRight"),
+    // Reopens the tab closed last
+    back: () => hs.eventtap.keyStroke(["cmd", "shift"], "t"),
+    // Removes what sticks to the page as it scrolls
+    mute: () => hs.eventtap.keyStrokes("__"),
+    // Zoom the page in and out
+    plus: () => hs.eventtap.keyStrokes("zi"),
+    minus: () => hs.eventtap.keyStrokes("zo"),
+    // Reloads the page without its cache
+    screen: () => hs.eventtap.keyStroke(["cmd", "shift"], "r"),
+  },
+} satisfies App
 
 // Makes no tab while Chrome is closed or has no window, and answers whether it made one.
 // Chrome refers to the tab by its id, so newTab stays the tab made here when another becomes active.
@@ -83,8 +83,8 @@ export async function openInBackground(url: string): Promise<void> {
   if (!(await madeTab(backgroundTabScript(url)))) return
 
   // Moves the focus from the address bar to the page. Without an app to take it, the key would go to the app in front.
-  const chrome = hs.application.matchingBundleID(bundleID)
-  if (chrome) hs.eventtap.keyStroke([], "tab", chrome)
+  const running = hs.application.matchingBundleID(chrome.bundleID)
+  if (running) hs.eventtap.keyStroke([], "tab", running)
 }
 
 export async function openFile(path: string): Promise<void> {
