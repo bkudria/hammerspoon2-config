@@ -2,7 +2,6 @@ import { arrow } from "./src/apps/arrows"
 import * as chrome from "./src/apps/chrome"
 import * as emacs from "./src/apps/emacs"
 import * as iterm from "./src/apps/iterm"
-import * as notion from "./src/apps/notion"
 import * as reeder from "./src/apps/reeder"
 import * as slack from "./src/apps/slack"
 import * as zoom from "./src/apps/zoom"
@@ -18,7 +17,6 @@ Hyper({
   b: ["Open Chrome", chrome.focus],
   e: ["Open Emacs", emacs.focus],
   k: ["Open Slack", slack.focus],
-  n: ["Open Notion", notion.focus],
   r: ["Open Reeder", reeder.focus],
   t: ["Open iTerm", iterm.focus],
   z: ["Open Zoom", zoom.focus],

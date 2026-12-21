@@ -21,11 +21,10 @@ test('an arrow does nothing in an app that is not listed, or that has no bundle 
   assert.equal(arrowKeystroke(null, 'left'), null)
 })
 
-test('left and right go to the previous and next tab in iTerm and Notion too', () => {
-  for (const app of ['com.googlecode.iterm2', 'notion.id']) {
-    assert.deepEqual(arrowKeystroke(app, 'left'), { mods: ['cmd', 'shift'], key: '[' })
-    assert.deepEqual(arrowKeystroke(app, 'right'), { mods: ['cmd', 'shift'], key: ']' })
-  }
+test('left and right go to the previous and next tab in iTerm too', () => {
+  const iterm = 'com.googlecode.iterm2'
+  assert.deepEqual(arrowKeystroke(iterm, 'left'), { mods: ['cmd', 'shift'], key: '[' })
+  assert.deepEqual(arrowKeystroke(iterm, 'right'), { mods: ['cmd', 'shift'], key: ']' })
 })
 
 test('in Slack, left and right go back and forward, and up and down have keys of their own', () => {
