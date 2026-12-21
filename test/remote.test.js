@@ -84,6 +84,13 @@ test('a running app takes only the buttons that it lists for then', () => {
   assert.deepEqual(buttonPress(zoomFile.bundleID, 'back', zoomRunning), { press: zoomFile.buttons.back })
 })
 
+test('power is a button, though no app gives it a meaning', () => {
+  for (const front of [chrome, reederFile.bundleID, zoomFile.bundleID, 'com.apple.finder']) {
+    assert.deepEqual(buttonPress(front, 'power'), {}, front)
+    assert.deepEqual(buttonPress(front, 'power', zoomRunning), {}, front)
+  }
+})
+
 test('a button that an app gives no meaning does nothing', () => {
   assert.deepEqual(buttonPress(slack, 'playpause'), {})
   assert.deepEqual(buttonPress(slack, 'tapleft'), {})
