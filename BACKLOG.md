@@ -16,15 +16,4 @@ A saved change takes effect only after `npm run reload`, which builds, reloads a
 
 ## Code review
 
-The groups below follow the suggested order of work. Each item can be taken up separately.
-
-### 1. Tests, types, tooling and documentation
-
-- [ ] **Test window movement decisions.** Cover a maximized window, a smaller window, a window too large for the destination, a missing neighbor and no focused window.
-- [ ] **Evaluate `noUncheckedIndexedAccess`.** Check the three lookups it flags in `src/hyper.ts` and handle missing values explicitly if enabling it.
-- [ ] **Validate saved modes in `src/mode.ts`.** Check values read from `hs.userdefaults` and delivered to listeners. Test missing, unknown and valid values.
-- [ ] **Consider retiring the unused bundler until a runtime dependency needs it.** Review `scripts/bundle.js`, its test, the npm command and the documentation together.
-
-### 2. Application definitions
-
 - [ ] **Consider exporting explicit app objects.** Try an object checked with `satisfies App` in each app file so TypeScript catches misspelled optional properties and helpers stay outside the registry. Keep `apps.chrome` and the other entries in `config.ts` as easy to use as they are now.
