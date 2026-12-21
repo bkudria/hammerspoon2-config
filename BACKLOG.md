@@ -18,24 +18,18 @@ A saved change takes effect only after `npm run reload`, which builds, reloads a
 
 The groups below follow the suggested order of work. Each item can be taken up separately.
 
-### 1. Hyper keys and menus
-
-- [ ] **Try the reverse key map in `src/hyper.ts`.** Tried, and the search stays: `hs.keycodes.names` would miss a key listed as `grave` or `comma`. `docs/hs2/hotkeys.md` has the details.
-- [ ] **Keep the open menu and its overlay together.** Built. To be tried with the System and Window menus.
-- [ ] **Give Hyper actions a precise return type.** Built: an action that only returns another action no longer compiles.
-
-### 2. Remote buttons and naming
+### 1. Remote buttons and naming
 
 - [ ] **Make button priority easy to read in `src/remote.ts`.** Check running apps first, then the front app's own action, then the default. An unlisted front app gets no default.
 - [ ] **Rename `taker` to `runningApp`** if the variable remains after simplifying button dispatch.
 
-### 3. Tests, types, tooling and documentation
+### 2. Tests, types, tooling and documentation
 
 - [ ] **Test window movement decisions.** Cover a maximized window, a smaller window, a window too large for the destination, a missing neighbor and no focused window.
 - [ ] **Evaluate `noUncheckedIndexedAccess`.** Check the three lookups it flags in `src/hyper.ts` and handle missing values explicitly if enabling it.
 - [ ] **Validate saved modes in `src/mode.ts`.** Check values read from `hs.userdefaults` and delivered to listeners. Test missing, unknown and valid values.
 - [ ] **Consider retiring the unused bundler until a runtime dependency needs it.** Review `scripts/bundle.js`, its test, the npm command and the documentation together.
 
-### 4. Application definitions
+### 3. Application definitions
 
 - [ ] **Consider exporting explicit app objects.** Try an object checked with `satisfies App` in each app file so TypeScript catches misspelled optional properties and helpers stay outside the registry. Keep `apps.chrome` and the other entries in `config.ts` as easy to use as they are now.
