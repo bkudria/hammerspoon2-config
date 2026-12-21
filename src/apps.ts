@@ -13,6 +13,8 @@ export interface App {
   buttons?: Buttons
   // Taken whenever the app is running, before the app in front
   buttonsWhileRunning?: Buttons
+  // What the app's own key does while the app is in front
+  secondPress?: () => void
 }
 
 export const apps = { chrome, emacs, iterm, reeder, slack, zoom } satisfies Record<string, App>
@@ -26,6 +28,13 @@ export function appWith(bundleID: string | null): App | null {
 }
 
 // What an app does when no more is asked of it than the app itself, as by a Hyper key that holds one
-export function defaultAction(app: App): () => Promise<boolean> {
-  return () => hs.application.launchOrFocus(app.bundleID)
+export function defaultAction(app: App): () => unknown {
+  return () => {
+    const again = secondPress(app, hs.application.frontmost()?.bundleID ?? null)
+    return again ? again() : hs.application.launchOrFocus(app.bundleID)
+  }
+}
+
+export function secondPress(app: App, frontBundleID: string | null): (() => void) | null {
+  return frontBundleID === app.bundleID ? (app.secondPress ?? null) : null
 }
