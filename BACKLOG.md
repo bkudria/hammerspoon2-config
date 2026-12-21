@@ -39,7 +39,12 @@ Still in Hammerspoon 1, at the user's choice: Hyper `2`, Hyper `[`, and the othe
 
 ## The Window menu
 
-Hyper `A` opens a menu named Window, and Space then maximizes the focused window, with Hammerspoon 2's own `hs.window.maximize`. It is the first menu, and only this one key of it is built. The menu is on `A` because Hammerspoon 1 still holds `W` for its own Window menu, which has ten more keys.
+Hyper `W` opens a menu named Window, the first menu. It has four keys:
+
+- Left and Right move the focused window to the screen on that side, with Hammerspoon 2's own `moveToScreen`. A window that fills its screen fills the new one. Any other keeps its size, and shrinks only if it would not fit. With no screen on that side nothing happens, and nothing is logged.
+- Space and `W` maximize the focused window, with Hammerspoon 2's own `hs.window.maximize`.
+
+The old menu's other eight keys are left out, at the user's choice: `H` and `L`, which moved a window as the arrows do; `A`, `S` and `D`, which moved it to the first, second and third screen; `M`, which maximized it; `Z`, which toggled its zoom; and `` ` ``, which showed the window hints. Hammerspoon 1's menu is removed from its config. The menu was built on `A` while it had only Space, and went to `W` with the rest, with no trial of the moves on a spare key, at the user's choice.
 
 A menu is an entry of the key map that holds keys in place of an action. While it is open:
 
@@ -51,12 +56,17 @@ A menu is an entry of the key map that holds keys in place of an action. While i
 An event tap catches the keys, and runs only while a menu is open. A tap sees no keys while Secure Input is on, as it is in a password field, so a menu's Hyper key leaves the menu closed then, and logs an error.
 
 - [x] **Try it.** Tried by the user on 20 December 2026: Space maximizes the window, and a plain key or a Hyper key closes the menu. The tap sees a Hyper key before its binding fires, and sees one that Hammerspoon 1 holds; `docs/hs2/eventtaps.md` has the details. The logging that the trial needed is taken out.
-- [x] **Try a menu's key in a password field.** A menu opened there used to stay open, and swallow the first key pressed after the field; `docs/hs2/eventtaps.md` has what the user found. Tried by the user on 20 December 2026: Hyper `A` shows nothing there now, and the console has the error for each of the two presses.
+- [x] **Try a menu's key in a password field.** A menu opened there used to stay open, and swallow the first key pressed after the field; `docs/hs2/eventtaps.md` has what the user found. Tried by the user on 20 December 2026, with the menu on `A`: its Hyper key shows nothing there now, and the console has the error for each of the two presses.
   - The user chose this over a message on screen as well, and over leaving it.
   - A menu that is already open when Secure Input comes on is not covered, and behaves as before.
-- [ ] **Port the rest of the menu.** The moves between screens, the other two keys for maximize, zoom and the window hints; see requirement 3 of `legacy-docs/index.yue.md`, and `legacy-docs/thrust.yue.md`. `docs/hs2/missing.md` says what Hammerspoon 2 lacks for the last two.
-- [ ] **Move the menu to `W`**, once Hammerspoon 1 has given the key up.
-- [ ] **Note in `legacy-docs/hyper.yue.md`, `legacy-docs/thrust.yue.md` and `legacy-docs/index.yue.md` what was ported and what stayed behind.**
+- [ ] **Try the moves, and `W`.** Hammerspoon 1 holds Hyper `W` until it is reloaded, so reload it first.
+  - A window that fills its screen, moved to a screen of another shape: it fills the new screen.
+  - A smaller window: it keeps its size.
+  - A window too wide or too tall for the new screen: it shrinks to fit.
+  - Left on the leftmost screen, and Right on the rightmost: nothing happens, and the console has no error.
+  - `W` maximizes the window, as Space does.
+  - Record in `docs/hs2/windows.md` what `moveToScreen` did. If it proves unreliable, BetterTouchTool is the fallback, as it is for maximizing; see `legacy-docs/thrust.yue.md`.
+- [ ] **Note in `legacy-docs/hyper.yue.md`, `legacy-docs/thrust.yue.md`, `legacy-docs/actions.yue.md` and `legacy-docs/index.yue.md` what was ported and what stayed behind.**
 - [ ] **Review the structure with the user.**
 
 ## What the next pieces will need
