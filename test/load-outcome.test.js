@@ -62,7 +62,7 @@ test('only the latest load counts', () => {
 })
 
 test('an error logged before the load is not one of its errors', () => {
-  const unrelated = message('error', 'JavaScript Exception: Error: from a timer in the old config')
+  const unrelated = message('error', 'JavaScript Exception: Error: from a timer before the reload')
   assert.deepEqual(loadOutcome([unrelated, started, exception, trace, failed]), {
     status: 'failed',
     errors: [exception.message, trace.message],

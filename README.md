@@ -2,10 +2,10 @@
 
 A [Hammerspoon 2](https://www.hammerspoon.org/2/) configuration, written in TypeScript.
 
-It is being ported, piece by piece, from a Hammerspoon 1 config, so what it does changes with every piece. This page doesn't list that. Two files do:
+This page doesn't list what it does. Two files do:
 
 - `config.ts` lists every Hyper key with a description of what it does, and names the modules it starts. Hyper is `cmd+alt+shift+ctrl`.
-- `BACKLOG.md` says what is being ported now.
+- `BACKLOG.md` says what comes next.
 
 ## Setup
 

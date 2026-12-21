@@ -1,6 +1,6 @@
 This repo is a Hammerspoon 2 configuration, written in TypeScript. Hammerspoon 2 is a rewrite of Hammerspoon: a Swift app that runs a JavaScript config in JavaScriptCore, where Hammerspoon 1 ran Lua.
 
-The config is being ported from a Hammerspoon 1 config, piece by piece. Each piece is built here, tried, and then switched off in Hammerspoon 1, which keeps running the rest. `BACKLOG.md` says how far the port has got and what comes next.
+`BACKLOG.md` says what comes next.
 
 ## How it loads and builds
 
@@ -45,8 +45,6 @@ Check the API before using it, and don't carry over what you know of Hammerspoon
 - `docs/notes.md` records how other software, such as Chrome, behaves where it meets this config.
 - [Hammerspoon 1 to 2 migration guide](https://www.hammerspoon.org/2/latest/js/migration-guide.html): maps each Hammerspoon 1 module to its replacement, or says it is gone.
 - [Hammerspoon 2 API reference](https://www.hammerspoon.org/2/latest/js/index.html)
-- [Hammerspoon 1 API docs](https://www.hammerspoon.org/docs/index.html), for reading the legacy config.
-- [Yuescript language reference](https://yuescript.org/all-in-one/), for reading the legacy config.
 
 ## Keeping `docs/`
 
@@ -58,48 +56,15 @@ Check the API before using it, and don't carry over what you know of Hammerspoon
 - Correct or remove what turns out to be wrong, or stops being true with a new version of Hammerspoon 2.
 - When a file moves, fix what points at it: this file, `README.md` and `BACKLOG.md`.
 
-## Porting a piece
+## Working the backlog
 
 `BACKLOG.md` is the list of what to do next. Take one item at a time, and tick it once the user has reviewed it. Each item ends with a short review of the structure with the user.
-
-- The legacy documents say what the old config did, and which way the user leans on each requirement. A leaning is not a decision: the decisions are made with the user when the piece is planned.
-- Two apps can't share a key. A key that Hammerspoon 1 still binds never reaches Hammerspoon 2, and nothing reports it. Build a piece on a spare key, and move it to the real one once Hammerspoon 1 has given that key up.
-- When a piece is ported, note in its legacy document what was ported and what stayed behind.
-
-Hammerspoon 1 still runs the live config, in `~/.hammerspoon`:
-
-- Before each query of it, through the `hs` command or otherwise, show the user the exact command and wait for a yes. The same goes for each change to its files.
-- To switch something off in it, edit the `.yue` source, recompile the twin with `yue <file>.yue`, and have the user reload Hammerspoon 1.
-- Before recompiling, compare the twin with the output of `yue -p`, ignoring comments and blank lines. Where they already differ, recompiling brings the source's other changes into effect too, so tell the user everything that will change.
-- The sources are tracked in the dotfiles repo rooted at `~`, and are committed under that repo's rules. The twins are not tracked.
-
-## The legacy config
-
-`hammerspoon1-legacy-config/` is a copy of the Hammerspoon 1 config that this one replaces. It is a temporary reference: it exists only on this machine, `.git/info/exclude` ignores it, and it will be deleted once the port is done. Read it; don't edit it, build on it or commit it.
-
-It is written in Yuescript (`.yue`), which compiles to Lua. `init.lua` installs the Yuescript loader and requires `index`, which loads the other modules and binds the keys. `Spoons/` holds third-party code.
-
-The live config, in `~/.hammerspoon`, also holds a compiled `.lua` twin beside each `.yue` file, and the twins are what Hammerspoon 1 runs: Lua finds `index.lua` before the Yuescript loader is asked. The copy leaves the twins out. A twin can be older than its source. The copy is not kept in step with the live config, which changes as pieces are switched off.
-
-## The legacy documents
-
-Each legacy file has one document, `legacy-docs/<file name>.md`. The documents are working notes for planning the port. They record what the old config did for the user and why, as functional requirements, and leave out how the Yuescript did it. Like the legacy config, they exist only on this machine, `.git/info/exclude` ignores them, and they will be deleted once the port is done.
-
-A document has these parts:
-
-- An opening paragraph saying what the file was for.
-- **Requirements**, numbered. Each one has three entries. **What** is the observable behaviour, with the exact values that matter. **Why** is the reason and where it came from, or "unknown". **Leaning** is whether the user would keep, change or drop it, or is undecided, with their reason.
-- **Works with**: the other modules and outside tools that the file depends on or serves. For an outside tool, record the interface and the user's account of the other side. Don't read the tool's own configuration.
-- **Not in effect**: code that is never called, commented out or unfinished, each piece with what it seems to have been for, briefly.
-- **Open questions**.
-
-Where a twin differs from its source, the twin is what happens and the source is what the user last intended, so a document records both. A document leaves out whether Hammerspoon 2 can do the same: `docs/hs2/` and the plan for a piece cover that.
 
 ## The repo is meant to be published
 
 Treat every commit as a publication. Never commit credentials, personal or work details, work-specific tools or configuration, or internal hostnames.
 
-The legacy config contains some of these: a hostname, home coordinates, display identifiers and absolute home paths. The legacy documents state them exactly, since they are never committed. Ported code, and anything else that is committed, describes the behaviour without them. Where ported code needs such a value, ask how to supply it. `~/CLAUDE.local.md` lists the names that are private; when unsure whether something is, ask before committing it.
+Where code needs such a value, ask how to supply it. `~/CLAUDE.local.md` lists the names that are private; when unsure whether something is, ask before committing it.
 
 ## Committing
 
