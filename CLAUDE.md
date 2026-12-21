@@ -21,7 +21,7 @@ Hammerspoon 2 loads `init.js` from its config directory, and nothing else. On th
 
 Start with the least structure that works, and reshape it when a piece needs more.
 
-- **`config.ts` holds the key map and starts the modules.** Every Hyper key is listed there once, with a description and its action, in a call to `Hyper` from `src/hyper.ts`, which binds them. A key that another tool holds is listed with a description and no action, and is not bound. `Hyper` asks `hs.hotkey.systemAssigned` about every listed key, bound or not, and logs one that macOS holds as an error. Hyper is `cmd+alt+shift+ctrl`. A module exports its actions and doesn't know its keys.
+- **`config.ts` holds the key map and starts the modules.** Every Hyper key is listed there once, with a description and its action, in a call to `Hyper` from `src/hyper.ts`, which binds them. `Hyper` logs an error for a key that macOS holds, which `hs.hotkey.systemAssigned` reports, so a key left to macOS is not listed. Hyper is `cmd+alt+shift+ctrl`. A module exports its actions and doesn't know its keys.
 - **No file calls `hs` when it is loaded.** A module with something to set up exports a function for `config.ts` to call, as `src/clock.ts` exports `startHourlyTime`. The tests depend on this: they load the compiled files in Node, where there is no `hs`.
 - **Logic is kept apart from the `hs` calls.** What can be decided without the Mac, such as which hour to show or where a box goes on a screen, is a plain function, written test-first. Its tests are in `test/<module>.test.js`, require the compiled output, and use no stand-in for `hs`.
 - **Code that calls `hs` stays thin.** It is checked by hand or from the shell.

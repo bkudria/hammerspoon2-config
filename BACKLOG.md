@@ -24,16 +24,18 @@ Hyper and a letter opens an app, or brings it to the front, through `hs.applicat
 - [x] **Move each app to its real letter.** All seven moved at once, before their second press was ported, so Chrome, Slack, Emacs and iTerm do nothing more on a second press until it is.
 Left out for now, at the user's choice: the second press (requirement 2 of `legacy-docs/apps.yue.md`), which the user rarely used, and Emacs with no frames, which Hammerspoon 1 handled with `emacsclient` and nobody has tried with `launchOrFocus`. Either can come back as an item of its own, in the app's file.
 
-## The emoji picker, the arrows and two reserved keys
+## The emoji picker and the arrows
 
-Hyper `;` opens the emoji picker, by sending `cmd+ctrl+space`. A Hyper arrow sends the keystroke that the app in front gives it: previous and next tab in Chrome and iTerm, and four keys of Slack's own in Slack. Each app's file in `src/apps/` says what its arrows mean. In any other app an arrow does nothing. `-` and `=` are listed with no action, since Notification Center and Dictation hold them. All of them are on their real keys, which Hammerspoon 1 has given up. They went there from the start, with no trial on spare ones, at the user's choice.
+Hyper `;` opens the emoji picker, by sending `cmd+ctrl+space`. A Hyper arrow sends the keystroke that the app in front gives it: previous and next tab in Chrome and iTerm, and four keys of Slack's own in Slack. Each app's file in `src/apps/` says what its arrows mean. In any other app an arrow does nothing. All of them are on their real keys, which Hammerspoon 1 has given up. They went there from the start, with no trial on spare ones, at the user's choice.
+
+`-` and `=` are in neither config now. macOS holds them, for Notification Center and Dictation, and `Hyper` logs an error for any key it is given that macOS holds, so the key map does not list them. It has no form for a key that is left to another tool.
 
 - [x] **Switch the keys off in Hammerspoon 1.**
 - [x] **Try each key.** Hyper `;` works, and so do left and right in Chrome and iTerm. Slack's four arrows were not tried, at the user's choice.
 - [x] **Note in `legacy-docs/index.yue.md` and `legacy-docs/apps.yue.md` what was ported and what stayed behind.**
 - [x] **Review the structure with the user.** The apps stay listed in two places, `config.ts` and `src/apps/arrows.ts`, for now.
 
-Still in Hammerspoon 1, at the user's choice: Hyper `2`, Hyper `[`, and the other three keys it lists for other tools. Notion's arrows went with the app.
+Still in Hammerspoon 1, at the user's choice: Hyper `2`, Hyper `[`, and the other three keys it lists for other tools. macOS holds two of those three itself, and an app holds the third. Notion's arrows went with the app.
 
 ## What the next pieces will need
 

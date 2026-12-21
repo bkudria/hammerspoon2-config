@@ -27,10 +27,6 @@ Hyper({
   right: ["Right, as the app in front means it", arrow("right")],
   up: ["Up, as the app in front means it", arrow("up")],
   down: ["Down, as the app in front means it", arrow("down")],
-
-  // Held by other tools
-  "-": ["Notification Center"],
-  "=": ["Dictation"],
 })
 
 logModuleStarts(
