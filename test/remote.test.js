@@ -47,6 +47,28 @@ test('tapdown in Slack means what the down arrow means there', () => {
   assert.equal(press, arrowPress(slack, 'down'))
 })
 
+const runningZoom = { name: 'the running Zoom' }
+const zoomRunning = (bundleID) => (bundleID === zoomFile.bundleID ? runningZoom : null)
+const chromeRunning = (bundleID) => (bundleID === chrome ? { name: 'the running Chrome' } : null)
+
+test('while Zoom is running, microphone is the press that Zoom lists for then, with the running Zoom to send it to', () => {
+  const press = zoomFile.buttonsWhileRunning?.microphone
+  assert.equal(typeof press, 'function')
+  for (const front of [chrome, zoomFile.bundleID, 'com.apple.finder', null]) {
+    assert.deepEqual(buttonPress(front, 'microphone', zoomRunning), { press, app: runningZoom }, `${front}`)
+  }
+})
+
+test('while Zoom is not running, microphone does nothing', () => {
+  assert.deepEqual(buttonPress(chrome, 'microphone'), {})
+  assert.deepEqual(buttonPress(chrome, 'microphone', chromeRunning), {})
+})
+
+test('a running app takes only the buttons that it lists for then', () => {
+  assert.deepEqual(buttonPress(chrome, 'playpause', zoomRunning), { press: chromeFile.buttons.playpause })
+  assert.deepEqual(buttonPress(zoomFile.bundleID, 'back', zoomRunning), { press: zoomFile.buttons.back })
+})
+
 test('a button that an app gives no meaning does nothing', () => {
   assert.deepEqual(buttonPress(slack, 'playpause'), {})
   assert.deepEqual(buttonPress(slack, 'tapleft'), {})

@@ -5,12 +5,13 @@ import * as reeder from "./apps/reeder"
 import * as slack from "./apps/slack"
 import * as zoom from "./apps/zoom"
 import type { Arrows } from "./arrows"
-import type { Buttons } from "./remote"
+import type { Buttons, ButtonsWhileRunning } from "./remote"
 
 export interface App {
   bundleID: string
   arrows?: Arrows
   buttons?: Buttons
+  buttonsWhileRunning?: ButtonsWhileRunning
 }
 
 export const apps = { chrome, emacs, iterm, reeder, slack, zoom } satisfies Record<string, App>
