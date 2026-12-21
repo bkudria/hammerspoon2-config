@@ -43,20 +43,40 @@ const windowMenu = { space: ['Maximize the window', noop] }
 const keys = { a: ['Window', windowMenu], b: ['Open Chrome', noop] }
 const windowOpen = { key: 'a', name: 'Window', keys: windowMenu }
 
+const secureInput = true
+
 test('a Hyper key that holds an action runs it', () => {
-  assert.deepEqual(hyperPress(null, 'b', keys.b), {
+  assert.deepEqual(hyperPress(null, 'b', keys.b, !secureInput), {
     menu: null,
     run: { key: 'b', description: 'Open Chrome', action: noop },
   })
 })
 
 test('a Hyper key that holds a menu opens it, named by its description', () => {
-  assert.deepEqual(hyperPress(null, 'a', keys.a), { menu: windowOpen })
+  assert.deepEqual(hyperPress(null, 'a', keys.a, !secureInput), { menu: windowOpen })
 })
 
 test('with a menu open, a Hyper key only closes it', () => {
-  assert.deepEqual(hyperPress(windowOpen, 'a', keys.a), { menu: null })
-  assert.deepEqual(hyperPress(windowOpen, 'b', keys.b), { menu: null })
+  assert.deepEqual(hyperPress(windowOpen, 'a', keys.a, !secureInput), { menu: null })
+  assert.deepEqual(hyperPress(windowOpen, 'b', keys.b, !secureInput), { menu: null })
+})
+
+test('with Secure Input on, a Hyper key that holds a menu leaves it closed and says why', () => {
+  assert.deepEqual(hyperPress(null, 'a', keys.a, secureInput), {
+    menu: null,
+    error: 'Hyper a (Window) cannot open while Secure Input is on',
+  })
+})
+
+test('with Secure Input on, a Hyper key that holds an action still runs it', () => {
+  assert.deepEqual(hyperPress(null, 'b', keys.b, secureInput), {
+    menu: null,
+    run: { key: 'b', description: 'Open Chrome', action: noop },
+  })
+})
+
+test('with Secure Input on, a Hyper key still closes a menu that is open', () => {
+  assert.deepEqual(hyperPress(windowOpen, 'a', keys.a, secureInput), { menu: null })
 })
 
 // Hammerspoon 2 reports each modifier under its general name and its side's

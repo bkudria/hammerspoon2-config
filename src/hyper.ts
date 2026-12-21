@@ -46,8 +46,20 @@ function choose(key: string, [description, action]: HyperEntry): { menu: Menu | 
 }
 
 // What a Hyper key does, and the menu that is open after it
-export function hyperPress(open: Menu | null, key: string, entry: HyperEntry): { menu: Menu | null; run?: Run } {
-  return open ? { menu: null } : choose(key, entry)
+export function hyperPress(
+  open: Menu | null,
+  key: string,
+  entry: HyperEntry,
+  secureInput: boolean,
+): { menu: Menu | null; run?: Run; error?: string } {
+  if (open) return { menu: null }
+
+  const chosen = choose(key, entry)
+  // A menu opened then would stay open: its keys are caught by an event tap, which sees none while Secure Input is on
+  if (chosen.menu && secureInput) {
+    return { menu: null, error: `Hyper ${key} (${entry[0]}) cannot open while Secure Input is on` }
+  }
+  return chosen
 }
 
 // What a key press does while a menu is open. A key that neither the menu nor Hyper lists needs no name.
@@ -131,7 +143,9 @@ function onKeyDown(event: HSEventTapEvent): boolean {
 }
 
 function press(key: string, entry: HyperEntry): void {
-  const pressed = hyperPress(open, key, entry)
+  const pressed = hyperPress(open, key, entry, hs.eventtap.isSecureInputEnabled())
+  if (pressed.error) console.error(pressed.error)
+
   setMenu(pressed.menu)
   if (pressed.run) run(pressed.run)
 }
