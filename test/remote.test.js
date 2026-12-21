@@ -4,31 +4,38 @@ const test = require('node:test')
 const assert = require('node:assert/strict')
 const { buttonPress, runButton } = require('../out/src/remote')
 
+const { arrowPress } = require('../out/src/arrows')
 const chromeFile = require('../out/src/apps/chrome')
+const reederFile = require('../out/src/apps/reeder')
 
-const chrome = 'com.google.Chrome'
+const chrome = chromeFile.bundleID
+const slack = 'com.tinyspeck.slackmacgap'
 
-test("playpause in Chrome is the press that Chrome's file lists", () => {
-  const { press } = buttonPress(chrome, 'playpause')
-  assert.equal(typeof press, 'function')
-  assert.equal(press, chromeFile.buttons.playpause)
+function assertOwnPresses(file, names) {
+  const presses = names.map((name) => buttonPress(file.bundleID, name).press)
+  names.forEach((name, index) => {
+    assert.equal(typeof presses[index], 'function', name)
+    assert.equal(presses[index], file.buttons[name], name)
+  })
+  assert.equal(new Set(presses).size, names.length)
+}
+
+test("each of Chrome's buttons is a press of its own, the one that Chrome's file lists", () => {
+  assertOwnPresses(chromeFile, ['playpause', 'tapup', 'tapdown'])
 })
 
-test("tapup in Reeder is the press that Reeder's file lists", () => {
-  const { press } = buttonPress('com.reederapp.5.macOS', 'tapup')
-  assert.equal(typeof press, 'function')
-  assert.equal(press, require('../out/src/apps/reeder').buttons.tapup)
+test("each of Reeder's buttons is a press of its own, the one that Reeder's file lists", () => {
+  assertOwnPresses(reederFile, ['tapup', 'tapdown'])
 })
 
-test('tapup in Chrome is a press of its own, apart from playpause', () => {
-  const { press } = buttonPress(chrome, 'tapup')
+test('tapdown in Slack means what the down arrow means there', () => {
+  const { press } = buttonPress(slack, 'tapdown')
   assert.equal(typeof press, 'function')
-  assert.equal(press, chromeFile.buttons.tapup)
-  assert.notEqual(press, chromeFile.buttons.playpause)
+  assert.equal(press, arrowPress(slack, 'down'))
 })
 
 test('a button that an app gives no meaning does nothing', () => {
-  assert.deepEqual(buttonPress('com.tinyspeck.slackmacgap', 'playpause'), {})
+  assert.deepEqual(buttonPress(slack, 'playpause'), {})
 })
 
 test('a button does nothing in an app that is not listed, or that has no bundle ID', () => {
