@@ -9,7 +9,7 @@ The clock is built: Hyper `` ` `` shows the time, Hyper `1` the date, and the ti
 - [ ] **Try it beside Hammerspoon 1.** Use it through at least one sleep and wake. Both apps show the time at each full hour.
   - From the console, check that the time showed once at each full hour the Mac was awake, and never late.
   - The trial started at noon on 20 December 2026 and runs until the next morning.
-  - The console keeps only its last 100 messages at each level, so read it before more than a day has passed.
+  - The console keeps a limited number of messages at each level, so read it before they roll over. `docs/hs2/console.md` says how to read the limit.
   - Record in `docs/hs2/timers.md` what a timer does when the Mac sleeps through the time it was set for.
 
 - [ ] **Switch the clock off in Hammerspoon 1.** In the old config, remove the hourly display from `clock.yue`, which is all that is left of the clock there. Its `clock` module keeps running, because `flux` needs the sunrise and sunset it works out.
