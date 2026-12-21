@@ -21,6 +21,15 @@ Checked against Hammerspoon 2.0.0-rc.1.
 - It runs its input a line at a time, so a statement can't span lines. Wrap anything longer in a function that is called at once, on one line.
 - In zsh, `echo` turns a `\n` inside the JavaScript into a real line break, which splits the statement. `printf '%s\n'` passes it through.
 - It exits with status 0 on success, 1 when it can't reach Hammerspoon 2, and 65 when the JavaScript threw.
+- An error thrown through `hs2` goes back to `hs2`, which prints it, and never reaches the console. Tried on 20 December 2026 with a `throw` on its own: the console's history gained no message. So code that another program runs through `hs2`, and whose output nobody reads, has to catch its own errors and log them.
+- A call is quick. Five calls of `1+1` from the shell on 20 December 2026 took 0.06 seconds for the first and 0.01 seconds for each of the rest.
+
+## Reaching the config's code
+
+A required file's declarations are private to it, so `hs2` can't name them directly; see `loading.md`. Two ways in were tried on 20 December 2026, and both work:
+
+- `require` is there, and takes a path from the config directory as it does in `init.js`: `require("./out/src/apps/arrows")` gave that module's exports.
+- A required file can publish a global, by assigning to `globalThis`, and `hs2` then sees it by its bare name. `src/apps/remote.ts` publishes `remoteButton` this way, so that what calls it doesn't have to know where the file is.
 
 ## Reloading
 
