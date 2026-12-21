@@ -120,9 +120,11 @@ function respondTo(event: CloakEvent): void {
     case "replace":
       uncover(0)
       cover(0)
+      console.log(`Cloak: replaced the cover over the OLED screen (${event})`)
       return
     case "remove":
       uncover(0)
+      console.log(`Cloak: removed the cover of the disconnected OLED screen (${event})`)
       return
   }
 }
