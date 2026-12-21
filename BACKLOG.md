@@ -6,10 +6,10 @@ The port goes piece by piece: small, well-defined pieces first, each one built i
 
 ## Web links
 
-A web link clicked in any app opens in Chrome without bringing Chrome to the front. Hammerspoon 2 becomes the default handler for `http` and `https`, and hands each link to `open -g`. A link clicked while Chrome is closed, or has no window, opens too, where Hammerspoon 1 loses it.
+A web link clicked in any app opens in a new tab of Chrome's front window, and Chrome stays behind the app in front. Hammerspoon 2 becomes the default browser each time it loads, and hands each link to the AppleScript that Hammerspoon 1 used. `src/links.ts` does it, with the script in `src/apps/chrome.ts`. As in Hammerspoon 1, a link is lost while Chrome is closed or has no window.
 
-- [ ] **Try `open -g` with Chrome from the shell**, before anything is built on it: with a window open, with none, and with Chrome closed. Chrome should stay behind each time.
-- [ ] **Open links from Hammerspoon 2**, through `hs.urlevent.httpCallback`.
-- [ ] **Make Hammerspoon 2 the default handler, and take the link handler out of Hammerspoon 1**, which claims `http` again each time it loads.
-- [ ] **Try it**, with links from several apps.
+- [ ] **Take the link handler out of Hammerspoon 1**, which claims `http` again each time it loads.
+- [ ] **Reload Hammerspoon 2, and let it become the default browser.** macOS may ask to confirm it, and whether Hammerspoon 2 may control Chrome.
+- [ ] **Try it**, with links from several apps: Chrome stays behind, and the page has the focus in its tab.
+- [ ] **Decide what opens a local HTML file.** Hammerspoon 1 is the default for those too, and `hs.urlevent.httpCallback` doesn't receive them.
 - [ ] **Review the structure with the user.**

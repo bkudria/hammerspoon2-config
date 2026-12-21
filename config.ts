@@ -3,6 +3,7 @@ import { arrow } from "./src/arrows"
 import { cloak, startCloaking, uncloak } from "./src/cloak"
 import { showDate, showTime, startHourlyTime } from "./src/clock"
 import { Hyper } from "./src/hyper"
+import { startLinks } from "./src/links"
 import { chooseMode } from "./src/mode"
 import { logModuleStarts, startModules } from "./src/modules"
 import { showOverlay } from "./src/overlay"
@@ -51,6 +52,7 @@ logModuleStarts(
   startModules({
     clock: startHourlyTime,
     cloak: startCloaking,
+    links: startLinks,
     remote: startRemote,
   }),
 )

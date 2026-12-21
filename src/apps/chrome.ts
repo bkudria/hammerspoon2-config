@@ -23,3 +23,38 @@ export const buttons: Buttons = {
   // Reloads the page without its cache
   screen: () => hs.eventtap.keyStroke(["cmd", "shift"], "r"),
 }
+
+// Any app can hand over an address, so it must not be able to end the string that it is put in
+function withoutQuotes(url: string): string {
+  return url.replace(/["\\]/g, encodeURIComponent)
+}
+
+// Navigating by JavaScript keeps Chrome behind the app in front: https://apple.stackexchange.com/a/413088/218767
+export function backgroundTabScript(url: string): string {
+  return `
+    if running of application "Google Chrome" then
+      tell application "Google Chrome"
+        if window 1 exists then
+          tell window 1
+            make new tab
+
+            repeat while (loading of active tab)
+              delay 0.01
+            end repeat
+
+            execute active tab javascript "document.location.href = \\"${withoutQuotes(url)}\\";"
+          end tell
+        end if
+      end tell
+    end if
+  `
+}
+
+export async function openInBackground(url: string): Promise<void> {
+  const { success, raw } = await hs.osascript.applescript(backgroundTabScript(url))
+  if (!success) throw new Error(raw)
+
+  // Moves the focus from the address bar to the page. Without an app to take it, the key would go to the app in front.
+  const chrome = hs.application.matchingBundleID(bundleID)
+  if (chrome) hs.eventtap.keyStroke([], "tab", chrome)
+}
