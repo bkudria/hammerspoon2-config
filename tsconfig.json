@@ -12,7 +12,8 @@
     "noEmitOnError": true,
     // Strict type checking
     "strict": true,
-    // Additionalchecks
+    // Additional checks
+    "noUncheckedIndexedAccess": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "noImplicitReturns": true,

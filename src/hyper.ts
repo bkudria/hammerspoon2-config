@@ -77,8 +77,9 @@ export function menuPress(
   // Left to the key's own binding, which closes the menu
   if (held === modifiers.length && key !== null && Object.hasOwn(hyperKeys, key)) return { menu: open, swallow: false }
 
-  if (held > 0 || key === null || !Object.hasOwn(open.keys, key)) return { menu: null, swallow: true }
-  return { ...choose(`${open.key} ${key}`, open.keys[key]), swallow: true }
+  const entry = key !== null && Object.hasOwn(open.keys, key) ? open.keys[key] : undefined
+  if (held > 0 || !entry) return { menu: null, swallow: true }
+  return { ...choose(`${open.key} ${key}`, entry), swallow: true }
 }
 
 // Every key inside a menu, after the keys that lead to it
@@ -127,8 +128,11 @@ function setMenu(menu: Menu | null): void {
   closeMenu()
   if (!menu) return
 
+  const { keyDown } = hs.eventtap.eventTypes
+  if (keyDown === undefined) throw new Error("Hammerspoon 2 has no keyDown event to watch for")
+
   const dismissOverlay = holdOverlay(menu.name, menuLook)
-  tap ??= hs.eventtap.addWatcher([hs.eventtap.eventTypes.keyDown], onKeyDown)
+  tap ??= hs.eventtap.addWatcher([keyDown], onKeyDown)
   if (!tap?.start().isEnabled()) {
     dismissOverlay()
     throw new Error(`Could not watch the keyboard for the ${menu.name} menu`)
@@ -181,7 +185,10 @@ export function Hyper(keys: HyperKeys): string[] {
     bound: hs.hotkey.bind(modifiers, key, () => press(key, entry)) !== null,
   }))
   // A menu's key is matched by its code, so one with no code would never be pressed
-  const withoutCode = menuKeys(keys).filter((path) => !(path[path.length - 1] in hs.keycodes.map))
+  const withoutCode = menuKeys(keys).filter((path) => {
+    const key = path.at(-1)
+    return key === undefined || !(key in hs.keycodes.map)
+  })
 
   return keyProblems(bindings, withoutCode)
 }
