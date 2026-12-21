@@ -1,6 +1,8 @@
-# The console's history
+# The console
 
 Checked against Hammerspoon 2.0.0-rc.1.
+
+## Its history
 
 - `hs.consoleHistory()` returns the console's messages, oldest first. Each has a `sequence` number, a `date`, a `level` and the `message`.
 - `console.log` logs at the level `javascript`, and `console.error` at the level `error`, which is also the level of Hammerspoon 2's own errors. So the level tells an error from the rest, and not who logged it. Read from the history on 21 December 2026: the config's own "is held by macOS" reports, which it logs with `console.error`, were at `error`, and its "Started clock" lines at `javascript`. `console.warn` has not been checked.
@@ -8,3 +10,12 @@ Checked against Hammerspoon 2.0.0-rc.1.
 - The history survives a reload. Each reload leaves "Destroying JSContext", "Creating JSContext" and "Loading user config from …". A good load then logs "User config complete", and a failed one "User config failed to load", after the exception and its stack trace.
 - The console keeps a limited number of messages at each level, set by "Console history length" in its settings. `defaults read net.tenshu.Hammerspoon-2 consoleHistoryLength` prints it. It is a setting and not a constant: on this machine it has been 100 and 1000. Older ones are dropped, so a log that has to cover days must be read before it rolls over.
 - Messages reach the console a moment after they are logged, so one logged just now may not be in the history yet.
+
+## Its window
+
+`hs.openConsole` and `hs.closeConsole` are the only calls for the window. Nothing toggles it, and nothing says whether it is open. Tried through `hs2` on 21 December 2026, with iTerm in front and the console closed: the two calls were made a second apart, and Hammerspoon 2's windows and the app in front were read before, between and after.
+
+- The open console is one of Hammerspoon 2's own windows. `allWindows`, on the `HSApplication` that `hs.application.matchingBundleID(hs.appinfo.bundleIdentifier)` gives, lists it with the title "Console", as a standard window. Once closed, it is gone from the list.
+- The same list holds what the config draws. The cloak's cover was in it all three times, with an empty title and the subrole `AXSystemDialog.Hammerspoon`, and not as a standard window.
+- `hs.openConsole` brings Hammerspoon 2 to the front: `hs.application.frontmost()` gave iTerm before it and Hammerspoon 2 after.
+- `hs.closeConsole` doesn't hand the front back. A second after it, Hammerspoon 2 was still the app in front, with no window for the keyboard to go to. `toggleConsole` in `src/console.ts` depends on both points: it knows the console by its title, and focuses another app's window after closing it.
