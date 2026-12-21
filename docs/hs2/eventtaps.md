@@ -26,4 +26,4 @@ Tried by the user on 20 December 2026, with a Hyper menu open and a password fie
 - The tap keeps running meanwhile, and sees keys again once Secure Input is off: the first key pressed after leaving the field closed the menu.
 - A hotkey from `hs.hotkey.bind` still fires while Secure Input is on: the Hyper key opened the menu with the password field already in focus.
 - `hs.eventtap.isSecureInputEnabled` reports whether Secure Input is on. Its documentation says that taps and hotkeys see no key events then, which holds for a tap and not for a hotkey from `hs.hotkey.bind`.
-- So `src/hyper.ts` asks it before a Hyper key opens a menu, and leaves the menu closed while Secure Input is on.
+- So `src/hyper.ts` asks it before a Hyper key opens a menu, and leaves the menu closed while Secure Input is on. It answered `true` on both presses of a Hyper key in a password field, where the menu stayed closed and the error was logged. Tried by the user on 20 December 2026.

@@ -51,7 +51,7 @@ A menu is an entry of the key map that holds keys in place of an action. While i
 An event tap catches the keys, and runs only while a menu is open. A tap sees no keys while Secure Input is on, as it is in a password field, so a menu's Hyper key leaves the menu closed then, and logs an error.
 
 - [x] **Try it.** Tried by the user on 20 December 2026: Space maximizes the window, and a plain key or a Hyper key closes the menu. The tap sees a Hyper key before its binding fires, and sees one that Hammerspoon 1 holds; `docs/hs2/eventtaps.md` has the details. The logging that the trial needed is taken out.
-- [ ] **Try a menu's key in a password field.** A menu opened there used to stay open, and swallow the first key pressed after the field; `docs/hs2/eventtaps.md` has what the user found. Check that Hyper `A` now shows nothing there, and that the console has the error.
+- [x] **Try a menu's key in a password field.** A menu opened there used to stay open, and swallow the first key pressed after the field; `docs/hs2/eventtaps.md` has what the user found. Tried by the user on 20 December 2026: Hyper `A` shows nothing there now, and the console has the error for each of the two presses.
   - The user chose this over a message on screen as well, and over leaving it.
   - A menu that is already open when Secure Input comes on is not covered, and behaves as before.
 - [ ] **Port the rest of the menu.** The moves between screens, the other two keys for maximize, zoom and the window hints; see requirement 3 of `legacy-docs/index.yue.md`, and `legacy-docs/thrust.yue.md`. `docs/hs2/missing.md` says what Hammerspoon 2 lacks for the last two.
