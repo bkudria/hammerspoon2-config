@@ -3,6 +3,7 @@ import { arrow } from "./src/arrows"
 import { cloak, uncloak } from "./src/cloak"
 import { showDate, showTime, startHourlyTime } from "./src/clock"
 import { Hyper } from "./src/hyper"
+import { chooseMode } from "./src/mode"
 import { logModuleStarts, startModules } from "./src/modules"
 import { showOverlay } from "./src/overlay"
 import { startRemote } from "./src/remote"
@@ -25,6 +26,8 @@ Hyper({
     {
       up: ["Uncloak the OLED screen", uncloak],
       down: ["Cloak the OLED screen, unless it is in use", cloak],
+      s: ["Choose normal mode", chooseMode("normal")],
+      w: ["Choose media mode", chooseMode("media")],
     },
   ],
 
