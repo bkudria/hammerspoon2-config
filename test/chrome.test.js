@@ -2,7 +2,7 @@
 
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const { backgroundFileScript, backgroundTabScript } = require('../out/src/apps/chrome')
+const { backgroundTabScript, fileTabScript } = require('../out/src/apps/chrome')
 
 const lineStarting = (start, script) =>
   script
@@ -11,7 +11,7 @@ const lineStarting = (start, script) =>
     .find((line) => line.startsWith(start))
 
 const jsLine = (url) => lineStarting('execute active tab', backgroundTabScript(url))
-const fileLine = (path) => lineStarting('set URL', backgroundFileScript(path))
+const fileLine = (path) => lineStarting('set URL', fileTabScript(path))
 
 test('the script sends the new tab to the address', () => {
   assert.equal(

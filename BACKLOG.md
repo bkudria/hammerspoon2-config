@@ -11,6 +11,4 @@ A web link clicked in any app opens in a new tab of Chrome's front window, and C
 - [x] **Take the link handler out of Hammerspoon 1**, which claims `http` again each time it loads.
 - [x] **Reload Hammerspoon 2, and let it become the default browser.** macOS may ask to confirm it, and whether Hammerspoon 2 may control Chrome.
 - [x] **Try it**, with links from several apps: Chrome stays behind, and the page has the focus in its tab.
-- [ ] **Make Hammerspoon 2 the default app for HTML files**, in Finder's Get Info. `hs.onOpenFile` receives them, and they open in a background tab too.
-- [ ] **Try a local HTML file**: Chrome stays behind, also for a name with a space in it.
 - [ ] **Review the structure with the user.**

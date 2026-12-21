@@ -59,8 +59,8 @@ function fileURL(path: string): string {
   return `file://${path.split("/").map(encodeURIComponent).join("/")}`
 }
 
-// Chrome lets no page go to a file by JavaScript, so the tab is given the address itself
-export function backgroundFileScript(path: string): string {
+// Chrome lets no page go to a file by JavaScript, so the tab is given the address itself, which brings Chrome forward
+export function fileTabScript(path: string): string {
   return newTabScript(`set URL of active tab to "${fileURL(path)}"`)
 }
 
@@ -77,6 +77,6 @@ export async function openInBackground(url: string): Promise<void> {
   if (chrome) hs.eventtap.keyStroke([], "tab", chrome)
 }
 
-export function openFileInBackground(path: string): Promise<void> {
-  return runScript(backgroundFileScript(path))
+export function openFile(path: string): Promise<void> {
+  return runScript(fileTabScript(path))
 }
