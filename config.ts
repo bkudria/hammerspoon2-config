@@ -12,6 +12,7 @@ import { logModuleStarts, startModules } from "./src/modules"
 import { showOverlay } from "./src/overlay"
 
 Hyper({
+  ";": ["Open the emoji picker", sending({ mods: ["cmd", "ctrl"], key: "space" })],
   "`": ["Show the time", showTime],
   "1": ["Show the date", showDate],
 
@@ -22,7 +23,6 @@ Hyper({
   t: ["Open iTerm", iterm.focus],
   z: ["Open Zoom", zoom.focus],
 
-  ";": ["Open the emoji picker", sending({ mods: ["cmd", "ctrl"], key: "space" })],
   left: ["Left, as the app in front means it", arrow("left")],
   right: ["Right, as the app in front means it", arrow("right")],
   up: ["Up, as the app in front means it", arrow("up")],
