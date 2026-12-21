@@ -117,10 +117,6 @@ function onKeyDown(event: HSEventTapEvent): boolean {
     const names = [...Object.keys(open.keys), ...Object.keys(hyperKeys)]
     const key = names.find((name) => hs.keycodes.map[name] === event.keyCode) ?? null
     const pressed = menuPress(open, hyperKeys, key, event.flags)
-    console.log(
-      `${open.name} menu: key ${key ?? event.keyCode} with [${event.flags}] ` +
-        `${pressed.swallow ? "swallowed" : "let through"}, menu ${pressed.menu ? "open" : "closed"}`,
-    )
 
     setMenu(pressed.menu)
     const chosen = pressed.run
@@ -136,8 +132,6 @@ function onKeyDown(event: HSEventTapEvent): boolean {
 
 function press(key: string, entry: HyperEntry): void {
   const pressed = hyperPress(open, key, entry)
-  if (open) console.log(`${open.name} menu: closed by Hyper ${key}`)
-
   setMenu(pressed.menu)
   if (pressed.run) run(pressed.run)
 }
