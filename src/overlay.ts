@@ -3,7 +3,7 @@ interface Size {
   h: number
 }
 
-export interface Rect extends Size {
+interface Rect extends Size {
   x: number
   y: number
 }
