@@ -24,25 +24,15 @@ export const buttons: Buttons = {
   screen: () => hs.eventtap.keyStroke(["cmd", "shift"], "r"),
 }
 
-// Any app can hand over an address, so it must not be able to end the string that it is put in
-function withoutQuotes(url: string): string {
-  return url.replace(/["\\]/g, encodeURIComponent)
-}
-
-// Navigating by JavaScript keeps Chrome behind the app in front: https://apple.stackexchange.com/a/413088/218767
-export function backgroundTabScript(url: string): string {
+// Does nothing while Chrome is closed or has no window
+function newTabScript(...steps: string[]): string {
   return `
     if running of application "Google Chrome" then
       tell application "Google Chrome"
         if window 1 exists then
           tell window 1
             make new tab
-
-            repeat while (loading of active tab)
-              delay 0.01
-            end repeat
-
-            execute active tab javascript "document.location.href = \\"${withoutQuotes(url)}\\";"
+            ${steps.join("\n")}
           end tell
         end if
       end tell
@@ -50,11 +40,43 @@ export function backgroundTabScript(url: string): string {
   `
 }
 
-export async function openInBackground(url: string): Promise<void> {
-  const { success, raw } = await hs.osascript.applescript(backgroundTabScript(url))
+// Any app can hand over an address, so it must not be able to end the string that it is put in
+function withoutQuotes(url: string): string {
+  return url.replace(/["\\]/g, encodeURIComponent)
+}
+
+// Navigating by JavaScript keeps Chrome behind the app in front: https://apple.stackexchange.com/a/413088/218767
+export function backgroundTabScript(url: string): string {
+  return newTabScript(
+    "repeat while (loading of active tab)",
+    "delay 0.01",
+    "end repeat",
+    `execute active tab javascript "document.location.href = \\"${withoutQuotes(url)}\\";"`,
+  )
+}
+
+function fileURL(path: string): string {
+  return `file://${path.split("/").map(encodeURIComponent).join("/")}`
+}
+
+// Chrome lets no page go to a file by JavaScript, so the tab is given the address itself
+export function backgroundFileScript(path: string): string {
+  return newTabScript(`set URL of active tab to "${fileURL(path)}"`)
+}
+
+async function runScript(script: string): Promise<void> {
+  const { success, raw } = await hs.osascript.applescript(script)
   if (!success) throw new Error(raw)
+}
+
+export async function openInBackground(url: string): Promise<void> {
+  await runScript(backgroundTabScript(url))
 
   // Moves the focus from the address bar to the page. Without an app to take it, the key would go to the app in front.
   const chrome = hs.application.matchingBundleID(bundleID)
   if (chrome) hs.eventtap.keyStroke([], "tab", chrome)
+}
+
+export function openFileInBackground(path: string): Promise<void> {
+  return runScript(backgroundFileScript(path))
 }
