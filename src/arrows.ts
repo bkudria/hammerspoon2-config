@@ -1,16 +1,12 @@
-import { type Keystroke, sendKeystroke } from "../keystroke"
-import * as chrome from "./chrome"
-import * as iterm from "./iterm"
-import * as slack from "./slack"
+import { appWith } from "./apps"
+import { type Keystroke, sendKeystroke } from "./keystroke"
 
 export type Direction = "left" | "right" | "up" | "down"
 
 export type Arrows = Partial<Record<Direction, Keystroke>>
 
-const apps: { bundleID: string; arrows: Arrows }[] = [chrome, iterm, slack]
-
 export function arrowKeystroke(bundleID: string | null, direction: Direction): Keystroke | null {
-  return apps.find((app) => app.bundleID === bundleID)?.arrows[direction] ?? null
+  return appWith(bundleID)?.arrows?.[direction] ?? null
 }
 
 export function arrow(direction: Direction): () => void {

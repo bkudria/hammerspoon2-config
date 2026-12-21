@@ -1,16 +1,16 @@
-import { arrow } from "./src/apps/arrows"
 import * as chrome from "./src/apps/chrome"
 import * as emacs from "./src/apps/emacs"
 import * as iterm from "./src/apps/iterm"
 import * as reeder from "./src/apps/reeder"
-import { startRemote } from "./src/apps/remote"
 import * as slack from "./src/apps/slack"
 import * as zoom from "./src/apps/zoom"
+import { arrow } from "./src/arrows"
 import { showDate, showTime, startHourlyTime } from "./src/clock"
 import { Hyper } from "./src/hyper"
 import { sending } from "./src/keystroke"
 import { logModuleStarts, startModules } from "./src/modules"
 import { showOverlay } from "./src/overlay"
+import { startRemote } from "./src/remote"
 import { maximize, moveToScreen } from "./src/window"
 
 Hyper({

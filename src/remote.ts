@@ -1,5 +1,5 @@
-import { type Keystroke, sendKeystroke } from "../keystroke"
-import * as chrome from "./chrome"
+import { appWith } from "./apps"
+import { type Keystroke, sendKeystroke } from "./keystroke"
 
 declare global {
   // What the remote's buttons call, through hs2. A global keeps where this file is out of their commands.
@@ -12,8 +12,6 @@ export type Button = (typeof buttonNames)[number]
 
 export type Buttons = Partial<Record<Button, Keystroke>>
 
-const apps: { bundleID: string; buttons: Buttons }[] = [chrome]
-
 function isButton(name: string): name is Button {
   return (buttonNames as readonly string[]).includes(name)
 }
@@ -22,7 +20,7 @@ function isButton(name: string): name is Button {
 export function buttonPress(bundleID: string | null, name: string): { keystroke?: Keystroke; error?: string } {
   if (!isButton(name)) return { error: `The remote has no button named ${name}` }
 
-  const keystroke = apps.find((app) => app.bundleID === bundleID)?.buttons[name]
+  const keystroke = appWith(bundleID)?.buttons?.[name]
   return keystroke ? { keystroke } : {}
 }
 

@@ -2,7 +2,7 @@
 
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const { arrowKeystroke } = require('../out/src/apps/arrows')
+const { arrowKeystroke } = require('../out/src/arrows')
 
 const chrome = 'com.google.Chrome'
 
@@ -14,6 +14,11 @@ test('left and right go to the previous and next tab in Chrome', () => {
 test('an arrow that an app gives no meaning does nothing', () => {
   assert.equal(arrowKeystroke(chrome, 'up'), null)
   assert.equal(arrowKeystroke(chrome, 'down'), null)
+})
+
+test('an arrow does nothing in an app that has no arrows at all', () => {
+  assert.equal(arrowKeystroke('com.reederapp.5.macOS', 'left'), null)
+  assert.equal(arrowKeystroke('org.gnu.Emacs', 'down'), null)
 })
 
 test('an arrow does nothing in an app that is not listed, or that has no bundle ID', () => {

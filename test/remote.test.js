@@ -2,7 +2,7 @@
 
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const { buttonPress, runButton } = require('../out/src/apps/remote')
+const { buttonPress, runButton } = require('../out/src/remote')
 
 const chrome = 'com.google.Chrome'
 
