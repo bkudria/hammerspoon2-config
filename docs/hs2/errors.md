@@ -13,7 +13,7 @@ Checked against Hammerspoon 2.0.0-rc.1.
 ## A config that loads with something broken
 
 - A load that runs to its end counts as complete for Hammerspoon 2, whatever was logged on the way: a key that `hs.hotkey.bind` refused and a module whose start threw and was caught both leave "User config complete" in the console.
-- So the config reports these itself. `reportStartup` in `src/modules.ts` logs each as an error, opens the console and shows `!!!`, and `npm run reload` exits with status 3 when a load that completed logged an error; see `console.md` for the levels.
+- So the config reports these itself. `reportStartup` in `src/startup.ts` logs each as an error, opens the console and shows `!!!`, and `npm run reload` exits with status 3 when a load that completed logged an error; see `console.md` for the levels.
 
 ## Reading a stack trace
 

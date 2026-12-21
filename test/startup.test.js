@@ -2,7 +2,7 @@
 
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const { startModules, startupProblems } = require('../out/src/modules')
+const { startModules, startupProblems } = require('../out/src/startup')
 
 // A clock that moves on by the given milliseconds each time it is read.
 function steppingClock(...steps) {

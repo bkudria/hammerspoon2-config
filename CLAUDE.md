@@ -33,7 +33,7 @@ Start with the least structure that works, and reshape it when a piece needs mor
 - Reload with `npm run reload`, and trust its exit status. Calling `hs.reload()` through `hs2` reloads but reports a failure.
 - Pipe one line of JavaScript to `hs2`, with `printf` and not `echo`: `printf '%s\n' 'hs.appinfo.version' | hs2 --no-prompt`. It runs its input a line at a time, and prints an array or object as JSON.
 - `npm run logs-tail` prints the console's history. The console keeps a limited number of messages at each level, and `docs/hs2/console.md` says how to read the limit.
-- A config that loads without a problem shows nothing on screen. One that loads with a problem, a key that didn't bind or a module that failed to start, opens the console and shows `!!!`: `reportStartup` in `src/modules.ts` does both.
+- A config that loads without a problem shows nothing on screen. One that loads with a problem, a key that didn't bind or a module that failed to start, opens the console and shows `!!!`: `reportStartup` in `src/startup.ts` does both.
 - A config that fails to load gets the same two signs from `init.js`. With `out/` missing there is no overlay to show, and the console is the only sign. A stack trace gives lines in the compiled files, and for a required file the line is one too high.
 
 ## References

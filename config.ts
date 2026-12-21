@@ -5,7 +5,7 @@ import { showDate, showTime, startHourlyTime } from "./src/clock"
 import { Hyper } from "./src/hyper"
 import { startLinks } from "./src/links"
 import { chooseMode } from "./src/mode"
-import { reportStartup, startModules } from "./src/modules"
+import { reportStartup, startModules } from "./src/startup"
 import { startRemote } from "./src/remote"
 import { maximize, moveToScreen } from "./src/window"
 
