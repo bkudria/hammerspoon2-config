@@ -6,7 +6,11 @@ export const arrows = tabArrows
 
 export const buttons: Buttons = {
   playpause: () => hs.eventtap.keyStroke([], "space"),
-  // SurfingKeys, an extension, turns each text into a scroll
+  // SurfingKeys, an extension, gives each text that is typed its meaning
   tapup: () => hs.eventtap.keyStrokes("!rUp"),
   tapdown: () => hs.eventtap.keyStrokes("!rDown"),
+  // Scrolls a page down
+  tapleft: () => hs.eventtap.keyStrokes("!rLeft"),
+  // Closes the tab, or on Imgur goes to the next item
+  tapright: () => hs.eventtap.keyStrokes("!rRight"),
 }
