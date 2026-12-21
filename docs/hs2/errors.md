@@ -1,27 +1,22 @@
 # When something fails
 
-Checked against Hammerspoon 2.0.0-rc.1.
+Accurate for Hammerspoon 2.0.0-rc.1. Observed in the running app, except where a note is marked *(source)*, read in the source but not tried, or *(unknown)*.
 
 ## A config that fails to load
 
-- Hammerspoon 2 shows nothing on screen: no alert, no notification, and the console window stays closed. The only signs are three errors in the console: "JavaScript Exception: Error: …" with the message, "Stack trace: …", and "User config failed to load".
-- Loading stops at the exception, so the rest of the config doesn't run. With keys bound in the config, that means dead keys and no hint why.
-- So `init.js` catches a failure of the compiled config, opens the console, shows `!!!` and throws the error again. Hammerspoon 2 then logs it as before, with the stack trace of where it was first thrown.
-- The runtime keeps running after a failed load. The `!!!` is drawn in the catch, by the compiled overlay, and it showed and came down two seconds later on its timer. Tried on 21 December 2026 with a throw at the top of the compiled config.
-- With `out/` missing, as after `npm run clean`, `init.js` fails with "Cannot find module './out/config.js'". TypeScript refuses to compile an import of a file that doesn't exist, so a missing build is the one way a missing module reaches Hammerspoon 2. The overlay is missing then too, so `init.js` shows no `!!!`, and the error logged is still the first one: tried the same day.
+- The console logs "JavaScript Exception: …", "Stack trace: …" and "User config failed to load", but its window doesn't open.
+- Hammerspoon 2 posts a macOS notification, "Your config has an error" *(source)*. Don't count on seeing it: failed loads have shown nothing on screen. If notifications aren't allowed, it logs a warning instead *(source)*.
+- Loading stops at the exception. What ran before it stays alive, IPC included, and an `init.js` that catches the exception can still draw and set timers.
+- **"User config complete" means only that no exception escaped `init.js`.** A hotkey that didn't bind and an exception that was caught both leave the load complete.
 
-## A config that loads with something broken
+## Stack traces
 
-- A load that runs to its end counts as complete for Hammerspoon 2, whatever was logged on the way: a key that `hs.hotkey.bind` refused and a module whose start threw and was caught both leave "User config complete" in the console.
-- So the config reports these itself. `reportStartup` in `src/startup.ts` logs each as an error, opens the console and shows `!!!`, and `npm run reload` exits with status 3 when a load that completed logged an error; see `console.md` for the levels.
+- Source maps are ignored, so positions are in the compiled JavaScript.
+- In a required file, every line number is one too high, because `require` puts a line before the file's own. In `init.js` the numbers are exact.
 
-## Reading a stack trace
+## Callbacks
 
-- The positions are in the compiled files, such as `out/config.js:4:16`, and not in the TypeScript sources, although source maps are built.
-- For a required file the line is one more than the line in that file: a `throw` on line 3 of `out/config.js` is reported at line 4. For `init.js` itself the line is exact.
-
-## A callback that fails
-
-- An exception thrown in a timer's callback is logged like a failed load's, as "JavaScript Exception: Error: …" and "Stack trace: …", and nothing shows on screen. The config keeps running, and later callbacks still fire.
-- A hotkey's callback has not been checked.
-- The documentation says that a rejected promise nobody handles is logged the same way. This has not been checked either.
+- An exception in a timer's callback is logged as "JavaScript Exception: …" and "Stack trace: …", and nothing shows on screen. A hotkey's callback should do the same, and the hotkey stays bound *(source)*.
+- **`continueOnError` appears to make no difference.** `hs.timer.create` and `doAt` document it as what keeps a timer running after its callback throws, but a `doEvery` timer, which can't set it, keeps firing anyway.
+- When the callback of an event tap throws, the event is passed on *(source)*.
+- A rejected promise that nobody handles is logged as "Unhandled Promise rejection: …", so a search for "JavaScript Exception" misses it.

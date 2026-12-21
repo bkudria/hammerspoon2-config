@@ -45,4 +45,5 @@ Reload Hammerspoon 2 to pick up a new build.
 - `src/` holds the modules.
 - `test/` holds the tests. They cover the logic that needs no Mac, and run in Node against the compiled output.
 - `scripts/` holds the tooling that runs in Node.
-- `docs/hs2/` records what building this has taught about Hammerspoon 2 that its documentation doesn't say.
+- `docs/hs2/` records what Hammerspoon 2's documentation doesn't say, or says unclearly or wrongly.
+- `docs/notes.md` records how other software behaves where it meets this config.
