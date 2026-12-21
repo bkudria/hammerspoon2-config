@@ -27,11 +27,8 @@ The groups below follow the suggested order of work. Each item can be taken up s
 ### 2. Remote buttons and naming
 
 - [ ] **Make button priority easy to read in `src/remote.ts`.** Check running apps first, then the front app's own action, then the default. An unlisted front app gets no default.
-- [ ] **Rename `appWith` to `appForBundleID`** to name the lookup key.
-- [ ] **Rename `secondPress` to `whenFrontmost`** to make clear that focus determines the action, regardless of any earlier press.
 - [ ] **Rename `taker` to `runningApp`** if the variable remains after simplifying button dispatch.
 - [ ] **Rename `takeDownName` to `dismissOverlay`** in the Hyper menu state.
-- [ ] **Rename `Holding` to `ScreenUsage`** in `src/cloak.ts`.
 
 ### 3. Cloaking the OLED screen
 
@@ -40,15 +37,10 @@ The groups below follow the suggested order of work. Each item can be taken up s
 
 ### 4. Tests, types, tooling and documentation
 
-- [ ] **Remove the fixed app count from `test/apps.test.js`.** Keep checking which apps have an action while in front.
-- [ ] **Allow remote buttons to share an action.** Remove the function uniqueness assertion in `test/remote.test.js`. Reeder's Back and Screen both send the same key.
 - [ ] **Test window movement decisions.** Cover a maximized window, a smaller window, a window too large for the destination, a missing neighbor and no focused window.
-- [ ] **Remove redundant compiler options.** Drop the six checks in `tsconfig.json` already enabled by `strict`.
 - [ ] **Evaluate `noUncheckedIndexedAccess`.** Check the three lookups it flags in `src/hyper.ts` and handle missing values explicitly if enabling it.
 - [ ] **Validate saved modes in `src/mode.ts`.** Check values read from `hs.userdefaults` and delivered to listeners. Test missing, unknown and valid values.
 - [ ] **Consider retiring the unused bundler until a runtime dependency needs it.** Review `scripts/bundle.js`, its test, the npm command and the documentation together.
-- [ ] **Document startup side effects in `README.md`.** Explain before the first reload that the config asks macOS to make Hammerspoon 2 the default browser.
-- [ ] **Remove the empty heading near the top of `BACKLOG.md`.**
 
 ### 5. Application definitions
 
