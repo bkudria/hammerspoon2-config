@@ -10,6 +10,6 @@ A web link clicked in any app opens in a new tab of Chrome's front window, and C
 
 - [x] **Take the link handler out of Hammerspoon 1**, which claims `http` again each time it loads.
 - [x] **Reload Hammerspoon 2, and let it become the default browser.** macOS may ask to confirm it, and whether Hammerspoon 2 may control Chrome.
-- [ ] **Try it**, with links from several apps: Chrome stays behind, and the page has the focus in its tab.
+- [x] **Try it**, with links from several apps: Chrome stays behind, and the page has the focus in its tab.
 - [ ] **Decide what opens a local HTML file.** Hammerspoon 1 is the default for those too, and `hs.urlevent.httpCallback` doesn't receive them.
 - [ ] **Review the structure with the user.**
