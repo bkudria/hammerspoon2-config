@@ -9,18 +9,14 @@ type Binding = [...Listed, action: HyperAction]
 
 const modifiers = ["cmd", "alt", "shift", "ctrl"]
 
-// A key that is not assignable cannot be bound: its name is unknown, or Hammerspoon 2 has bound it already
-export function planKeys(
-  keys: HyperKeys,
-  assignable: (key: string) => boolean,
-): { toBind: Binding[]; unassignable: Listed[] } {
-  const toBind: Binding[] = []
-  const unassignable: Listed[] = []
-  for (const [key, [description, action]] of Object.entries(keys)) {
-    if (!assignable(key)) unassignable.push([key, description])
-    else if (action) toBind.push([key, description, action])
-  }
-  return { toBind, unassignable }
+export function keysToBind(keys: HyperKeys): Binding[] {
+  return Object.entries(keys).flatMap(([key, [description, action]]): Binding[] =>
+    action ? [[key, description, action]] : [],
+  )
+}
+
+export function keysMacOSHolds(keys: HyperKeys, macOSHolds: (key: string) => boolean): Listed[] {
+  return Object.entries(keys).flatMap(([key, [description]]): Listed[] => (macOSHolds(key) ? [[key, description]] : []))
 }
 
 export async function runAction(
@@ -38,11 +34,10 @@ export async function runAction(
 }
 
 export function Hyper(keys: HyperKeys): void {
-  const { toBind, unassignable } = planKeys(keys, (key) => hs.hotkey.assignable(modifiers, key))
+  const heldByMacOS = keysMacOSHolds(keys, (key) => hs.hotkey.systemAssigned(modifiers, key) !== null)
+  for (const [key, description] of heldByMacOS) console.error(`Hyper ${key} (${description}) is held by macOS`)
 
-  for (const [key, description] of unassignable) console.error(`Hyper ${key} (${description}) is not assignable`)
-
-  for (const [key, description, action] of toBind) {
+  for (const [key, description, action] of keysToBind(keys)) {
     const bound = hs.hotkey.bind(modifiers, key, () => void runAction(key, description, action))
     if (!bound) console.error(`Could not bind Hyper ${key}`)
   }
