@@ -59,15 +59,10 @@ An event tap catches the keys, and runs only while a menu is open. A tap sees no
 - [x] **Try a menu's key in a password field.** A menu opened there used to stay open, and swallow the first key pressed after the field; `docs/hs2/eventtaps.md` has what the user found. Tried by the user on 20 December 2026, with the menu on `A`: its Hyper key shows nothing there now, and the console has the error for each of the two presses.
   - The user chose this over a message on screen as well, and over leaving it.
   - A menu that is already open when Secure Input comes on is not covered, and behaves as before.
-- [ ] **Try the moves, and `W`.** Hammerspoon 1 holds Hyper `W` until it is reloaded, so reload it first.
-  - A window that fills its screen, moved to a screen of another shape: it fills the new screen.
-  - A smaller window: it keeps its size.
-  - A window too wide or too tall for the new screen: it shrinks to fit.
-  - Left on the leftmost screen, and Right on the rightmost: nothing happens, and the console has no error.
-  - `W` maximizes the window, as Space does.
-  - Record in `docs/hs2/windows.md` what `moveToScreen` did. If it proves unreliable, BetterTouchTool is the fallback, as it is for maximizing; see `legacy-docs/thrust.yue.md`.
+- [x] **Try the moves, and `W`.** Tried by the user on 20 December 2026, once Hammerspoon 1 had been reloaded and let go of Hyper `W`: everything works. `docs/hs2/windows.md` has the cases and what the console shows. BetterTouchTool stays the fallback if `moveToScreen` proves unreliable later, as it is for maximizing; see `legacy-docs/thrust.yue.md`.
+- [ ] **Move a window that fills its screen once more.** The check for such a window was changed after the trial, to `HSRect.equals`. It gave the same answer as the old check on every window open at the time, and has not been pressed since.
 - [ ] **Note in `legacy-docs/hyper.yue.md`, `legacy-docs/thrust.yue.md`, `legacy-docs/actions.yue.md` and `legacy-docs/index.yue.md` what was ported and what stayed behind.**
-- [x] **Review the structure with the user.** The type for a frame stays in `src/overlay.ts`, where `src/window.ts` imports it, until a third module needs it.
+- [x] **Review the structure with the user.** `src/window.ts` compares frames with Hammerspoon 2's own `HSRect.equals`, at the user's suggestion, so it shares no type with `src/overlay.ts` and has no logic of its own to test.
 
 ## What the next pieces will need
 
