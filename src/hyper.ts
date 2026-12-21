@@ -2,7 +2,8 @@ import { type App, defaultAction, isApp } from "./apps"
 import { holdOverlay, type Look } from "./overlay"
 
 // False, or a promise that resolves to false, means the action failed, as hs.application.launchOrFocus reports it
-export type HyperAction = () => unknown
+type HyperResult = void | boolean
+export type HyperAction = () => HyperResult | Promise<HyperResult>
 
 // An entry that holds an app does the app's default action.
 // One that holds keys is a menu, and its description is the menu's name.

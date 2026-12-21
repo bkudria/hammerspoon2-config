@@ -5,6 +5,7 @@ import * as reeder from "./apps/reeder"
 import * as slack from "./apps/slack"
 import * as zoom from "./apps/zoom"
 import type { Arrows } from "./arrows"
+import type { HyperAction } from "./hyper"
 import type { Buttons } from "./remote"
 
 export interface App {
@@ -28,7 +29,7 @@ export function appForBundleID(bundleID: string | null): App | null {
 }
 
 // What an app does when no more is asked of it than the app itself, as by a Hyper key that holds one
-export function defaultAction(app: App): () => unknown {
+export function defaultAction(app: App): HyperAction {
   return () => {
     const action = actionWhenFrontmost(app, hs.application.frontmost()?.bundleID ?? null)
     return action ? action() : hs.application.launchOrFocus(app.bundleID)
