@@ -13,7 +13,3 @@ A saved change takes effect only after `npm run reload`, which builds, reloads a
 - [ ] **Build it.**
 - [ ] **Try it**, with a good save, a save that fails type-checking, and a save that builds but fails to load.
 - [ ] **Review the structure with the user.**
-
-## Code review
-
-- [ ] **Consider exporting explicit app objects.** Try an object checked with `satisfies App` in each app file so TypeScript catches misspelled optional properties and helpers stay outside the registry. Keep `apps.chrome` and the other entries in `config.ts` as easy to use as they are now.
