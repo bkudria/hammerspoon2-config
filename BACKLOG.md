@@ -26,12 +26,11 @@ Left out for now, at the user's choice: the second press (requirement 2 of `lega
 
 ## The emoji picker, the arrows and two reserved keys
 
-Hyper `;` opens the emoji picker, by sending `cmd+ctrl+space`. A Hyper arrow sends the keystroke that the app in front gives it: previous and next tab in Chrome, iTerm and Notion, and four keys of Slack's own in Slack. Each app's file in `src/apps/` says what its arrows mean. In any other app an arrow does nothing. `-` and `=` are listed with no action, since Notification Center and Dictation hold them. All of them are on their real keys from the start, with no trial on spare ones, at the user's choice.
+Hyper `;` opens the emoji picker, by sending `cmd+ctrl+space`. A Hyper arrow sends the keystroke that the app in front gives it: previous and next tab in Chrome, iTerm and Notion, and four keys of Slack's own in Slack. Each app's file in `src/apps/` says what its arrows mean. In any other app an arrow does nothing. `-` and `=` are listed with no action, since Notification Center and Dictation hold them. All of them are on their real keys, which Hammerspoon 1 has given up. They went there from the start, with no trial on spare ones, at the user's choice.
 
-- [ ] **Switch the keys off in Hammerspoon 1.** Remove `;`, the four arrows, `-` and `=` from the top level of the key map in `index.yue`, recompile it, and reload Hammerspoon 1. Until then no press reaches Hammerspoon 2.
-- [ ] **Try each key.** Check from the console that each press arrived, and by eye that the app did what the key means.
-  - Record in `docs/hs2/` whether a keystroke sent while Hyper is still held arrives with only its own modifiers.
-- [ ] **Note in `legacy-docs/index.yue.md` and `legacy-docs/apps.yue.md` what was ported and what stayed behind.**
+- [x] **Switch the keys off in Hammerspoon 1.**
+- [ ] **Try each key.** Hyper `;` works, and so do left and right in Chrome and iTerm. Not yet pressed: up and down, which only Slack uses, Slack's left and right, and Notion's.
+- [x] **Note in `legacy-docs/index.yue.md` and `legacy-docs/apps.yue.md` what was ported and what stayed behind.**
 - [ ] **Review the structure with the user.**
 
 Still in Hammerspoon 1, at the user's choice: Hyper `2`, Hyper `[`, and the other three keys it lists for other tools. Notion's up and down, which failed there, were dropped.
