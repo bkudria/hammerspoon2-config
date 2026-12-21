@@ -4,17 +4,6 @@ The port goes piece by piece: small, well-defined pieces first, each one built i
 
 ##
 
-## Console and Reload in the System menu
-
-Hammerspoon 2's System menu, on Hyper `S`, gains two keys. `C` opens its console, or closes it when it is open. `R` reloads the config with `hs.reload`, which loads the last build that passed. Hammerspoon 1 keeps its own two keys on Hyper `A` while it runs, as they act on Hammerspoon 1.
-
-- [x] **Decide what each key does.**
-- [x] **Build `R`.**
-- [x] **Check that Hammerspoon 2 can tell whether its console is open.** It can: the open console is among its own windows, titled "Console". `docs/hs2/console.md` has the details.
-- [x] **Build `C`.** Closing the console leaves Hammerspoon 2 in front with no window. So when the console had the focus, the key then focuses the window behind it.
-- [x] **Try them.** `C` opens the console, and closes it by closing its window, as `hs.closeConsole` took the focus from the app in use. `R` reloads the config.
-- [ ] **Review the structure with the user.**
-
 ## Build and reload on save
 
 A saved change takes effect only after `npm run reload`, which builds, reloads and waits for the config to load. `npm run watch` rebuilds on each save and doesn't reload. Hammerspoon 1 reloaded whenever a `.yue` file was saved, unless the file had a syntax error; `legacy-docs/loader.yue.md` has the details.
