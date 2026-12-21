@@ -9,12 +9,13 @@ import type { Buttons } from "./remote"
 
 export interface App {
   bundleID: string
+  focus: () => Promise<boolean>
   arrows?: Arrows
   buttons?: Buttons
 }
 
-const apps: App[] = [chrome, emacs, iterm, reeder, slack, zoom]
+export const apps = { chrome, emacs, iterm, reeder, slack, zoom } satisfies Record<string, App>
 
 export function appWith(bundleID: string | null): App | null {
-  return apps.find((app) => app.bundleID === bundleID) ?? null
+  return Object.values<App>(apps).find((app) => app.bundleID === bundleID) ?? null
 }
