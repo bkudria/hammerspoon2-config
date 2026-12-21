@@ -22,7 +22,7 @@ Checked against Hammerspoon 2.0.0-rc.1.
 - In zsh, `echo` turns a `\n` inside the JavaScript into a real line break, which splits the statement. `printf '%s\n'` passes it through.
 - It exits with status 0 on success, 1 when it can't reach Hammerspoon 2, and 65 when the JavaScript threw.
 - An error thrown through `hs2` goes back to `hs2`, which prints it, and never reaches the console. Tried on 20 December 2026 with a `throw` on its own: the console's history gained no message. So code that another program runs through `hs2`, and whose output nobody reads, has to catch its own errors and log them.
-- A call is quick. Five calls of `1+1` from the shell on 20 December 2026 took 0.06 seconds for the first and 0.01 seconds for each of the rest.
+- A call is quick. Five calls of `1+1` from the shell on 20 December 2026 took 0.06 seconds for the first and 0.01 seconds for each of the rest. The user then had BetterTouchTool run `hs2` for one button of a Siri remote, which sends a keystroke to the app in front, and reported that it works and that a press feels fine.
 
 ## Reaching the config's code
 

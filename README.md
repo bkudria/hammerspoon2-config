@@ -2,10 +2,10 @@
 
 A [Hammerspoon 2](https://www.hammerspoon.org/2/) configuration, written in TypeScript.
 
-It is being ported, piece by piece, from a Hammerspoon 1 config. So far it has a clock:
+It is being ported, piece by piece, from a Hammerspoon 1 config, so what it does changes with every piece. This page doesn't list that. Two files do:
 
-- Hyper `` ` `` shows the time and Hyper `1` the date, in large type on the screen that holds the focused window. Hyper is `cmd+alt+shift+ctrl`.
-- The time also shows at every full hour.
+- `config.ts` lists every Hyper key with a description of what it does, and names the modules it starts. Hyper is `cmd+alt+shift+ctrl`.
+- `BACKLOG.md` says what is being ported now.
 
 ## Setup
 
