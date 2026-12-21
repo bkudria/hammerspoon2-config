@@ -67,7 +67,7 @@ An event tap catches the keys, and runs only while a menu is open. A tap sees no
   - `W` maximizes the window, as Space does.
   - Record in `docs/hs2/windows.md` what `moveToScreen` did. If it proves unreliable, BetterTouchTool is the fallback, as it is for maximizing; see `legacy-docs/thrust.yue.md`.
 - [ ] **Note in `legacy-docs/hyper.yue.md`, `legacy-docs/thrust.yue.md`, `legacy-docs/actions.yue.md` and `legacy-docs/index.yue.md` what was ported and what stayed behind.**
-- [ ] **Review the structure with the user.**
+- [x] **Review the structure with the user.** The type for a frame stays in `src/overlay.ts`, where `src/window.ts` imports it, until a third module needs it.
 
 ## What the next pieces will need
 
