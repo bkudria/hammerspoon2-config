@@ -21,7 +21,7 @@ function assertOwnPresses(file, names) {
 }
 
 test("each of Chrome's buttons is a press of its own, the one that Chrome's file lists", () => {
-  assertOwnPresses(chromeFile, ['playpause', 'tapup', 'tapdown', 'tapleft', 'tapright'])
+  assertOwnPresses(chromeFile, ['playpause', 'tapup', 'tapdown', 'tapleft', 'tapright', 'mute', 'plus', 'minus'])
 })
 
 test("each of Reeder's buttons is a press of its own, the one that Reeder's file lists", () => {
@@ -38,6 +38,7 @@ test('a button that an app gives no meaning does nothing', () => {
   assert.deepEqual(buttonPress(slack, 'playpause'), {})
   assert.deepEqual(buttonPress(slack, 'tapleft'), {})
   assert.deepEqual(buttonPress(slack, 'tapright'), {})
+  for (const name of ['mute', 'plus', 'minus']) assert.deepEqual(buttonPress(reederFile.bundleID, name), {}, name)
 })
 
 test('a button does nothing in an app that is not listed, or that has no bundle ID', () => {

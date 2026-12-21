@@ -13,4 +13,9 @@ export const buttons: Buttons = {
   tapleft: () => hs.eventtap.keyStrokes("!rLeft"),
   // Closes the tab, or on Imgur goes to the next item
   tapright: () => hs.eventtap.keyStrokes("!rRight"),
+  // Removes what sticks to the page as it scrolls
+  mute: () => hs.eventtap.keyStrokes("__"),
+  // Zoom in and out
+  plus: () => hs.eventtap.keyStrokes("zi"),
+  minus: () => hs.eventtap.keyStrokes("zo"),
 }
