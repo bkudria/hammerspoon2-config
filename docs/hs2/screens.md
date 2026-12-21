@@ -13,3 +13,5 @@ Checked against Hammerspoon 2.0.0-rc.1, on three screens side by side, from read
 
 - With the pointer on the covered screen and the focus elsewhere, the cover lifted at the first event.
 - With the pointer and the focus elsewhere, the screen stayed covered.
+
+Choosing media mode uncovers the screen, yet it stays black while the focus is on another one: HazeOver then dims everything behind the active window fully. So a black screen doesn't mean that the cloak is on; the console, or a list of the windows over the screen, tells the two apart. Seen on 21 December 2026 in a log of those windows, which also showed the cover gone within a second when media mode was chosen in the middle of its fade to black.
