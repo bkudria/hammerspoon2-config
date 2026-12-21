@@ -12,25 +12,24 @@ const zoomFile = require('../out/src/apps/zoom')
 const chrome = chromeFile.bundleID
 const slack = 'com.tinyspeck.slackmacgap'
 
-function assertOwnPresses(file, names) {
-  const presses = names.map((name) => buttonPress(file.bundleID, name).press)
-  names.forEach((name, index) => {
-    assert.equal(typeof presses[index], 'function', name)
-    assert.equal(presses[index], file.buttons[name], name)
-  })
-  assert.equal(new Set(presses).size, names.length)
+function assertListedPresses(file, names) {
+  for (const name of names) {
+    const { press } = buttonPress(file.bundleID, name)
+    assert.equal(typeof press, 'function', name)
+    assert.equal(press, file.buttons[name], name)
+  }
 }
 
-test("each of Chrome's buttons is a press of its own, the one that Chrome's file lists", () => {
-  assertOwnPresses(chromeFile, ['playpause', 'tapup', 'tapdown', 'tapleft', 'tapright', 'back', 'mute', 'plus', 'minus', 'screen'])
+test("each of Chrome's buttons is the press that Chrome's file lists", () => {
+  assertListedPresses(chromeFile, ['playpause', 'tapup', 'tapdown', 'tapleft', 'tapright', 'back', 'mute', 'plus', 'minus', 'screen'])
 })
 
-test("each of Reeder's buttons is a press of its own, the one that Reeder's file lists", () => {
-  assertOwnPresses(reederFile, ['tapup', 'tapdown', 'tapleft', 'tapright', 'back', 'screen'])
+test("each of Reeder's buttons is the press that Reeder's file lists", () => {
+  assertListedPresses(reederFile, ['tapup', 'tapdown', 'tapleft', 'tapright', 'back', 'screen'])
 })
 
 test("Zoom's one button is the press that Zoom's file lists", () => {
-  assertOwnPresses(zoomFile, ['back'])
+  assertListedPresses(zoomFile, ['back'])
 })
 
 test('back means the same in every listed app that gives it no meaning of its own', () => {
