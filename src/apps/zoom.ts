@@ -1,4 +1,4 @@
-import type { Buttons, ButtonsWhileRunning } from "../remote"
+import type { Buttons } from "../remote"
 
 export const bundleID = "us.zoom.xos"
 
@@ -6,8 +6,9 @@ export const buttons: Buttons = {
   back: () => hs.eventtap.keyStroke(["cmd"], "q"),
 }
 
-export const buttonsWhileRunning: ButtonsWhileRunning = {
-  microphone: (zoom) => hs.eventtap.keyStroke(["cmd", "shift"], "a", zoom),
+// Global shortcuts in Zoom's settings, so Zoom takes them whichever app is in front
+export const buttonsWhileRunning: Buttons = {
+  microphone: () => hs.eventtap.keyStroke(["cmd", "shift"], "a"),
   // Starts and stops the video
-  screen: (zoom) => hs.eventtap.keyStroke(["cmd", "shift"], "v", zoom),
+  screen: () => hs.eventtap.keyStroke(["cmd", "shift"], "v"),
 }

@@ -24,14 +24,6 @@ export type Button = (typeof buttonNames)[number]
 
 export type Buttons = Partial<Record<Button, () => void>>
 
-// Each is handed the running app, so that its keys can go to that app behind the others
-export type ButtonsWhileRunning = Partial<Record<Button, (app: HSApplication) => void>>
-
-export type ButtonPress =
-  | { error: string }
-  | { press: (app: HSApplication) => void; app: HSApplication }
-  | { press?: () => void }
-
 // What a button means in a listed app that gives it no meaning of its own
 const defaults: Buttons = {
   back: () => hs.eventtap.keyStroke([], "escape"),
@@ -46,18 +38,13 @@ function isButton(name: string): name is Button {
 export function buttonPress(
   frontBundleID: string | null,
   name: string,
-  running: (bundleID: string) => HSApplication | null = () => null,
-): ButtonPress {
+  isRunning: (bundleID: string) => boolean = () => false,
+): { press?: () => void; error?: string } {
   if (!isButton(name)) return { error: `The remote has no button named ${name}` }
 
-  for (const { bundleID, buttonsWhileRunning } of Object.values<App>(apps)) {
-    const press = buttonsWhileRunning?.[name]
-    const app = press ? running(bundleID) : null
-    if (press && app) return { press, app }
-  }
-
+  const taker = Object.values<App>(apps).find((app) => app.buttonsWhileRunning?.[name] && isRunning(app.bundleID))
   const front = appWith(frontBundleID)
-  const press = front ? (front.buttons?.[name] ?? defaults[name]) : undefined
+  const press = taker?.buttonsWhileRunning?.[name] ?? (front ? (front.buttons?.[name] ?? defaults[name]) : undefined)
   return press ? { press } : {}
 }
 
@@ -76,12 +63,13 @@ export function runButton(
 
 function pressButton(name: string): void {
   runButton(name, () => {
-    const found = buttonPress(hs.application.frontmost()?.bundleID ?? null, name, (bundleID) =>
-      hs.application.matchingBundleID(bundleID),
+    const { press, error } = buttonPress(
+      hs.application.frontmost()?.bundleID ?? null,
+      name,
+      (bundleID) => hs.application.matchingBundleID(bundleID) !== null,
     )
-    if ("error" in found) console.error(found.error)
-    else if ("app" in found) found.press(found.app)
-    else found.press?.()
+    if (error) console.error(error)
+    press?.()
   })
 }
 
