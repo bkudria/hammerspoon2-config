@@ -2,7 +2,7 @@
 
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const { hyperPress, menuKeys, menuPress, runAction } = require('../out/src/hyper')
+const { hyperPress, keyProblems, menuKeys, menuPress, runAction } = require('../out/src/hyper')
 
 async function failuresOf(action) {
   const failures = []
@@ -161,4 +161,25 @@ test('every key inside a menu is listed with the keys that lead to it', () => {
     ['g', 'l'],
     ['g', 'l', 'v'],
   ])
+})
+
+const chrome = { key: 'b', description: 'Open Chrome', heldByMacOS: false, bound: true }
+
+test('keys that bound, and that macOS does not hold, are no problem', () => {
+  assert.deepEqual(keyProblems([chrome, { ...chrome, key: 'e', description: 'Open Emacs' }], []), [])
+})
+
+test('a key that macOS holds is a problem, though it bound', () => {
+  const dictation = { key: '=', description: 'Dictation', heldByMacOS: true, bound: true }
+  assert.deepEqual(keyProblems([chrome, dictation], []), ['Hyper = (Dictation) is held by macOS'])
+})
+
+test('a key that did not bind is a problem, named with its description', () => {
+  assert.deepEqual(keyProblems([{ ...chrome, key: 'f25', bound: false }], []), [
+    'Could not bind Hyper f25 (Open Chrome)',
+  ])
+})
+
+test('a key inside a menu that has no code is a problem, named with the keys that lead to it', () => {
+  assert.deepEqual(keyProblems([chrome], [['s', 'f25']]), ['Hyper s f25 is not a key'])
 })

@@ -5,12 +5,11 @@ import { showDate, showTime, startHourlyTime } from "./src/clock"
 import { Hyper } from "./src/hyper"
 import { startLinks } from "./src/links"
 import { chooseMode } from "./src/mode"
-import { logModuleStarts, startModules } from "./src/modules"
-import { showOverlay } from "./src/overlay"
+import { reportStartup, startModules } from "./src/modules"
 import { startRemote } from "./src/remote"
 import { maximize, moveToScreen } from "./src/window"
 
-Hyper({
+const keyProblems = Hyper({
   ";": ["Open the emoji picker", () => hs.eventtap.keyStroke(["cmd", "ctrl"], "space")],
   "`": ["Show the time", showTime],
   "1": ["Show the date", showDate],
@@ -48,7 +47,8 @@ Hyper({
   down: ["Down, as the app in front means it", arrow("down")],
 })
 
-logModuleStarts(
+reportStartup(
+  keyProblems,
   startModules({
     clock: startHourlyTime,
     cloak: startCloaking,
@@ -56,6 +56,3 @@ logModuleStarts(
     remote: startRemote,
   }),
 )
-
-const configLoaded = "!!!"
-showOverlay(configLoaded)

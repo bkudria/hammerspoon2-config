@@ -89,6 +89,24 @@ export function menuKeys(keys: HyperKeys, path: string[] = []): string[][] {
   })
 }
 
+export interface Binding {
+  key: string
+  description: string
+  heldByMacOS: boolean
+  bound: boolean
+}
+
+// What is wrong with the keys once they are bound. A key inside a menu is given with the keys that lead to it.
+export function keyProblems(bindings: Binding[], menuKeysWithoutCode: string[][]): string[] {
+  return [
+    ...bindings.flatMap(({ key, description, heldByMacOS, bound }) => [
+      ...(heldByMacOS ? [`Hyper ${key} (${description}) is held by macOS`] : []),
+      ...(bound ? [] : [`Could not bind Hyper ${key} (${description})`]),
+    ]),
+    ...menuKeysWithoutCode.map((path) => `Hyper ${path.join(" ")} is not a key`),
+  ]
+}
+
 const menuLook: Look = { textSize: 100, textColor: { hex: "#d65d0e" } }
 
 let hyperKeys: HyperKeys = {}
@@ -152,19 +170,19 @@ function press(key: string, entry: HyperEntry): void {
   if (pressed.run) run(pressed.run)
 }
 
-export function Hyper(keys: HyperKeys): void {
+// Binds the keys, and returns what is wrong with them
+export function Hyper(keys: HyperKeys): string[] {
   hyperKeys = keys
 
-  for (const [key, entry] of Object.entries(keys)) {
+  const bindings = Object.entries(keys).map(([key, entry]) => ({
+    key,
+    description: entry[0],
     // A key bound over one of macOS's own shortcuts binds without any sign of trouble
-    if (hs.hotkey.systemAssigned(modifiers, key)) console.error(`Hyper ${key} (${entry[0]}) is held by macOS`)
+    heldByMacOS: hs.hotkey.systemAssigned(modifiers, key) !== null,
+    bound: hs.hotkey.bind(modifiers, key, () => press(key, entry)) !== null,
+  }))
+  // A menu's key is matched by its code, so one with no code would never be pressed
+  const withoutCode = menuKeys(keys).filter((path) => !(path[path.length - 1] in hs.keycodes.map))
 
-    const bound = hs.hotkey.bind(modifiers, key, () => press(key, entry))
-    if (!bound) console.error(`Could not bind Hyper ${key}`)
-  }
-
-  for (const path of menuKeys(keys)) {
-    // A menu's key is matched by its code, so one with no code would never be pressed
-    if (!(path[path.length - 1] in hs.keycodes.map)) console.error(`Hyper ${path.join(" ")} is not a key`)
-  }
+  return keyProblems(bindings, withoutCode)
 }

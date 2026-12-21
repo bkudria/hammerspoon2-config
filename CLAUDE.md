@@ -21,8 +21,8 @@ Hammerspoon 2 loads `init.js` from its config directory, and nothing else. On th
 
 Start with the least structure that works, and reshape it when a piece needs more.
 
-- **`config.ts` holds the key map and starts the modules.** Every Hyper key is listed there once, with a description and its action, in a call to `Hyper` from `src/hyper.ts`, which binds them. An entry that holds keys in place of an action is a menu, named by its description: while it is open its keys work without Hyper, and any other key closes it. `Hyper` logs an error for a key that macOS holds, which `hs.hotkey.systemAssigned` reports, so a key left to macOS is not listed. Hyper is `cmd+alt+shift+ctrl`. A module exports its actions and doesn't know its keys.
-- **No file calls `hs` when it is loaded.** A module with something to set up exports a function for `config.ts` to call, as `src/clock.ts` exports `startHourlyTime`. The tests depend on this: they load the compiled files in Node, where there is no `hs`.
+- **`config.ts` holds the key map and starts the modules.** Every Hyper key is listed there once, with a description and its action, in a call to `Hyper` from `src/hyper.ts`, which binds them. An entry that holds keys in place of an action is a menu, named by its description: while it is open its keys work without Hyper, and any other key closes it. `Hyper` returns what is wrong with the keys, and a key that macOS holds, which `hs.hotkey.systemAssigned` reports, is one of its problems, so a key left to macOS is not listed. Hyper is `cmd+alt+shift+ctrl`. A module exports its actions and doesn't know its keys.
+- **No file calls `hs` when it is loaded.** A module with something to set up exports a function for `config.ts` to call, as `src/clock.ts` exports `startHourlyTime`. `startModules` calls each one, and a module that fails to start doesn't stop the rest. The tests depend on this: they load the compiled files in Node, where there is no `hs`.
 - **Logic is kept apart from the `hs` calls.** What can be decided without the Mac, such as which hour to show or where a box goes on a screen, is a plain function, written test-first. Its tests are in `test/<module>.test.js`, require the compiled output, and use no stand-in for `hs`.
 - **Code that calls `hs` stays thin.** It is checked by hand or from the shell.
 
@@ -33,6 +33,7 @@ Start with the least structure that works, and reshape it when a piece needs mor
 - Reload with `npm run reload`, and trust its exit status. Calling `hs.reload()` through `hs2` reloads but reports a failure.
 - Pipe one line of JavaScript to `hs2`, with `printf` and not `echo`: `printf '%s\n' 'hs.appinfo.version' | hs2 --no-prompt`. It runs its input a line at a time, and prints an array or object as JSON.
 - `npm run logs-tail` prints the console's history. The console keeps a limited number of messages at each level, and `docs/hs2/console.md` says how to read the limit.
+- A config that loads without a problem shows nothing on screen. One that loads with a problem, a key that didn't bind or a module that failed to start, opens the console and shows `!!!`: `reportStartup` in `src/modules.ts` does both.
 - A config that fails to load shows nothing on screen but the console, which `init.js` opens. A stack trace gives lines in the compiled files, and for a required file the line is one too high.
 
 ## References

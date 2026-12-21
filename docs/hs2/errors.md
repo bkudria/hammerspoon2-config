@@ -9,6 +9,11 @@ Checked against Hammerspoon 2.0.0-rc.1.
 - So `init.js` catches a failure of the compiled config, opens the console and throws the error again. Hammerspoon 2 then logs it as before, with the stack trace of where it was first thrown.
 - With `out/` missing, as after `npm run clean`, `init.js` fails with "Cannot find module './out/config.js'". TypeScript refuses to compile an import of a file that doesn't exist, so a missing build is the one way a missing module reaches Hammerspoon 2.
 
+## A config that loads with something broken
+
+- A load that runs to its end counts as complete for Hammerspoon 2, whatever was logged on the way: a key that `hs.hotkey.bind` refused and a module whose start threw and was caught both leave "User config complete" in the console.
+- So the config reports these itself. `reportStartup` in `src/modules.ts` logs each as an error, opens the console and shows `!!!`, and `npm run reload` exits with status 3 when a load that completed logged an error; see `console.md` for the levels.
+
 ## Reading a stack trace
 
 - The positions are in the compiled files, such as `out/config.js:4:16`, and not in the TypeScript sources, although source maps are built.

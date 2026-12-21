@@ -2,7 +2,7 @@
 
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const { startModules } = require('../out/src/modules')
+const { startModules, startupProblems } = require('../out/src/modules')
 
 // A clock that moves on by the given milliseconds each time it is read.
 function steppingClock(...steps) {
@@ -36,5 +36,20 @@ test('the report names each module, with how long it took to start and why it fa
   assert.deepEqual(report, [
     { name: 'clock', ms: 3 },
     { name: 'broken', ms: 1, error: failure },
+  ])
+})
+
+test('a start in which every key bound and every module started has no problems', () => {
+  assert.deepEqual(startupProblems([], [{ name: 'clock', ms: 3 }]), [])
+})
+
+test('the problems of a start are those of its keys, then each module that failed with why', () => {
+  const starts = [
+    { name: 'clock', ms: 3 },
+    { name: 'cloak', ms: 13, error: new Error('Deliberate failure') },
+  ]
+  assert.deepEqual(startupProblems(['Could not bind Hyper f25 (Open Chrome)'], starts), [
+    'Could not bind Hyper f25 (Open Chrome)',
+    'cloak failed to start after 13 ms: Error: Deliberate failure',
   ])
 })
