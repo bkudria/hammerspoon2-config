@@ -2,6 +2,7 @@ import { apps } from "./src/apps"
 import { arrow } from "./src/arrows"
 import { cloak, startCloaking, uncloak } from "./src/cloak"
 import { showDate, showTime, startHourlyTime } from "./src/clock"
+import { toggleConsole } from "./src/console"
 import { Hyper } from "./src/hyper"
 import { startLinks } from "./src/links"
 import { chooseMode } from "./src/mode"
@@ -26,6 +27,7 @@ const keyProblems = Hyper({
     {
       up: ["Uncloak the OLED screen", uncloak],
       down: ["Cloak the OLED screen, unless it is in use or media mode is on", cloak],
+      c: ["Open the console, or close it when it is open", toggleConsole],
       r: ["Reload the config, as it was last built", () => hs.reload()],
       s: ["Choose normal mode", chooseMode("normal")],
       w: ["Choose media mode", chooseMode("media")],
