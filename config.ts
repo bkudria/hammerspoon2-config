@@ -1,3 +1,4 @@
+import { arrow } from "./src/apps/arrows"
 import * as chrome from "./src/apps/chrome"
 import * as emacs from "./src/apps/emacs"
 import * as iterm from "./src/apps/iterm"
@@ -7,6 +8,7 @@ import * as slack from "./src/apps/slack"
 import * as zoom from "./src/apps/zoom"
 import { showDate, showTime, startHourlyTime } from "./src/clock"
 import { Hyper } from "./src/hyper"
+import { sending } from "./src/keystroke"
 import { logModuleStarts, startModules } from "./src/modules"
 
 Hyper({
@@ -20,6 +22,16 @@ Hyper({
   r: ["Open Reeder", reeder.focus],
   t: ["Open iTerm", iterm.focus],
   z: ["Open Zoom", zoom.focus],
+
+  ";": ["Open the emoji picker", sending({ mods: ["cmd", "ctrl"], key: "space" })],
+  left: ["Left, as the app in front means it", arrow("left")],
+  right: ["Right, as the app in front means it", arrow("right")],
+  up: ["Up, as the app in front means it", arrow("up")],
+  down: ["Down, as the app in front means it", arrow("down")],
+
+  // Held by other tools
+  "-": ["Notification Center"],
+  "=": ["Dictation"],
 })
 
 logModuleStarts(

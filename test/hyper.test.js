@@ -2,7 +2,7 @@
 
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const { runAction } = require('../out/src/hyper')
+const { keysToBind, runAction } = require('../out/src/hyper')
 
 async function failuresOf(action) {
   const failures = []
@@ -32,4 +32,10 @@ test('an action whose promise rejects is reported with its key and description',
 
 test('an action whose promise resolves to false is reported as having failed', async () => {
   assert.deepEqual(await failuresOf(async () => false), ['Hyper A (Open Chrome) failed'])
+})
+
+test('a key listed with no action is not bound, so the tool that holds it keeps it', () => {
+  const openChrome = () => {}
+  const keys = { b: ['Open Chrome', openChrome], '-': ['Notification Center'] }
+  assert.deepEqual(keysToBind(keys), [['b', 'Open Chrome', openChrome]])
 })

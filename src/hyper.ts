@@ -1,9 +1,18 @@
 // A promise that resolves to false means the action failed, as hs.application.launchOrFocus reports it
 export type HyperAction = () => void | Promise<unknown>
 
-export type HyperKeys = Record<string, [description: string, action: HyperAction]>
+// An entry with no action records a key that another tool holds
+export type HyperKeys = Record<string, [description: string, action?: HyperAction]>
+
+type Binding = [key: string, description: string, action: HyperAction]
 
 const modifiers = ["cmd", "alt", "shift", "ctrl"]
+
+export function keysToBind(keys: HyperKeys): Binding[] {
+  return Object.entries(keys).flatMap(([key, [description, action]]): Binding[] =>
+    action ? [[key, description, action]] : [],
+  )
+}
 
 export async function runAction(
   key: string,
@@ -20,7 +29,7 @@ export async function runAction(
 }
 
 export function Hyper(keys: HyperKeys): void {
-  for (const [key, [description, action]] of Object.entries(keys)) {
+  for (const [key, description, action] of keysToBind(keys)) {
     const bound = hs.hotkey.bind(modifiers, key, () => {
       // A key that another app holds binds without error and never fires; the log tells the two apart
       console.log(`Hyper ${key}: ${description}`)
