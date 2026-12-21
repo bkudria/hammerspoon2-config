@@ -4,10 +4,14 @@ const test = require('node:test')
 const assert = require('node:assert/strict')
 const { buttonPress, runButton } = require('../out/src/remote')
 
+const chromeFile = require('../out/src/apps/chrome')
+
 const chrome = 'com.google.Chrome'
 
-test('playpause presses Space in Chrome', () => {
-  assert.deepEqual(buttonPress(chrome, 'playpause'), { keystroke: { mods: [], key: 'space' } })
+test("playpause in Chrome is the press that Chrome's file lists", () => {
+  const { press } = buttonPress(chrome, 'playpause')
+  assert.equal(typeof press, 'function')
+  assert.equal(press, chromeFile.buttons.playpause)
 })
 
 test('a button that an app gives no meaning does nothing', () => {

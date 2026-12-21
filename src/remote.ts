@@ -1,5 +1,4 @@
 import { appWith } from "./apps"
-import { type Keystroke, sendKeystroke } from "./keystroke"
 
 declare global {
   // What the remote's buttons call, through hs2. A global keeps where this file is out of their commands.
@@ -10,18 +9,18 @@ const buttonNames = ["playpause"] as const
 
 export type Button = (typeof buttonNames)[number]
 
-export type Buttons = Partial<Record<Button, Keystroke>>
+export type Buttons = Partial<Record<Button, () => void>>
 
 function isButton(name: string): name is Button {
   return (buttonNames as readonly string[]).includes(name)
 }
 
 // The name comes from outside the config, so it can be anything
-export function buttonPress(bundleID: string | null, name: string): { keystroke?: Keystroke; error?: string } {
+export function buttonPress(bundleID: string | null, name: string): { press?: () => void; error?: string } {
   if (!isButton(name)) return { error: `The remote has no button named ${name}` }
 
-  const keystroke = appWith(bundleID)?.buttons?.[name]
-  return keystroke ? { keystroke } : {}
+  const press = appWith(bundleID)?.buttons?.[name]
+  return press ? { press } : {}
 }
 
 // An error thrown through hs2 goes back to its caller, and never reaches the console
@@ -39,9 +38,9 @@ export function runButton(
 
 function pressButton(name: string): void {
   runButton(name, () => {
-    const { keystroke, error } = buttonPress(hs.application.frontmost()?.bundleID ?? null, name)
+    const { press, error } = buttonPress(hs.application.frontmost()?.bundleID ?? null, name)
     if (error) console.error(error)
-    if (keystroke) sendKeystroke(keystroke)
+    press?.()
   })
 }
 

@@ -5,5 +5,5 @@ export const bundleID = "com.google.Chrome"
 export const arrows = tabArrows
 
 export const buttons: Buttons = {
-  playpause: { mods: [], key: "space" },
+  playpause: () => hs.eventtap.keyStroke([], "space"),
 }

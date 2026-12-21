@@ -2,14 +2,13 @@ import { apps } from "./src/apps"
 import { arrow } from "./src/arrows"
 import { showDate, showTime, startHourlyTime } from "./src/clock"
 import { Hyper } from "./src/hyper"
-import { sending } from "./src/keystroke"
 import { logModuleStarts, startModules } from "./src/modules"
 import { showOverlay } from "./src/overlay"
 import { startRemote } from "./src/remote"
 import { maximize, moveToScreen } from "./src/window"
 
 Hyper({
-  ";": ["Open the emoji picker", sending({ mods: ["cmd", "ctrl"], key: "space" })],
+  ";": ["Open the emoji picker", () => hs.eventtap.keyStroke(["cmd", "ctrl"], "space")],
   "`": ["Show the time", showTime],
   "1": ["Show the date", showDate],
 
