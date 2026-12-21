@@ -22,10 +22,6 @@ The groups below follow the suggested order of work. Each item can be taken up s
 
 ### 1. Opening links in Chrome
 
-- [ ] **Keep track of the tab each request creates.** In `src/apps/chrome.ts`, use that tab for waiting and navigation even if another tab becomes active. Keep the existing behavior when Chrome is closed or has no window.
-- [ ] **Bound the wait for a new tab to load.** Report a timeout through the existing link error handler.
-- [ ] **Send Tab only after opening a web link.** Have the script tell `openInBackground` whether it actually created and navigated a tab.
-- [ ] **Test overlapping requests.** Open two links in quick succession and switch tabs during a load. Check that each link reaches its own tab and the existing tabs stay unchanged.
 - [ ] **Share AppleScript error handling.** Extract the check of `success` and `raw` used by `src/apps/chrome.ts` and `src/mode.ts`. Preserve the script result for callers that need it.
 
 ### 2. Hyper keys and menus
