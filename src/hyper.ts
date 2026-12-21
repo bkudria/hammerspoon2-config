@@ -1,10 +1,12 @@
+import { type App, defaultAction, isApp } from "./apps"
 import { holdOverlay, type Look } from "./overlay"
 
 // False, or a promise that resolves to false, means the action failed, as hs.application.launchOrFocus reports it
 export type HyperAction = () => unknown
 
-// An entry that holds keys in place of an action is a menu, and its description is the menu's name
-export type HyperEntry = [description: string, action: HyperAction | HyperKeys]
+// An entry that holds an app does the app's default action.
+// One that holds keys is a menu, and its description is the menu's name.
+export type HyperEntry = [description: string, action: HyperAction | App | HyperKeys]
 
 export interface HyperKeys {
   [key: string]: HyperEntry
@@ -40,9 +42,9 @@ export async function runAction(
 }
 
 function choose(key: string, [description, action]: HyperEntry): { menu: Menu | null; run?: Run } {
-  return typeof action === "function"
-    ? { menu: null, run: { key, description, action } }
-    : { menu: { key, name: description, keys: action } }
+  if (typeof action === "function") return { menu: null, run: { key, description, action } }
+  if (isApp(action)) return { menu: null, run: { key, description, action: defaultAction(action) } }
+  return { menu: { key, name: description, keys: action } }
 }
 
 // What a Hyper key does, and the menu that is open after it
@@ -81,7 +83,7 @@ export function menuPress(
 // Every key inside a menu, after the keys that lead to it
 export function menuKeys(keys: HyperKeys, path: string[] = []): string[][] {
   return Object.entries(keys).flatMap(([key, [, action]]) => {
-    if (typeof action === "function") return []
+    if (typeof action === "function" || isApp(action)) return []
     const menu = [...path, key]
     return [...Object.keys(action).map((inner) => [...menu, inner]), ...menuKeys(action, menu)]
   })
