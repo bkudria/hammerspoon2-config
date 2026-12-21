@@ -31,7 +31,7 @@ Hyper `;` opens the emoji picker, by sending `cmd+ctrl+space`. A Hyper arrow sen
 - [x] **Switch the keys off in Hammerspoon 1.**
 - [ ] **Try each key.** Hyper `;` works, and so do left and right in Chrome and iTerm. Not yet pressed: up and down, which only Slack uses, Slack's left and right, and Notion's.
 - [x] **Note in `legacy-docs/index.yue.md` and `legacy-docs/apps.yue.md` what was ported and what stayed behind.**
-- [ ] **Review the structure with the user.**
+- [x] **Review the structure with the user.** The apps stay listed in two places, `config.ts` and `src/apps/arrows.ts`, until the second press or the remote needs the same lookup.
 
 Still in Hammerspoon 1, at the user's choice: Hyper `2`, Hyper `[`, and the other three keys it lists for other tools. Notion's up and down, which failed there, were dropped.
 
