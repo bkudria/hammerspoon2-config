@@ -44,6 +44,15 @@ test('each script keeps hold of the tab it makes, and never acts on whichever ta
   }
 })
 
-test('the script for a link waits for the tab it made to load', () => {
-  assert.ok(lines(backgroundTabScript('https://example.com/')).includes('repeat while (loading of newTab)'))
+test('the script for a link waits for the tab it made to load, and fails once that has taken over 5 seconds', () => {
+  const all = lines(backgroundTabScript('https://example.com/'))
+  const wait = all.slice(all.indexOf('set newTab to make new tab') + 1, all.indexOf(jsLine('https://example.com/')))
+
+  assert.deepEqual(wait, [
+    'set deadline to (current date) + 5',
+    'repeat while (loading of newTab)',
+    'if (current date) > deadline then error "Chrome\'s new tab was still loading after 5 seconds"',
+    'delay 0.01',
+    'end repeat',
+  ])
 })

@@ -49,10 +49,14 @@ function withoutQuotes(url: string): string {
   return url.replace(/["\\]/g, encodeURIComponent)
 }
 
+const loadLimitSeconds = 5
+
 // Navigating by JavaScript keeps Chrome behind the app in front: https://apple.stackexchange.com/a/413088/218767
 export function backgroundTabScript(url: string): string {
   return newTabScript(
+    `set deadline to (current date) + ${loadLimitSeconds}`,
     "repeat while (loading of newTab)",
+    `if (current date) > deadline then error "Chrome's new tab was still loading after ${loadLimitSeconds} seconds"`,
     "delay 0.01",
     "end repeat",
     `execute newTab javascript "document.location.href = \\"${withoutQuotes(url)}\\";"`,
