@@ -8,7 +8,7 @@ The port goes piece by piece: small, well-defined pieces first, each one built i
 
 The OLED screen goes black once it has gone 5 minutes without the focused window or the pointer on it, and comes back when a window gains focus, loses focus or moves while the screen is in use. Media mode keeps it uncovered, and choosing it brings a black screen back at once. The cloak follows a change of screens. A reload lifts it, and starts the 5 minutes again. `src/cloak.ts` does it, and logs each time it covers or uncovers the screen.
 
-- [ ] **Switch the cloak off in Hammerspoon 1**, with its Up, Down, `S` and `W` keys. Until then both apps cover the screen, and neither lifts the other's cloak.
+- [x] **Switch the cloak off in Hammerspoon 1**, with its Up, Down, `S` and `W` keys. Its night warmth stays on, at the user's choice, and follows the last mode chosen there.
 - [ ] **Try it.**
   - After 5 minutes of work on another screen, the OLED screen goes black, and focusing a window on it brings it back.
   - In media mode it stays uncovered for longer than 5 minutes.
