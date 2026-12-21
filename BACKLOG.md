@@ -4,7 +4,7 @@ The port goes piece by piece: small, well-defined pieces first, each one built i
 
 ## The Siri remote
 
-All twelve buttons are built. BetterTouchTool turns each button press into a shell command, and the command is what decides which Hammerspoon gets the press. `playpause` and `tapup` go to Hammerspoon 2. The other ten still go to Hammerspoon 1, until their commands are changed.
+All twelve buttons are built. BetterTouchTool turns each button press into a shell command, and the command is what decides which Hammerspoon gets the press. All twelve commands now go to Hammerspoon 2, so nothing calls Hammerspoon 1 for the remote. `playpause` and `tapup` have been tried there. The other ten have not.
 
 A button reaches Hammerspoon 2 through `hs2`, as a call to the global `remoteButton` with the button's name:
 
@@ -28,7 +28,7 @@ printf '%s\n' 'remoteButton("playpause")' | /opt/homebrew/bin/hs2 --no-prompt
   - `CLAUDE.md` stays as it is, and does not describe how the remote comes in, at the user's choice.
 - [x] **Change the `tapup` command in BetterTouchTool, and try the button.** Tried by the user on 20 December 2026, with the command above and `tapup` in place of `playpause`: the button works fine.
   - It was the first text that Hammerspoon 2 typed, so SurfingKeys takes text typed by `hs.eventtap.keyStrokes`. `docs/hs2/keystrokes.md` records it.
-- [ ] **Change the commands of the other ten buttons in BetterTouchTool, and try each.** A button's command is the one above, with its name in place of `playpause`. What a press should do:
+- [ ] **Try the other ten buttons.** The user changed their commands in BetterTouchTool on 20 December 2026, each to the one above with its name in place of `playpause`, and left the trial for later. A mistyped name shows as an error in the console. What a press should do:
 
   | Button | Chrome | Reeder | Slack | Zoom | Emacs and iTerm |
   |---|---|---|---|---|---|
@@ -49,4 +49,4 @@ printf '%s\n' 'remoteButton("playpause")' | /opt/homebrew/bin/hs2 --no-prompt
   - `src/remote.ts` holds a meaning that the listed apps share, for `back`.
   - Slack's `tapdown` and its down arrow are one function in Slack's file.
   - An app's file can list `buttonsWhileRunning` beside its `buttons`. Each of those is handed the running app, where a button of the app in front is handed nothing.
-- [ ] **Take the remote out of Hammerspoon 1,** once every button's command is changed and tried: `rButton`, `dispatch`, and the apps' button actions.
+- [ ] **Take the remote out of Hammerspoon 1,** once every button is tried: `rButton`, `dispatch`, and the apps' button actions.
