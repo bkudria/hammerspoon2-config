@@ -27,14 +27,15 @@ export const buttons: Buttons = {
   screen: () => hs.eventtap.keyStroke(["cmd", "shift"], "r"),
 }
 
-// Does nothing while Chrome is closed or has no window
+// Does nothing while Chrome is closed or has no window.
+// Chrome refers to the tab by its id, so newTab stays the tab made here when another becomes active.
 function newTabScript(...steps: string[]): string {
   return `
     if running of application "Google Chrome" then
       tell application "Google Chrome"
         if window 1 exists then
           tell window 1
-            make new tab
+            set newTab to make new tab
             ${steps.join("\n")}
           end tell
         end if
@@ -51,10 +52,10 @@ function withoutQuotes(url: string): string {
 // Navigating by JavaScript keeps Chrome behind the app in front: https://apple.stackexchange.com/a/413088/218767
 export function backgroundTabScript(url: string): string {
   return newTabScript(
-    "repeat while (loading of active tab)",
+    "repeat while (loading of newTab)",
     "delay 0.01",
     "end repeat",
-    `execute active tab javascript "document.location.href = \\"${withoutQuotes(url)}\\";"`,
+    `execute newTab javascript "document.location.href = \\"${withoutQuotes(url)}\\";"`,
   )
 }
 
@@ -64,7 +65,7 @@ function fileURL(path: string): string {
 
 // Chrome lets no page go to a file by JavaScript, so the tab is given the address itself, which brings Chrome forward
 export function fileTabScript(path: string): string {
-  return newTabScript(`set URL of active tab to "${fileURL(path)}"`)
+  return newTabScript(`set URL of newTab to "${fileURL(path)}"`)
 }
 
 async function runScript(script: string): Promise<void> {
