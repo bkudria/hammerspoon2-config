@@ -15,6 +15,43 @@ export function mayCloak(screen: ScreenId, usage: ScreenUsage, mode: Mode | null
   return mode !== "media" && !isInUse(screen, usage)
 }
 
+type CloakEvent = "wait ended" | "cloak key" | "uncloak key" | "media mode" | "windows settled" | "screens changed"
+
+// "free" when the screen may be cloaked
+type OledStatus = "free" | "kept visible" | "disconnected"
+
+interface CloakResponse {
+  // "replace" fits the cover to where the screen is now
+  cover: "leave" | "fade in" | "fade out" | "replace" | "remove"
+  restartWait: boolean
+}
+
+// What each event does to the cover over the OLED screen, and to the wait that ends in covering it.
+// The status is read only where it matters, so that uncovering by hand works even if reading it fails.
+export function cloakResponse(event: CloakEvent, covered: boolean, readStatus: () => OledStatus): CloakResponse {
+  const uncover: CloakResponse = { cover: covered ? "fade out" : "leave", restartWait: true }
+
+  switch (event) {
+    case "wait ended":
+    case "cloak key":
+      return { cover: !covered && readStatus() === "free" ? "fade in" : "leave", restartWait: event === "cloak key" }
+
+    case "uncloak key":
+    case "media mode":
+      return uncover
+
+    case "windows settled":
+      return readStatus() === "kept visible" ? uncover : { cover: "leave", restartWait: false }
+
+    case "screens changed": {
+      const status = readStatus()
+      if (status === "kept visible") return uncover
+      if (!covered) return { cover: "leave", restartWait: false }
+      return { cover: status === "free" ? "replace" : "remove", restartWait: false }
+    }
+  }
+}
+
 const oledUuid = "7AD41316-E066-4DC9-85A5-8BB89406EC5F"
 const cloakSeconds = 5
 const uncloakSeconds = 0.5
@@ -29,12 +66,18 @@ function findOled(): HSScreen | null {
   return hs.screen.all().find(({ uuid }) => uuid === oledUuid) ?? null
 }
 
-function mayCloakNow(oled: HSScreen): boolean {
+function readOledStatus(): OledStatus {
+  const oled = findOled()
+  if (!oled) return "disconnected"
+
   const focused = hs.window.focusedWindow()?.screen ?? null
-  return mayCloak(oled, { focused, pointer: hs.mouse.getCurrentScreen() }, savedMode())
+  return mayCloak(oled, { focused, pointer: hs.mouse.getCurrentScreen() }, savedMode()) ? "free" : "kept visible"
 }
 
-function cover(oled: HSScreen, fadeSeconds: number): void {
+function cover(fadeSeconds: number): void {
+  const oled = findOled()
+  if (!oled) return
+
   current = hs.canvas
     .create(oled.fullFrame)
     .level("screenSaver")
@@ -45,53 +88,60 @@ function cover(oled: HSScreen, fadeSeconds: number): void {
     .show(fadeSeconds)
 }
 
-function waitForDisuse(): void {
-  waiting?.stop()
-  waiting = hs.timer.doAfter(unusedSeconds, cloak)
+function uncover(fadeSeconds: number): void {
+  current?.destroy(fadeSeconds)
+  current = null
 }
 
-// Fades the OLED screen to black, to spare it from burn-in, unless it is in use or media mode is on
+function waitForDisuse(): void {
+  waiting?.stop()
+  waiting = hs.timer.doAfter(unusedSeconds, () => {
+    // First, so that a failure below doesn't end the cloaking
+    waitForDisuse()
+    respondTo("wait ended")
+  })
+}
+
+function respondTo(event: CloakEvent): void {
+  const response = cloakResponse(event, current !== null, readOledStatus)
+  if (response.restartWait) waitForDisuse()
+
+  switch (response.cover) {
+    case "leave":
+      return
+    case "fade in":
+      cover(cloakSeconds)
+      console.log(`Cloak: covered the OLED screen (${event})`)
+      return
+    case "fade out":
+      uncover(uncloakSeconds)
+      console.log(`Cloak: uncovered the OLED screen (${event})`)
+      return
+    case "replace":
+      uncover(0)
+      cover(0)
+      return
+    case "remove":
+      uncover(0)
+      return
+  }
+}
+
+// Fades the OLED screen to black, to spare it from burn-in, unless it is in use or media mode is on.
+// False when the screen is not connected.
 export function cloak(): boolean {
-  // First, so that a failure below doesn't end the cloaking
-  waitForDisuse()
-
-  const oled = findOled()
-  if (!oled) return false
-  if (current || !mayCloakNow(oled)) return true
-
-  cover(oled, cloakSeconds)
-  console.log("Cloak: covered the OLED screen")
-  return true
+  respondTo("cloak key")
+  return findOled() !== null
 }
 
 export function uncloak(): void {
-  waitForDisuse()
-  if (!current) return
-
-  current.destroy(uncloakSeconds)
-  current = null
-  console.log("Cloak: uncovered the OLED screen")
-}
-
-function uncloakIfInUse(): void {
-  const oled = findOled()
-  if (oled && !mayCloakNow(oled)) uncloak()
+  respondTo("uncloak key")
 }
 
 // One change of focus is several events, and the focused window is only right after the last of them
 function onWindowEvent(): void {
   settling?.stop()
-  settling = hs.timer.doAfter(settleSeconds, uncloakIfInUse)
-}
-
-function followScreens(): void {
-  uncloakIfInUse()
-  if (!current) return
-
-  current.destroy()
-  current = null
-  const oled = findOled()
-  if (oled) cover(oled, 0)
+  settling = hs.timer.doAfter(settleSeconds, () => respondTo("windows settled"))
 }
 
 export function startCloaking(): void {
@@ -102,8 +152,8 @@ export function startCloaking(): void {
   windows.on("windowUnfocused", onWindowEvent)
   windows.on("windowMoved", onWindowEvent)
 
-  hs.screen.on("change", followScreens)
+  hs.screen.on("change", () => respondTo("screens changed"))
   onModeChange((mode) => {
-    if (mode === "media") uncloak()
+    if (mode === "media") respondTo("media mode")
   })
 }

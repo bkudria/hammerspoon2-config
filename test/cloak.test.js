@@ -2,7 +2,7 @@
 
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const { isInUse, mayCloak } = require('../out/src/cloak')
+const { cloakResponse, isInUse, mayCloak } = require('../out/src/cloak')
 
 const oled = { uuid: 'oled' }
 const other = { uuid: 'other' }
@@ -39,4 +39,62 @@ test('no screen may be cloaked in media mode', () => {
 
 test('a screen that is not in use may be cloaked when no mode was ever chosen', () => {
   assert.equal(mayCloak(oled, elsewhere, null), true)
+})
+
+const free = () => 'free'
+const kept = () => 'kept visible'
+const disconnected = () => 'disconnected'
+
+test('the end of the wait covers a free screen', () => {
+  assert.deepEqual(cloakResponse('wait ended', false, free), { cover: 'fade in', restartWait: false })
+})
+
+test('the end of the wait leaves a screen alone that is covered, kept visible or disconnected', () => {
+  const nothing = { cover: 'leave', restartWait: false }
+  assert.deepEqual(cloakResponse('wait ended', true, free), nothing)
+  assert.deepEqual(cloakResponse('wait ended', false, kept), nothing)
+  assert.deepEqual(cloakResponse('wait ended', false, disconnected), nothing)
+})
+
+test('the cloak key covers a free screen, and restarts the wait', () => {
+  assert.deepEqual(cloakResponse('cloak key', false, free), { cover: 'fade in', restartWait: true })
+})
+
+test('the cloak key only restarts the wait when the screen is covered, kept visible or disconnected', () => {
+  const onlyWait = { cover: 'leave', restartWait: true }
+  assert.deepEqual(cloakResponse('cloak key', true, free), onlyWait)
+  assert.deepEqual(cloakResponse('cloak key', false, kept), onlyWait)
+  assert.deepEqual(cloakResponse('cloak key', false, disconnected), onlyWait)
+})
+
+for (const event of ['uncloak key', 'media mode']) {
+  test(`the ${event} uncovers the screen without looking at its use, and restarts the wait`, () => {
+    const unreadable = () => assert.fail('looked at the use of the screen')
+    assert.deepEqual(cloakResponse(event, true, unreadable), { cover: 'fade out', restartWait: true })
+    assert.deepEqual(cloakResponse(event, false, unreadable), { cover: 'leave', restartWait: true })
+  })
+}
+
+for (const event of ['windows settled', 'screens changed']) {
+  test(`${event}: a screen to keep visible is uncovered, and the wait restarts`, () => {
+    assert.deepEqual(cloakResponse(event, true, kept), { cover: 'fade out', restartWait: true })
+    assert.deepEqual(cloakResponse(event, false, kept), { cover: 'leave', restartWait: true })
+  })
+
+  test(`${event}: a free screen that is not covered is left alone, and the wait goes on`, () => {
+    assert.deepEqual(cloakResponse(event, false, free), { cover: 'leave', restartWait: false })
+  })
+}
+
+test('windows settled: a free screen stays covered, and the wait goes on', () => {
+  assert.deepEqual(cloakResponse('windows settled', true, free), { cover: 'leave', restartWait: false })
+})
+
+test('screens changed: the cover of a free screen is replaced, to fit where the screen is now', () => {
+  assert.deepEqual(cloakResponse('screens changed', true, free), { cover: 'replace', restartWait: false })
+})
+
+test('screens changed: the cover of a disconnected screen is removed', () => {
+  assert.deepEqual(cloakResponse('screens changed', true, disconnected), { cover: 'remove', restartWait: false })
+  assert.deepEqual(cloakResponse('screens changed', false, disconnected), { cover: 'leave', restartWait: false })
 })

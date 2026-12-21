@@ -9,7 +9,7 @@ Checked against Hammerspoon 2.0.0-rc.1, on three screens side by side, from read
 
 ## The cloak
 
-`followScreens` in `src/cloak.ts` checks whether the covered screen is in use before it covers it again. Tried in the same session, with the screen covered and another one unplugged:
+`cloakResponse` in `src/cloak.ts` checks whether the covered screen is in use before it covers it again. Tried in the same session, with the screen covered and another one unplugged:
 
 - With the pointer on the covered screen and the focus elsewhere, the cover lifted at the first event.
 - With the pointer and the focus elsewhere, the screen stayed covered.
