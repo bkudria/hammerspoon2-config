@@ -24,6 +24,18 @@ Hyper and a letter opens an app, or brings it to the front, through `hs.applicat
 - [x] **Move each app to its real letter.** All seven moved at once, before their second press was ported, so Chrome, Slack, Emacs and iTerm do nothing more on a second press until it is.
 Left out for now, at the user's choice: the second press (requirement 2 of `legacy-docs/apps.yue.md`), which the user rarely used, and Emacs with no frames, which Hammerspoon 1 handled with `emacsclient` and nobody has tried with `launchOrFocus`. Either can come back as an item of its own, in the app's file.
 
+## The emoji picker, the arrows and two reserved keys
+
+Hyper `;` opens the emoji picker, by sending `cmd+ctrl+space`. A Hyper arrow sends the keystroke that the app in front gives it: previous and next tab in Chrome, iTerm and Notion, and four keys of Slack's own in Slack. Each app's file in `src/apps/` says what its arrows mean. In any other app an arrow does nothing. `-` and `=` are listed with no action, since Notification Center and Dictation hold them. All of them are on their real keys from the start, with no trial on spare ones, at the user's choice.
+
+- [ ] **Switch the keys off in Hammerspoon 1.** Remove `;`, the four arrows, `-` and `=` from the top level of the key map in `index.yue`, recompile it, and reload Hammerspoon 1. Until then no press reaches Hammerspoon 2.
+- [ ] **Try each key.** Check from the console that each press arrived, and by eye that the app did what the key means.
+  - Record in `docs/hs2/` whether a keystroke sent while Hyper is still held arrives with only its own modifiers.
+- [ ] **Note in `legacy-docs/index.yue.md` and `legacy-docs/apps.yue.md` what was ported and what stayed behind.**
+- [ ] **Review the structure with the user.**
+
+Still in Hammerspoon 1, at the user's choice: Hyper `2`, Hyper `[`, and the other three keys it lists for other tools. Notion's up and down, which failed there, were dropped.
+
 ## What the next pieces will need
 
 The structure was walked on paper through three pieces that come after the clock: the app keys, a menu, and the mode that several modules share. It holds, with these changes, each one due when its piece is built:
@@ -31,5 +43,4 @@ The structure was walked on paper through three pieces that come after the clock
 - **The key map has to nest for menus.** An entry's action becomes a function or another map, and the entry's description is the menu's name. `src/hyper.ts` grows from a loop into a module with state: which menu is open, and what each key does then. What a key does in an open menu can be decided without the Mac.
 - **A key that the menu doesn't list should close it.** `hs.hotkey.createModal` binds only the keys it is given, so this probably needs `hs.eventtap`.
 - **The overlay shows one message at a time, for two seconds.** A menu's name has to stay up while the menu is open, and the hourly time must not replace it. Each caller needs a message of its own, with a way to take it down.
-- **A key left to another tool needs an entry with no action**, so that the map shows it is taken.
 - **The mode has to last across reloads.** A `mode` module can own it, save it with `hs.userdefaults`, and tell the others when it changes.
