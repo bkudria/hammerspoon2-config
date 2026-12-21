@@ -2,7 +2,7 @@
 
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const { keysToBind, runAction } = require('../out/src/hyper')
+const { planKeys, runAction } = require('../out/src/hyper')
 
 async function failuresOf(action) {
   const failures = []
@@ -37,5 +37,21 @@ test('an action whose promise resolves to false is reported as having failed', a
 test('a key listed with no action is not bound, so the tool that holds it keeps it', () => {
   const openChrome = () => {}
   const keys = { b: ['Open Chrome', openChrome], '-': ['Notification Center'] }
-  assert.deepEqual(keysToBind(keys), [['b', 'Open Chrome', openChrome]])
+  assert.deepEqual(planKeys(keys, () => true), { toBind: [['b', 'Open Chrome', openChrome]], unassignable: [] })
+})
+
+test('a key that is not assignable is reported and not bound, whether or not it has an action', () => {
+  const openChrome = () => {}
+  const keys = {
+    b: ['Open Chrome', openChrome],
+    semicolon: ['Open the emoji picker', () => {}],
+    minus: ['Notification Center'],
+  }
+  assert.deepEqual(planKeys(keys, (key) => key === 'b'), {
+    toBind: [['b', 'Open Chrome', openChrome]],
+    unassignable: [
+      ['semicolon', 'Open the emoji picker'],
+      ['minus', 'Notification Center'],
+    ],
+  })
 })
