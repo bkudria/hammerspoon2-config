@@ -48,14 +48,10 @@ A menu is an entry of the key map that holds keys in place of an action. While i
 - Any other key closes it, Escape included, and doesn't reach the app in front.
 - A Hyper key only closes it, whichever key it is. The user chose this over closing the menu and then acting.
 
-An event tap catches the keys, and runs only while a menu is open. While the trial's questions are open, the console logs each key press the tap sees, and each menu that a Hyper key closes.
+An event tap catches the keys, and runs only while a menu is open.
 
-- [ ] **Try it.** Hyper `A` then Space, in several apps, and each way of closing the menu. From the console, find out:
-  - whether the window maximizes every time. BetterTouchTool, which the old config used, is the fallback.
-  - whether the tap sees a Hyper key that Hammerspoon 2 binds, and whether it sees one that Hammerspoon 1 holds, such as Hyper `V`. If it sees neither, a Hyper key that another app holds leaves the menu open.
-  - what an open menu does while a password field has Secure Input on.
-  - Record the answers in `docs/hs2/eventtaps.md` and `docs/hs2/windows.md`.
-- [ ] **Take the logging out**, once those are answered.
+- [x] **Try it.** Tried by the user on 20 December 2026: Space maximizes the window, and a plain key or a Hyper key closes the menu. The tap sees a Hyper key before its binding fires, and sees one that Hammerspoon 1 holds; `docs/hs2/eventtaps.md` has the details. The logging that the trial needed is taken out.
+- [ ] **Find out what an open menu does while a password field has Secure Input on.** The documentation says a tap sees no keys then. Record the answer in `docs/hs2/eventtaps.md`.
 - [ ] **Show the menu's keys after a pause.** The length of the pause and the layout are to be decided with the user.
 - [ ] **Port the rest of the menu.** The moves between screens, the other two keys for maximize, zoom and the window hints; see requirement 3 of `legacy-docs/index.yue.md`, and `legacy-docs/thrust.yue.md`. `docs/hs2/missing.md` says what Hammerspoon 2 lacks for the last two.
 - [ ] **Move the menu to `W`**, once Hammerspoon 1 has given the key up.
