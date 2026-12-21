@@ -2,22 +2,25 @@
 
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const { consoleIsOpen, windowBehind } = require('../out/src/console')
+const { consoleWindow, windowBehind } = require('../out/src/console')
 
-test('the console is open while Hammerspoon 2 has a window titled Console', () => {
-  assert.equal(consoleIsOpen(['', 'Console']), true)
+const overlay = { title: '' }
+const openConsole = { title: 'Console' }
+
+test("the console is the one of Hammerspoon 2's windows that is titled Console", () => {
+  assert.equal(consoleWindow([overlay, openConsole]), openConsole)
 })
 
-test('the console is closed while Hammerspoon 2 has only its overlays, which have no title', () => {
-  assert.equal(consoleIsOpen(['']), false)
+test('there is no console while Hammerspoon 2 has only its overlays, which have no title', () => {
+  assert.equal(consoleWindow([overlay]), null)
 })
 
-test('the console is closed while Hammerspoon 2 has no window', () => {
-  assert.equal(consoleIsOpen([]), false)
+test('there is no console while Hammerspoon 2 has no window', () => {
+  assert.equal(consoleWindow([]), null)
 })
 
 test('a window without a title is not the console', () => {
-  assert.equal(consoleIsOpen([null]), false)
+  assert.equal(consoleWindow([{ title: null }]), null)
 })
 
 const hammerspoon = 1

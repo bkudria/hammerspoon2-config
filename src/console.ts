@@ -1,7 +1,7 @@
 const consoleTitle = "Console"
 
-export function consoleIsOpen(titles: (string | null)[]): boolean {
-  return titles.includes(consoleTitle)
+export function consoleWindow<W extends { title: string | null }>(hammerspoonWindows: W[]): W | null {
+  return hammerspoonWindows.find((window) => window.title === consoleTitle) ?? null
 }
 
 interface Stacked {
@@ -14,13 +14,18 @@ export function windowBehind<W extends Stacked>(ordered: W[], hammerspoonPid: nu
   return ordered.find((window) => window.isStandard && window.pid !== hammerspoonPid) ?? null
 }
 
-export function toggleConsole(): void {
+export function toggleConsole(): boolean {
   const hammerspoon = hs.application.matchingBundleID(hs.appinfo.bundleIdentifier)
-  const titles = hammerspoon?.allWindows.map((window) => window.title) ?? []
-  if (!hammerspoon || !consoleIsOpen(titles)) return hs.openConsole()
+  const open = consoleWindow(hammerspoon?.allWindows ?? [])
+  if (!hammerspoon || !open) {
+    hs.openConsole()
+    return true
+  }
 
-  // Closing the console leaves Hammerspoon 2 in front with no window, and the keyboard with it
   const hadFocus = hammerspoon.isActive
-  hs.closeConsole()
-  if (hadFocus) windowBehind(hs.window.orderedWindows(), hammerspoon.pid)?.focus()
+  // Not hs.closeConsole: it reaches the console by opening a URL, which takes the focus from the app in front
+  const closed = open.close()
+  // Closing the console leaves Hammerspoon 2 in front with no window, and the keyboard with it
+  if (closed && hadFocus) windowBehind(hs.window.orderedWindows(), hammerspoon.pid)?.focus()
+  return closed
 }
