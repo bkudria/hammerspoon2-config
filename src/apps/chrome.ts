@@ -27,7 +27,7 @@ export const buttons: Buttons = {
   screen: () => hs.eventtap.keyStroke(["cmd", "shift"], "r"),
 }
 
-// Does nothing while Chrome is closed or has no window.
+// Makes no tab while Chrome is closed or has no window, and answers whether it made one.
 // Chrome refers to the tab by its id, so newTab stays the tab made here when another becomes active.
 function newTabScript(...steps: string[]): string {
   return `
@@ -37,10 +37,12 @@ function newTabScript(...steps: string[]): string {
           tell window 1
             set newTab to make new tab
             ${steps.join("\n")}
+            return true
           end tell
         end if
       end tell
     end if
+    return false
   `
 }
 
@@ -72,19 +74,20 @@ export function fileTabScript(path: string): string {
   return newTabScript(`set URL of newTab to "${fileURL(path)}"`)
 }
 
-async function runScript(script: string): Promise<void> {
-  const { success, raw } = await hs.osascript.applescript(script)
+async function madeTab(script: string): Promise<boolean> {
+  const { success, result, raw } = await hs.osascript.applescript(script)
   if (!success) throw new Error(raw)
+  return result === true
 }
 
 export async function openInBackground(url: string): Promise<void> {
-  await runScript(backgroundTabScript(url))
+  if (!(await madeTab(backgroundTabScript(url)))) return
 
   // Moves the focus from the address bar to the page. Without an app to take it, the key would go to the app in front.
   const chrome = hs.application.matchingBundleID(bundleID)
   if (chrome) hs.eventtap.keyStroke([], "tab", chrome)
 }
 
-export function openFile(path: string): Promise<void> {
-  return runScript(fileTabScript(path))
+export async function openFile(path: string): Promise<void> {
+  await madeTab(fileTabScript(path))
 }

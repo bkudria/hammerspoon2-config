@@ -44,6 +44,21 @@ test('each script keeps hold of the tab it makes, and never acts on whichever ta
   }
 })
 
+test('each script answers true once it has sent a tab to its address, and false when it made none', () => {
+  const sent = [
+    [backgroundTabScript('https://example.com/'), jsLine('https://example.com/')],
+    [fileTabScript('/tmp/report.html'), fileLine('/tmp/report.html')],
+  ]
+
+  for (const [script, sending] of sent) {
+    const all = lines(script)
+
+    assert.equal(all[all.indexOf(sending) + 1], 'return true')
+    assert.equal(all.at(-1), 'return false')
+    assert.equal(all.filter((line) => line.startsWith('return')).length, 2)
+  }
+})
+
 test('the script for a link waits for the tab it made to load, and fails once that has taken over 5 seconds', () => {
   const all = lines(backgroundTabScript('https://example.com/'))
   const wait = all.slice(all.indexOf('set newTab to make new tab') + 1, all.indexOf(jsLine('https://example.com/')))
