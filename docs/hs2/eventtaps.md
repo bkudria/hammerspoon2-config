@@ -4,7 +4,7 @@ Checked against Hammerspoon 2.0.0-rc.1.
 
 - A tap is running as soon as `start()` returns: `isEnabled()` is `true` straight after it, and `false` again after `stop()`. Checked through `hs2` on 20 December 2026, with a listen-only tap on key-down that was started, stopped and removed at once.
 - `hs.eventtap.consume` is `false`, and `hs.eventtap.emit` is `true`.
-- A key-down event carries the key's code and no name. `hs.keycodes.map` goes from a name to its code and not back, so a key is named by looking for its code among the names; see `hotkeys.md`.
+- A key-down event carries the key's code and no name. `hs.keycodes.names` gives one name for a code, which may not be the name that a config lists, so a key is matched by looking up the code of each listed name in `hs.keycodes.map`; see `hotkeys.md`.
 - A tap can stop itself from inside its own callback, and be started again later. The tap of the Hyper menus does so on every key press that closes a menu.
 - Hammerspoon 2 logs each start and stop of a tap to the console, at the debug level.
 

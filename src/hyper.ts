@@ -111,32 +111,29 @@ export function keyProblems(bindings: Binding[], menuKeysWithoutCode: string[][]
 const menuLook: Look = { textSize: 100, textColor: { hex: "#d65d0e" } }
 
 let hyperKeys: HyperKeys = {}
-let open: Menu | null = null
-let takeDownName: (() => void) | null = null
+let open: { menu: Menu; dismissOverlay: () => void } | null = null
 let tap: HSEventTap | null = null
 
 function closeMenu(): void {
-  const takeDown = takeDownName
-  takeDownName = null
+  const closing = open
   open = null
-  // Before the name comes down, which can fail: the tap must not outlive the menu
+  // Before the overlay is dismissed, which can fail: the tap must not outlive the menu
   tap?.stop()
-  takeDown?.()
+  closing?.dismissOverlay()
 }
 
 function setMenu(menu: Menu | null): void {
-  if (menu === open) return
+  if (menu === (open?.menu ?? null)) return
   closeMenu()
   if (!menu) return
 
-  const takeDown = holdOverlay(menu.name, menuLook)
+  const dismissOverlay = holdOverlay(menu.name, menuLook)
   tap ??= hs.eventtap.addWatcher([hs.eventtap.eventTypes.keyDown], onKeyDown)
   if (!tap?.start().isEnabled()) {
-    takeDown()
+    dismissOverlay()
     throw new Error(`Could not watch the keyboard for the ${menu.name} menu`)
   }
-  takeDownName = takeDown
-  open = menu
+  open = { menu, dismissOverlay }
 }
 
 function run({ key, description, action }: Run): void {
@@ -147,9 +144,10 @@ function onKeyDown(event: HSEventTapEvent): boolean {
   try {
     if (!open) return hs.eventtap.emit
 
-    const names = [...Object.keys(open.keys), ...Object.keys(hyperKeys)]
+    // Not hs.keycodes.names: it gives a key one name, and the config may list the key by another
+    const names = [...Object.keys(open.menu.keys), ...Object.keys(hyperKeys)]
     const key = names.find((name) => hs.keycodes.map[name] === event.keyCode) ?? null
-    const pressed = menuPress(open, hyperKeys, key, event.flags)
+    const pressed = menuPress(open.menu, hyperKeys, key, event.flags)
 
     setMenu(pressed.menu)
     const chosen = pressed.run
@@ -164,7 +162,7 @@ function onKeyDown(event: HSEventTapEvent): boolean {
 }
 
 function press(key: string, entry: HyperEntry): void {
-  const pressed = hyperPress(open, key, entry, hs.eventtap.isSecureInputEnabled())
+  const pressed = hyperPress(open?.menu ?? null, key, entry, hs.eventtap.isSecureInputEnabled())
   if (pressed.error) console.error(pressed.error)
 
   setMenu(pressed.menu)
