@@ -20,15 +20,14 @@ The groups below follow the suggested order of work. Each item can be taken up s
 
 ### 1. Hyper keys and menus
 
-- [ ] **Try the reverse key map in `src/hyper.ts`.** Check `hs.keycodes.names[event.keyCode]` with aliases such as the backtick and `grave`, and with different layouts. Replace the search if it preserves menu matching and lets bound Hyper keys through.
-- [ ] **Keep the open menu and its overlay together.** Store the menu and its dismissal function in one nullable value. Keep the event tap reusable and stop it before dismissing the overlay.
-- [ ] **Give Hyper actions a precise return type.** Allow `void`, `boolean` and promises of those results. Update `defaultAction` in `src/apps.ts` to match and keep reporting `false` as a failure.
+- [ ] **Try the reverse key map in `src/hyper.ts`.** Tried, and the search stays: `hs.keycodes.names` would miss a key listed as `grave` or `comma`. `docs/hs2/hotkeys.md` has the details.
+- [ ] **Keep the open menu and its overlay together.** Built. To be tried with the System and Window menus.
+- [ ] **Give Hyper actions a precise return type.** Built: an action that only returns another action no longer compiles.
 
 ### 2. Remote buttons and naming
 
 - [ ] **Make button priority easy to read in `src/remote.ts`.** Check running apps first, then the front app's own action, then the default. An unlisted front app gets no default.
 - [ ] **Rename `taker` to `runningApp`** if the variable remains after simplifying button dispatch.
-- [ ] **Rename `takeDownName` to `dismissOverlay`** in the Hyper menu state.
 
 ### 3. Tests, types, tooling and documentation
 
