@@ -10,14 +10,12 @@ import { Hyper } from "./src/hyper"
 import { sending } from "./src/keystroke"
 import { logModuleStarts, startModules } from "./src/modules"
 import { showOverlay } from "./src/overlay"
-import { maximize } from "./src/window"
+import { maximize, moveToScreen } from "./src/window"
 
 Hyper({
   ";": ["Open the emoji picker", sending({ mods: ["cmd", "ctrl"], key: "space" })],
   "`": ["Show the time", showTime],
   "1": ["Show the date", showDate],
-
-  a: ["Window", { space: ["Maximize the window", maximize] }],
 
   b: ["Open Chrome", chrome.focus],
   e: ["Open Emacs", emacs.focus],
@@ -25,6 +23,16 @@ Hyper({
   r: ["Open Reeder", reeder.focus],
   t: ["Open iTerm", iterm.focus],
   z: ["Open Zoom", zoom.focus],
+
+  w: [
+    "Window",
+    {
+      left: ["Move the window to the screen on the left", moveToScreen("left")],
+      right: ["Move the window to the screen on the right", moveToScreen("right")],
+      space: ["Maximize the window", maximize],
+      w: ["Maximize the window", maximize],
+    },
+  ],
 
   left: ["Left, as the app in front means it", arrow("left")],
   right: ["Right, as the app in front means it", arrow("right")],
