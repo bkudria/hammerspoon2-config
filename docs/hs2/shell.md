@@ -28,8 +28,8 @@ Checked against Hammerspoon 2.0.0-rc.1.
 
 A required file's declarations are private to it, so `hs2` can't name them directly; see `loading.md`. Two ways in were tried on 20 December 2026, and both work:
 
-- `require` is there, and takes a path from the config directory as it does in `init.js`: `require("./out/src/apps/arrows")` gave that module's exports.
-- A required file can publish a global, by assigning to `globalThis`, and `hs2` then sees it by its bare name. `src/apps/remote.ts` publishes `remoteButton` this way, so that what calls it doesn't have to know where the file is.
+- `require` is there, and takes a path from the config directory as it does in `init.js`: `require("./out/src/arrows")` gave that module's exports.
+- A required file can publish a global, by assigning to `globalThis`, and `hs2` then sees it by its bare name. `src/remote.ts` publishes `remoteButton` this way, so that what calls it doesn't have to know where the file is.
 
 ## Reloading
 

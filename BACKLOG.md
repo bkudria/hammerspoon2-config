@@ -13,11 +13,14 @@ printf '%s\n' 'remoteButton("playpause")' | /opt/homebrew/bin/hs2 --no-prompt
 ```
 
 - A name that is not a button logs an error, and so does a press that fails. Nothing shows on screen.
-- `src/apps/remote.ts` lists the buttons' names and finds the app in front, and each app's file in `src/apps/` says what its buttons mean, as it does for its arrows.
+- `src/remote.ts` lists the buttons' names and finds the app in front, and each app's file in `src/apps/` says what its buttons mean, as it does for its arrows.
 
 - [x] **Change the `playpause` command in BetterTouchTool, and try the button.** Tried by the user on 20 December 2026, with the command above in place of the one that ran `hs`: the button works, and a press feels fine.
   - Nothing calls Hammerspoon 1 for this button now. Its own entry for it can stay until the whole remote has moved.
-- [ ] **Review the structure with the user.** The apps are now listed in three places: `config.ts`, `src/apps/arrows.ts` and `src/apps/remote.ts`. `CLAUDE.md` stays as it is, and does not describe how the remote comes in, at the user's choice.
+- [x] **Review the structure with the user.** Reviewed on 20 December 2026.
+  - The arrows and the remote now share one list of the apps, `src/apps.ts`, where each had its own. `config.ts` still names each app beside its Hyper letter.
+  - `src/apps/` holds only the apps' own files, at the user's choice. What works across apps is in `src/`: the list, the arrows, the remote, and the helpers the app files share.
+  - `CLAUDE.md` stays as it is, and does not describe how the remote comes in, at the user's choice.
 - [ ] **Choose the next button.** Three decisions are still open, and a button that needs one waits for it:
   - what a button does in an app that is not listed;
   - which of `screen` and `power` toggles video;
