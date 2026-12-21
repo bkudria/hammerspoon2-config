@@ -3,6 +3,7 @@ import * as chrome from "./src/apps/chrome"
 import * as emacs from "./src/apps/emacs"
 import * as iterm from "./src/apps/iterm"
 import * as reeder from "./src/apps/reeder"
+import { startRemote } from "./src/apps/remote"
 import * as slack from "./src/apps/slack"
 import * as zoom from "./src/apps/zoom"
 import { showDate, showTime, startHourlyTime } from "./src/clock"
@@ -43,6 +44,7 @@ Hyper({
 logModuleStarts(
   startModules({
     clock: startHourlyTime,
+    remote: startRemote,
   }),
 )
 

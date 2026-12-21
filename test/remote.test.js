@@ -1,0 +1,50 @@
+'use strict'
+
+const test = require('node:test')
+const assert = require('node:assert/strict')
+const { buttonPress, runButton } = require('../out/src/apps/remote')
+
+const chrome = 'com.google.Chrome'
+
+test('playpause presses Space in Chrome', () => {
+  assert.deepEqual(buttonPress(chrome, 'playpause'), { keystroke: { mods: [], key: 'space' } })
+})
+
+test('a button that an app gives no meaning does nothing', () => {
+  assert.deepEqual(buttonPress('com.tinyspeck.slackmacgap', 'playpause'), {})
+})
+
+test('a button does nothing in an app that is not listed, or that has no bundle ID', () => {
+  assert.deepEqual(buttonPress('com.apple.finder', 'playpause'), {})
+  assert.deepEqual(buttonPress(null, 'playpause'), {})
+})
+
+test('a name that is not a button is an error, whichever app is in front', () => {
+  const error = 'The remote has no button named volume'
+  assert.deepEqual(buttonPress(chrome, 'volume'), { error })
+  assert.deepEqual(buttonPress(null, 'volume'), { error })
+})
+
+test('a name that every object has is not a button either', () => {
+  assert.deepEqual(buttonPress(chrome, 'toString'), { error: 'The remote has no button named toString' })
+})
+
+test('a press that throws is reported with the name of its button, and does not throw', () => {
+  const reports = []
+  runButton(
+    'playpause',
+    () => {
+      throw new Error('no such key')
+    },
+    (message) => reports.push(message),
+  )
+  assert.deepEqual(reports, ["The remote's playpause button failed: Error: no such key"])
+})
+
+test('a press that works reports nothing', () => {
+  const reports = []
+  let pressed = 0
+  runButton('playpause', () => pressed++, (message) => reports.push(message))
+  assert.equal(pressed, 1)
+  assert.deepEqual(reports, [])
+})
