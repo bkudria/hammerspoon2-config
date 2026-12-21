@@ -7,15 +7,29 @@ import * as zoom from "./apps/zoom"
 import type { Arrows } from "./arrows"
 import type { Buttons } from "./remote"
 
-export interface App {
+// What an app's own file says about it. It can't export `name` or `length`: an app is a function, which owns both.
+interface AppFile {
   bundleID: string
-  focus: () => Promise<boolean>
   arrows?: Arrows
   buttons?: Buttons
 }
 
-export const apps = { chrome, emacs, iterm, reeder, slack, zoom } satisfies Record<string, App>
+// Calling an app is what its own Hyper key does
+export type App = AppFile & (() => Promise<boolean>)
+
+function app(file: AppFile): App {
+  return Object.assign(() => hs.application.launchOrFocus(file.bundleID), file)
+}
+
+export const apps = {
+  chrome: app(chrome),
+  emacs: app(emacs),
+  iterm: app(iterm),
+  reeder: app(reeder),
+  slack: app(slack),
+  zoom: app(zoom),
+}
 
 export function appWith(bundleID: string | null): App | null {
-  return Object.values<App>(apps).find((app) => app.bundleID === bundleID) ?? null
+  return Object.values(apps).find((app) => app.bundleID === bundleID) ?? null
 }

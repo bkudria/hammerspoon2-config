@@ -13,12 +13,12 @@ Hyper({
   "`": ["Show the time", showTime],
   "1": ["Show the date", showDate],
 
-  b: ["Open Chrome", apps.chrome.focus],
-  e: ["Open Emacs", apps.emacs.focus],
-  k: ["Open Slack", apps.slack.focus],
-  r: ["Open Reeder", apps.reeder.focus],
-  t: ["Open iTerm", apps.iterm.focus],
-  z: ["Open Zoom", apps.zoom.focus],
+  b: ["Open Chrome", apps.chrome],
+  e: ["Open Emacs", apps.emacs],
+  k: ["Open Slack", apps.slack],
+  r: ["Open Reeder", apps.reeder],
+  t: ["Open iTerm", apps.iterm],
+  z: ["Open Zoom", apps.zoom],
 
   w: [
     "Window",
