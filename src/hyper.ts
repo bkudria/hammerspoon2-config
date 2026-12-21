@@ -1,7 +1,27 @@
-// A promise that resolves to false means the action failed, as hs.application.launchOrFocus reports it
-export type HyperAction = () => void | Promise<unknown>
+import { holdOverlay, type Look } from "./overlay"
 
-export type HyperKeys = Record<string, [description: string, action: HyperAction]>
+// False, or a promise that resolves to false, means the action failed, as hs.application.launchOrFocus reports it
+export type HyperAction = () => unknown
+
+// An entry that holds keys in place of an action is a menu, and its description is the menu's name
+export type HyperEntry = [description: string, action: HyperAction | HyperKeys]
+
+export interface HyperKeys {
+  [key: string]: HyperEntry
+}
+
+export interface Menu {
+  // The keys that lead to it, as a failure report names them
+  key: string
+  name: string
+  keys: HyperKeys
+}
+
+export interface Run {
+  key: string
+  description: string
+  action: HyperAction
+}
 
 const modifiers = ["cmd", "alt", "shift", "ctrl"]
 
@@ -19,12 +39,122 @@ export async function runAction(
   }
 }
 
-export function Hyper(keys: HyperKeys): void {
-  for (const [key, [description, action]] of Object.entries(keys)) {
-    // A key bound over one of macOS's own shortcuts binds without any sign of trouble
-    if (hs.hotkey.systemAssigned(modifiers, key)) console.error(`Hyper ${key} (${description}) is held by macOS`)
+function choose(key: string, [description, action]: HyperEntry): { menu: Menu | null; run?: Run } {
+  return typeof action === "function"
+    ? { menu: null, run: { key, description, action } }
+    : { menu: { key, name: description, keys: action } }
+}
 
-    const bound = hs.hotkey.bind(modifiers, key, () => void runAction(key, description, action))
+// What a Hyper key does, and the menu that is open after it
+export function hyperPress(open: Menu | null, key: string, entry: HyperEntry): { menu: Menu | null; run?: Run } {
+  return open ? { menu: null } : choose(key, entry)
+}
+
+// What a key press does while a menu is open. A key that neither the menu nor Hyper lists needs no name.
+export function menuPress(
+  open: Menu,
+  hyperKeys: HyperKeys,
+  key: string | null,
+  flags: readonly string[],
+): { menu: Menu | null; run?: Run; swallow: boolean } {
+  const held = modifiers.filter((modifier) => flags.includes(modifier)).length
+
+  // Left to the key's own binding, which closes the menu
+  if (held === modifiers.length && key !== null && Object.hasOwn(hyperKeys, key)) return { menu: open, swallow: false }
+
+  if (held > 0 || key === null || !Object.hasOwn(open.keys, key)) return { menu: null, swallow: true }
+  return { ...choose(`${open.key} ${key}`, open.keys[key]), swallow: true }
+}
+
+// Every key inside a menu, after the keys that lead to it
+export function menuKeys(keys: HyperKeys, path: string[] = []): string[][] {
+  return Object.entries(keys).flatMap(([key, [, action]]) => {
+    if (typeof action === "function") return []
+    const menu = [...path, key]
+    return [...Object.keys(action).map((inner) => [...menu, inner]), ...menuKeys(action, menu)]
+  })
+}
+
+const menuLook: Look = { textSize: 100, textColor: { hex: "#d65d0e" } }
+
+let hyperKeys: HyperKeys = {}
+let open: Menu | null = null
+let takeDownName: (() => void) | null = null
+let tap: HSEventTap | null = null
+
+function closeMenu(): void {
+  const takeDown = takeDownName
+  takeDownName = null
+  open = null
+  // Before the name comes down, which can fail: the tap must not outlive the menu
+  tap?.stop()
+  takeDown?.()
+}
+
+function setMenu(menu: Menu | null): void {
+  if (menu === open) return
+  closeMenu()
+  if (!menu) return
+
+  const takeDown = holdOverlay(menu.name, menuLook)
+  tap ??= hs.eventtap.addWatcher([hs.eventtap.eventTypes.keyDown], onKeyDown)
+  if (!tap?.start().isEnabled()) {
+    takeDown()
+    throw new Error(`Could not watch the keyboard for the ${menu.name} menu`)
+  }
+  takeDownName = takeDown
+  open = menu
+}
+
+function run({ key, description, action }: Run): void {
+  void runAction(key, description, action)
+}
+
+function onKeyDown(event: HSEventTapEvent): boolean {
+  try {
+    if (!open) return hs.eventtap.emit
+
+    const names = [...Object.keys(open.keys), ...Object.keys(hyperKeys)]
+    const key = names.find((name) => hs.keycodes.map[name] === event.keyCode) ?? null
+    const pressed = menuPress(open, hyperKeys, key, event.flags)
+    console.log(
+      `${open.name} menu: key ${key ?? event.keyCode} with [${event.flags}] ` +
+        `${pressed.swallow ? "swallowed" : "let through"}, menu ${pressed.menu ? "open" : "closed"}`,
+    )
+
+    setMenu(pressed.menu)
+    const chosen = pressed.run
+    // After the tap has answered: macOS switches off a tap that is slow to answer
+    if (chosen) hs.timer.doAfter(0, () => run(chosen))
+    return pressed.swallow ? hs.eventtap.consume : hs.eventtap.emit
+  } catch (error) {
+    console.error(`A key press in a Hyper menu failed: ${error}`)
+    closeMenu()
+    return hs.eventtap.emit
+  }
+}
+
+function press(key: string, entry: HyperEntry): void {
+  const pressed = hyperPress(open, key, entry)
+  if (open) console.log(`${open.name} menu: closed by Hyper ${key}`)
+
+  setMenu(pressed.menu)
+  if (pressed.run) run(pressed.run)
+}
+
+export function Hyper(keys: HyperKeys): void {
+  hyperKeys = keys
+
+  for (const [key, entry] of Object.entries(keys)) {
+    // A key bound over one of macOS's own shortcuts binds without any sign of trouble
+    if (hs.hotkey.systemAssigned(modifiers, key)) console.error(`Hyper ${key} (${entry[0]}) is held by macOS`)
+
+    const bound = hs.hotkey.bind(modifiers, key, () => press(key, entry))
     if (!bound) console.error(`Could not bind Hyper ${key}`)
+  }
+
+  for (const path of menuKeys(keys)) {
+    // A menu's key is matched by its code, so one with no code would never be pressed
+    if (!(path[path.length - 1] in hs.keycodes.map)) console.error(`Hyper ${path.join(" ")} is not a key`)
   }
 }

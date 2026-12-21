@@ -28,33 +28,32 @@ export function overlayFrames(screen: Rect, text: Size, padding: number): { box:
   }
 }
 
-const font = { textFont: "Futura-Bold", textSize: 200 }
-const textColor = { hex: "#fb4934" }
-const padding = font.textSize / 2
+export interface Look {
+  // The system font, when left out
+  textFont?: string
+  textSize: number
+  textColor: { hex: string }
+}
+
+const largeRed: Look = { textFont: "Futura-Bold", textSize: 200, textColor: { hex: "#fb4934" } }
 const fill = { hex: "#282828", alpha: 0.9 }
 const cornerRadius = 10
 const fadeSeconds = 0.15
 const shownSeconds = 2
 
-let current: { canvas: HSCanvas; timer: HSTimer } | null = null
-
-// Shows a message in a box for a moment, in place of any message still showing.
-export function showOverlay(message: string): void {
+function draw(message: string, { textColor, ...font }: Look): HSCanvas | null {
   const screen = hs.screen.main() ?? hs.screen.primary()
-  if (!screen) return
-
-  current?.timer.stop()
-  current?.canvas.destroy()
+  if (!screen) return null
 
   const canvas = hs.canvas.create(screen.fullFrame)
   const measured = canvas.minimumTextSize(font, message)
   if (!("w" in measured)) {
     canvas.destroy()
-    throw new Error(`Could not measure "${message}" in ${font.textFont}`)
+    throw new Error(`Could not measure "${message}" at ${font.textSize} points`)
   }
-  const { box, text } = overlayFrames(screen.fullFrame, measured, padding)
+  const { box, text } = overlayFrames(screen.fullFrame, measured, font.textSize / 2)
 
-  canvas
+  return canvas
     .setFrame(box)
     .level("overlay")
     .behaviorList(["canJoinAllSpaces", "fullScreenAuxiliary"])
@@ -64,10 +63,28 @@ export function showOverlay(message: string): void {
       { type: "text", text: message, frame: text, ...font, textColor, textAlignment: "center" },
     ])
     .show(fadeSeconds)
+}
+
+let current: { canvas: HSCanvas; timer: HSTimer } | null = null
+
+// Shows a message in a box for a moment, in place of any message still showing.
+export function showOverlay(message: string): void {
+  current?.timer.stop()
+  current?.canvas.destroy()
+  current = null
+
+  const canvas = draw(message, largeRed)
+  if (!canvas) return
 
   const timer = hs.timer.doAfter(shownSeconds, () => {
     canvas.destroy(fadeSeconds)
     if (current?.canvas === canvas) current = null
   })
   current = { canvas, timer }
+}
+
+// Shows a message in a box until the function it returns is called. A message shown for a moment doesn't replace it.
+export function holdOverlay(message: string, look: Look): () => void {
+  const canvas = draw(message, look)
+  return () => canvas?.destroy(fadeSeconds)
 }

@@ -2,7 +2,7 @@
 
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const { runAction } = require('../out/src/hyper')
+const { hyperPress, menuKeys, menuPress, runAction } = require('../out/src/hyper')
 
 async function failuresOf(action) {
   const failures = []
@@ -32,4 +32,84 @@ test('an action whose promise rejects is reported with its key and description',
 
 test('an action whose promise resolves to false is reported as having failed', async () => {
   assert.deepEqual(await failuresOf(async () => false), ['Hyper A (Open Chrome) failed'])
+})
+
+test('an action that returns false is reported as having failed', async () => {
+  assert.deepEqual(await failuresOf(() => false), ['Hyper A (Open Chrome) failed'])
+})
+
+const noop = () => {}
+const windowMenu = { space: ['Maximize the window', noop] }
+const keys = { a: ['Window', windowMenu], b: ['Open Chrome', noop] }
+const windowOpen = { key: 'a', name: 'Window', keys: windowMenu }
+
+test('a Hyper key that holds an action runs it', () => {
+  assert.deepEqual(hyperPress(null, 'b', keys.b), {
+    menu: null,
+    run: { key: 'b', description: 'Open Chrome', action: noop },
+  })
+})
+
+test('a Hyper key that holds a menu opens it, named by its description', () => {
+  assert.deepEqual(hyperPress(null, 'a', keys.a), { menu: windowOpen })
+})
+
+test('with a menu open, a Hyper key only closes it', () => {
+  assert.deepEqual(hyperPress(windowOpen, 'a', keys.a), { menu: null })
+  assert.deepEqual(hyperPress(windowOpen, 'b', keys.b), { menu: null })
+})
+
+// Hammerspoon 2 reports each modifier under its general name and its side's
+const hyper = ['cmd', 'rightCmd', 'alt', 'rightAlt', 'shift', 'rightShift', 'ctrl', 'rightCtrl']
+
+test('a key the open menu lists runs its action and closes the menu, and is kept from the app', () => {
+  assert.deepEqual(menuPress(windowOpen, keys, 'space', []), {
+    menu: null,
+    run: { key: 'a space', description: 'Maximize the window', action: noop },
+    swallow: true,
+  })
+})
+
+test('a key the open menu does not list closes it, and is kept from the app', () => {
+  assert.deepEqual(menuPress(windowOpen, keys, 'escape', []), { menu: null, swallow: true })
+  assert.deepEqual(menuPress(windowOpen, keys, null, []), { menu: null, swallow: true })
+})
+
+test('a listed key pressed with a modifier counts as one the menu does not list', () => {
+  assert.deepEqual(menuPress(windowOpen, keys, 'space', ['shift', 'leftShift']), { menu: null, swallow: true })
+})
+
+test('only cmd, alt, shift and ctrl count as modifiers', () => {
+  assert.equal(menuPress(windowOpen, keys, 'space', ['fn', 'capslock']).run?.key, 'a space')
+})
+
+test('a listed key that holds a menu opens it in place of the open one', () => {
+  const linkMenu = { v: ['Link to the clipboard', noop] }
+  const selectedTextOpen = { key: 'g', name: 'Selected Text', keys: { l: ['Link', linkMenu] } }
+  assert.deepEqual(menuPress(selectedTextOpen, keys, 'l', []), {
+    menu: { key: 'g l', name: 'Link', keys: linkMenu },
+    swallow: true,
+  })
+})
+
+test('a Hyper key of the config is left to its own binding, which closes the menu', () => {
+  assert.deepEqual(menuPress(windowOpen, keys, 'a', hyper), { menu: windowOpen, swallow: false })
+  assert.deepEqual(menuPress(windowOpen, keys, 'b', hyper), { menu: windowOpen, swallow: false })
+})
+
+test('a Hyper key the config does not bind closes the menu, and is kept from the app', () => {
+  assert.deepEqual(menuPress(windowOpen, keys, 'space', hyper), { menu: null, swallow: true })
+  assert.deepEqual(menuPress(windowOpen, keys, null, hyper), { menu: null, swallow: true })
+})
+
+test('every key inside a menu is listed with the keys that lead to it', () => {
+  const nested = {
+    b: ['Open Chrome', noop],
+    g: ['Selected Text', { u: ['Upper case', noop], l: ['Link', { v: ['Link to the clipboard', noop] }] }],
+  }
+  assert.deepEqual(menuKeys(nested), [
+    ['g', 'u'],
+    ['g', 'l'],
+    ['g', 'l', 'v'],
+  ])
 })

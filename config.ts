@@ -10,11 +10,14 @@ import { Hyper } from "./src/hyper"
 import { sending } from "./src/keystroke"
 import { logModuleStarts, startModules } from "./src/modules"
 import { showOverlay } from "./src/overlay"
+import { maximize } from "./src/window"
 
 Hyper({
   ";": ["Open the emoji picker", sending({ mods: ["cmd", "ctrl"], key: "space" })],
   "`": ["Show the time", showTime],
   "1": ["Show the date", showDate],
+
+  a: ["Window", { space: ["Maximize the window", maximize] }],
 
   b: ["Open Chrome", chrome.focus],
   e: ["Open Emacs", emacs.focus],
