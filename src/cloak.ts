@@ -85,6 +85,7 @@ function onWindowEvent(): void {
 }
 
 function followScreens(): void {
+  uncloakIfInUse()
   if (!current) return
 
   current.destroy()
