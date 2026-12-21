@@ -21,7 +21,7 @@ Hyper({
   t: ["Open iTerm", apps.iterm],
   z: ["Open Zoom", apps.zoom],
 
-  a: [
+  s: [
     "System",
     {
       up: ["Uncloak the OLED screen", uncloak],

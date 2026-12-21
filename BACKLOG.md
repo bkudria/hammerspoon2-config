@@ -14,5 +14,5 @@ The OLED screen goes black once it has gone 5 minutes without the focused window
   - In media mode it stays uncovered for longer than 5 minutes.
   - Choosing media mode while it is black brings it back at once.
   - It is still right after the Mac has slept, and after a screen is disconnected and connected again.
-- [ ] **Move the System menu to Hyper `S`**, once Hammerspoon 1 has given the key up. Its `C`, `L` and `R` there, for the console, the screensaver and a reload, are not ported.
+- [x] **Move the System menu to Hyper `S`.** Hammerspoon 1's own System menu is on Hyper `A` now, with `C` and `R`, for the console and a reload, which are not ported. The user switched off its `L`, for the screensaver.
 - [ ] **Review the structure with the user.**
