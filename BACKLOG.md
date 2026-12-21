@@ -16,7 +16,7 @@ printf '%s\n' 'remoteButton("playpause")' | /opt/homebrew/bin/hs2 --no-prompt
 - `src/remote.ts` lists the buttons' names and finds the app in front, and each app's file in `src/apps/` says what its buttons mean, as it does for its arrows.
 - A button's meaning, like an arrow's, is a function in the app's file that calls `hs.eventtap` itself, so it can press a key or type text.
 - `back` sends Escape in a listed app that gives it no meaning of its own, which `src/remote.ts` says once. No other button has a meaning there. In an app that is not listed, `back` does nothing either, at the user's choice.
-- `microphone` and `screen` go to Zoom whenever it is running, whichever app is in front: Zoom's file lists them apart from its other buttons, and each is sent straight to Zoom. The user chose this, chose `screen` for video over `power`, and chose to leave out the old config's Roll20 commands in Chrome.
+- `microphone` and `screen` are Zoom's whenever it is running, whichever app is in front: Zoom's file lists them apart from its other buttons. Each is an ordinary keystroke, like every other button, and reaches Zoom because Zoom has the two as global shortcuts. The user chose `screen` for video over `power`, and chose to leave out the old config's Roll20 commands in Chrome.
 - `power` is a known button that no app gives a meaning, so a press of it does nothing and logs no error.
 
 - [x] **Change the `playpause` command in BetterTouchTool, and try the button.** Tried by the user on 20 December 2026, with the command above in place of the one that ran `hs`: the button works, and a press feels fine.
@@ -41,12 +41,11 @@ printf '%s\n' 'remoteButton("playpause")' | /opt/homebrew/bin/hs2 --no-prompt
   | `screen`, without Zoom running | reloads the page without its cache | `R` | – | – | – |
 
   - With Zoom running, `microphone` should mute and unmute it, and `screen` should stop and start its video, whichever app is in front. Without Zoom, `microphone` does nothing.
-  - This is the first keystroke that Hammerspoon 2 sends to an app behind the others, with `hs.eventtap.keyStroke(mods, key, app)`. The trial shows whether Zoom takes one, in a call and from behind another app, and `docs/hs2/keystrokes.md` gets the answer. If Zoom doesn't, its Meeting menu's items are the next thing to try.
   - While Zoom is running with no call, `screen` still goes to Zoom, so Chrome's and Reeder's own meanings for it wait until Zoom quits. The old config did the same.
   - `power` should do nothing.
 - [ ] **Review the structure with the user.**
   - The arrows and the buttons became functions for `tapup`, at the user's choice, where each had been a keystroke for a module to send. `src/keystroke.ts` is gone, and the tests no longer say which key a press is.
   - `src/remote.ts` holds a meaning that the listed apps share, for `back`.
   - Slack's `tapdown` and its down arrow are one function in Slack's file.
-  - An app's file can list `buttonsWhileRunning` beside its `buttons`. Each of those is handed the running app, where a button of the app in front is handed nothing.
+  - An app's file can list `buttonsWhileRunning` beside its `buttons`: the buttons that it takes whenever it is running, before the app in front. Both lists hold the same kind of function, at the user's choice.
 - [ ] **Take the remote out of Hammerspoon 1,** once every button is tried: `rButton`, `dispatch`, and the apps' button actions.
