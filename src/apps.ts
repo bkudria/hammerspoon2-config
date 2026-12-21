@@ -30,11 +30,11 @@ export function appForBundleID(bundleID: string | null): App | null {
 // What an app does when no more is asked of it than the app itself, as by a Hyper key that holds one
 export function defaultAction(app: App): () => unknown {
   return () => {
-    const action = whenFrontmost(app, hs.application.frontmost()?.bundleID ?? null)
+    const action = actionWhenFrontmost(app, hs.application.frontmost()?.bundleID ?? null)
     return action ? action() : hs.application.launchOrFocus(app.bundleID)
   }
 }
 
-export function whenFrontmost(app: App, frontBundleID: string | null): (() => void) | null {
+export function actionWhenFrontmost(app: App, frontBundleID: string | null): (() => void) | null {
   return frontBundleID === app.bundleID ? (app.whenFrontmost ?? null) : null
 }
