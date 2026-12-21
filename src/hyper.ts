@@ -43,11 +43,7 @@ export function Hyper(keys: HyperKeys): void {
   for (const [key, description] of unassignable) console.error(`Hyper ${key} (${description}) is not assignable`)
 
   for (const [key, description, action] of toBind) {
-    const bound = hs.hotkey.bind(modifiers, key, () => {
-      // A key that another app holds binds without error and never fires; the log tells the two apart
-      console.log(`Hyper ${key}: ${description}`)
-      void runAction(key, description, action)
-    })
+    const bound = hs.hotkey.bind(modifiers, key, () => void runAction(key, description, action))
     if (!bound) console.error(`Could not bind Hyper ${key}`)
   }
 }

@@ -34,7 +34,6 @@ Start with the least structure that works, and reshape it when a piece needs mor
 - Pipe one line of JavaScript to `hs2`, with `printf` and not `echo`: `printf '%s\n' 'hs.appinfo.version' | hs2 --no-prompt`. It runs its input a line at a time, and prints an array or object as JSON.
 - `npm run logs-tail` prints the console's history. The console keeps a limited number of messages at each level, and `docs/hs2/console.md` says how to read the limit.
 - A config that fails to load shows nothing on screen but the console, which `init.js` opens. A stack trace gives lines in the compiled files, and for a required file the line is one too high.
-- Each Hyper key logs its press to the console, so whether a key reached Hammerspoon 2 can be read from the shell.
 
 ## References
 
