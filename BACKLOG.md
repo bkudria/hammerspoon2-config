@@ -6,13 +6,12 @@ The port goes piece by piece: small, well-defined pieces first, each one built i
 
 ## Console and Reload in the System menu
 
-Hammerspoon 2's System menu, on Hyper `S`, has no key for its console or for a reload. Hammerspoon 1's menu has both, `C` and `R`, on Hyper `A`, and they act on Hammerspoon 1. `C` and `R` are free in Hammerspoon 2's menu.
+Hammerspoon 2's System menu, on Hyper `S`, gains two keys. `C` opens its console, or closes it when it is open. `R` reloads the config with `hs.reload`, which loads the last build that passed. Hammerspoon 1 keeps its own two keys on Hyper `A` while it runs, as they act on Hammerspoon 1.
 
-- [ ] **Decide what each key does.**
-  - Hammerspoon 2 has `hs.openConsole` and `hs.closeConsole`, and no toggle, which is what Hammerspoon 1's key used.
-  - `hs.reload` loads the last build that passed. `npm run reload` builds first.
-  - Hammerspoon 1's two keys are not replaced by these, as they open its own console and reload its own config. Whether they stay while it runs is part of the decision.
-- [ ] **Build them.**
+- [x] **Decide what each key does.**
+- [x] **Build `R`.**
+- [ ] **Check that Hammerspoon 2 can tell whether its console is open.** It has `hs.openConsole` and `hs.closeConsole`, and no toggle. If it can't tell, `C` is decided again: it opens only, or a second key closes.
+- [ ] **Build `C`.**
 - [ ] **Try them.**
 - [ ] **Review the structure with the user.**
 
