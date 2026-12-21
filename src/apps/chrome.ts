@@ -1,3 +1,4 @@
+import { runAppleScript } from "../applescript"
 import type { Buttons } from "../remote"
 import { tabArrows } from "../tabs"
 
@@ -75,9 +76,7 @@ export function fileTabScript(path: string): string {
 }
 
 async function madeTab(script: string): Promise<boolean> {
-  const { success, result, raw } = await hs.osascript.applescript(script)
-  if (!success) throw new Error(raw)
-  return result === true
+  return (await runAppleScript(script)) === true
 }
 
 export async function openInBackground(url: string): Promise<void> {

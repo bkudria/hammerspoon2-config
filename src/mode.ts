@@ -1,3 +1,4 @@
+import { runAppleScript } from "./applescript"
 import { showOverlay } from "./overlay"
 
 const modes = {
@@ -30,7 +31,6 @@ export function chooseMode(mode: Mode): () => Promise<void> {
     hs.userdefaults.set(setting, mode)
     showOverlay(modes[mode].name)
 
-    const { success, raw } = await hs.osascript.applescript(dimmingScript(mode))
-    if (!success) throw new Error(raw)
+    await runAppleScript(dimmingScript(mode))
   }
 }
