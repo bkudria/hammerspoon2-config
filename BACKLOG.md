@@ -37,12 +37,34 @@ Hyper `;` opens the emoji picker, by sending `cmd+ctrl+space`. A Hyper arrow sen
 
 Still in Hammerspoon 1, at the user's choice: Hyper `2`, Hyper `[`, and the other three keys it lists for other tools. macOS holds two of those three itself, and an app holds the third. Notion's arrows went with the app.
 
+## The Window menu
+
+Hyper `A` opens a menu named Window, and Space then maximizes the focused window, with Hammerspoon 2's own `hs.window.maximize`. It is the first menu, and only this one key of it is built. The menu is on `A` because Hammerspoon 1 still holds `W` for its own Window menu, which has ten more keys.
+
+A menu is an entry of the key map that holds keys in place of an action. While it is open:
+
+- Its name stays on screen, drawn like the old one.
+- A key it lists runs its action, and the menu closes.
+- Any other key closes it, Escape included, and doesn't reach the app in front.
+- A Hyper key only closes it, whichever key it is. The user chose this over closing the menu and then acting.
+
+An event tap catches the keys, and runs only while a menu is open. While the trial's questions are open, the console logs each key press the tap sees, and each menu that a Hyper key closes.
+
+- [ ] **Try it.** Hyper `A` then Space, in several apps, and each way of closing the menu. From the console, find out:
+  - whether the window maximizes every time. BetterTouchTool, which the old config used, is the fallback.
+  - whether the tap sees a Hyper key that Hammerspoon 2 binds, and whether it sees one that Hammerspoon 1 holds, such as Hyper `V`. If it sees neither, a Hyper key that another app holds leaves the menu open.
+  - what an open menu does while a password field has Secure Input on.
+  - Record the answers in `docs/hs2/eventtaps.md` and `docs/hs2/windows.md`.
+- [ ] **Take the logging out**, once those are answered.
+- [ ] **Show the menu's keys after a pause.** The length of the pause and the layout are to be decided with the user.
+- [ ] **Port the rest of the menu.** The moves between screens, the other two keys for maximize, zoom and the window hints; see requirement 3 of `legacy-docs/index.yue.md`, and `legacy-docs/thrust.yue.md`. `docs/hs2/missing.md` says what Hammerspoon 2 lacks for the last two.
+- [ ] **Move the menu to `W`**, once Hammerspoon 1 has given the key up.
+- [ ] **Note in `legacy-docs/hyper.yue.md`, `legacy-docs/thrust.yue.md` and `legacy-docs/index.yue.md` what was ported and what stayed behind.**
+- [ ] **Review the structure with the user.**
+
 ## What the next pieces will need
 
-The structure was walked on paper through three pieces that come after the clock: the app keys, a menu, and the mode that several modules share. It holds, with these changes, each one due when its piece is built:
+The structure was walked on paper through three pieces that come after the clock: the app keys, a menu, and the mode that several modules share. It holds, with these changes, each one due when its piece is built. The menu's changes are made:
 
-- **The key map has to nest for menus.** An entry's action becomes a function or another map, and the entry's description is the menu's name. `src/hyper.ts` grows from a loop into a module with state: which menu is open, and what each key does then. What a key does in an open menu can be decided without the Mac.
-- **A key that the menu doesn't list should close it.** `hs.hotkey.createModal` binds only the keys it is given, so this probably needs `hs.eventtap`.
-- **The overlay shows one message at a time, for two seconds.** A menu's name has to stay up while the menu is open, and the hourly time must not replace it. Each caller needs a message of its own, with a way to take it down.
 - **The app structure gets a review once the remote is added**, at the user's request. The apps are listed in two places, and the remote has to find the front app's file as the arrows do.
 - **The mode has to last across reloads.** A `mode` module can own it, save it with `hs.userdefaults`, and tell the others when it changes.

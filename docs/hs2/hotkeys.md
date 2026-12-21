@@ -13,4 +13,5 @@ Checked against Hammerspoon 2.0.0-rc.1.
 - A reload releases the old config's keys before the new config runs: every key was assignable again when the config loaded.
 - A Hyper chord that Karabiner sends, with all four modifiers, reaches a key bound with `["cmd", "alt", "shift", "ctrl"]`.
 - A key is named by its character or by a word, and `hs.keycodes.map` lists the names for the current keyboard layout. The backtick key is `` "`" `` or `"grave"`.
+- `hs.keycodes.map` goes from a name to its code, and not back: `hs.keycodes.map[49]` is undefined, though 49 is the code of `space`. `"space" in hs.keycodes.map` is `true`, and a name it doesn't have gives `false`. Checked through `hs2` on 20 December 2026.
 - `hs.hotkey.createModal` makes a set of keys that work only while it is entered. It binds the keys it is given, and nothing in its declarations catches the others.
