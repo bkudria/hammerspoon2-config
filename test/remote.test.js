@@ -22,11 +22,11 @@ function assertOwnPresses(file, names) {
 }
 
 test("each of Chrome's buttons is a press of its own, the one that Chrome's file lists", () => {
-  assertOwnPresses(chromeFile, ['playpause', 'tapup', 'tapdown', 'tapleft', 'tapright', 'back', 'mute', 'plus', 'minus'])
+  assertOwnPresses(chromeFile, ['playpause', 'tapup', 'tapdown', 'tapleft', 'tapright', 'back', 'mute', 'plus', 'minus', 'screen'])
 })
 
 test("each of Reeder's buttons is a press of its own, the one that Reeder's file lists", () => {
-  assertOwnPresses(reederFile, ['tapup', 'tapdown', 'tapleft', 'tapright', 'back'])
+  assertOwnPresses(reederFile, ['tapup', 'tapdown', 'tapleft', 'tapright', 'back', 'screen'])
 })
 
 test("Zoom's one button is the press that Zoom's file lists", () => {
@@ -57,6 +57,21 @@ test('while Zoom is running, microphone is the press that Zoom lists for then, w
   for (const front of [chrome, zoomFile.bundleID, 'com.apple.finder', null]) {
     assert.deepEqual(buttonPress(front, 'microphone', zoomRunning), { press, app: runningZoom }, `${front}`)
   }
+})
+
+test('while Zoom is running, screen is the press that Zoom lists for then, in place of what the app in front lists', () => {
+  const press = zoomFile.buttonsWhileRunning.screen
+  assert.equal(typeof press, 'function')
+  assert.notEqual(press, zoomFile.buttonsWhileRunning.microphone)
+  for (const front of [chrome, reederFile.bundleID, zoomFile.bundleID, 'com.apple.finder', null]) {
+    assert.deepEqual(buttonPress(front, 'screen', zoomRunning), { press, app: runningZoom }, `${front}`)
+  }
+})
+
+test('while Zoom is not running, screen is the press that the app in front lists', () => {
+  assert.deepEqual(buttonPress(chrome, 'screen', chromeRunning), { press: chromeFile.buttons.screen })
+  assert.deepEqual(buttonPress(slack, 'screen', chromeRunning), {})
+  assert.deepEqual(buttonPress(zoomFile.bundleID, 'screen'), {})
 })
 
 test('while Zoom is not running, microphone does nothing', () => {

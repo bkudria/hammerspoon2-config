@@ -8,4 +8,5 @@ export const buttons: Buttons = {
   tapleft: () => hs.eventtap.keyStroke([], "space"),
   tapright: () => hs.eventtap.keyStroke([], "b"),
   back: () => hs.eventtap.keyStroke([], "r"),
+  screen: () => hs.eventtap.keyStroke([], "r"),
 }

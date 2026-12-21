@@ -20,4 +20,6 @@ export const buttons: Buttons = {
   // Zoom the page in and out
   plus: () => hs.eventtap.keyStrokes("zi"),
   minus: () => hs.eventtap.keyStrokes("zo"),
+  // Reloads the page without its cache
+  screen: () => hs.eventtap.keyStroke(["cmd", "shift"], "r"),
 }

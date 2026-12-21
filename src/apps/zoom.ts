@@ -8,4 +8,6 @@ export const buttons: Buttons = {
 
 export const buttonsWhileRunning: ButtonsWhileRunning = {
   microphone: (zoom) => hs.eventtap.keyStroke(["cmd", "shift"], "a", zoom),
+  // Starts and stops the video
+  screen: (zoom) => hs.eventtap.keyStroke(["cmd", "shift"], "v", zoom),
 }

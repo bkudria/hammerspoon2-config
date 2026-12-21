@@ -5,7 +5,7 @@ declare global {
   var remoteButton: (name: string) => void
 }
 
-const buttonNames = ["playpause", "tapup", "tapdown", "tapleft", "tapright", "back", "mute", "plus", "minus", "microphone"] as const
+const buttonNames = ["playpause", "tapup", "tapdown", "tapleft", "tapright", "back", "mute", "plus", "minus", "microphone", "screen"] as const
 
 export type Button = (typeof buttonNames)[number]
 
