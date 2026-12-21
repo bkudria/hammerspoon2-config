@@ -37,7 +37,6 @@ The groups below follow the suggested order of work. Each item can be taken up s
 
 ### 3. Cloaking the OLED screen
 
-- [ ] **Recheck eligibility when screens change.** Before rebuilding a cover in `followScreens`, check the focused window, pointer and mode. Leave the screen uncovered if it is now in use or media mode is on.
 - [ ] **Make the cloak's response to each event explicit.** Clarify which events cover the screen, uncover it or restart the timer. Consider a pure decision function if it makes the callbacks easier to follow.
 - [ ] **Test cloak transitions.** Cover timer expiry, focus and movement after events settle, entering media mode, manual uncovering, screen rearrangement and disconnection.
 
