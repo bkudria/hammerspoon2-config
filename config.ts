@@ -1,5 +1,6 @@
 import { apps } from "./src/apps"
 import { arrow } from "./src/arrows"
+import { cloak, uncloak } from "./src/cloak"
 import { showDate, showTime, startHourlyTime } from "./src/clock"
 import { Hyper } from "./src/hyper"
 import { logModuleStarts, startModules } from "./src/modules"
@@ -18,6 +19,14 @@ Hyper({
   r: ["Open Reeder", apps.reeder],
   t: ["Open iTerm", apps.iterm],
   z: ["Open Zoom", apps.zoom],
+
+  a: [
+    "System",
+    {
+      up: ["Uncloak the OLED screen", uncloak],
+      down: ["Cloak the OLED screen, unless it is in use", cloak],
+    },
+  ],
 
   w: [
     "Window",
