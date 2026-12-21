@@ -16,3 +16,4 @@ Tried by the user on 20 December 2026, from Left and Right in the Window menu, o
 - `moveToScreen` with `resize: false` and `ensureInBounds: true` is what moves a window that doesn't fill its screen, and `moveAndResize` to the new screen's `frame` what moves one that does.
 - The user was given five cases to try, and reported that everything works: a window that fills its screen, a smaller one, one too wide or too tall for the new screen, Left on the leftmost screen and Right on the rightmost, and `W` to maximize.
 - The console shows nine openings of the menu in those eight minutes, by the starts and stops of its tap, and no failure.
+- Those moves told a window that fills its screen by comparing the four numbers. The check was then changed to `HSRect.equals`, and the user moved windows again the same day and reported that they still move fine.
