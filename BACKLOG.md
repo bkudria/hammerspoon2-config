@@ -52,7 +52,6 @@ An event tap catches the keys, and runs only while a menu is open.
 
 - [x] **Try it.** Tried by the user on 20 December 2026: Space maximizes the window, and a plain key or a Hyper key closes the menu. The tap sees a Hyper key before its binding fires, and sees one that Hammerspoon 1 holds; `docs/hs2/eventtaps.md` has the details. The logging that the trial needed is taken out.
 - [ ] **Find out what an open menu does while a password field has Secure Input on.** The documentation says a tap sees no keys then. Record the answer in `docs/hs2/eventtaps.md`.
-- [ ] **Show the menu's keys after a pause.** The length of the pause and the layout are to be decided with the user.
 - [ ] **Port the rest of the menu.** The moves between screens, the other two keys for maximize, zoom and the window hints; see requirement 3 of `legacy-docs/index.yue.md`, and `legacy-docs/thrust.yue.md`. `docs/hs2/missing.md` says what Hammerspoon 2 lacks for the last two.
 - [ ] **Move the menu to `W`**, once Hammerspoon 1 has given the key up.
 - [ ] **Note in `legacy-docs/hyper.yue.md`, `legacy-docs/thrust.yue.md` and `legacy-docs/index.yue.md` what was ported and what stayed behind.**

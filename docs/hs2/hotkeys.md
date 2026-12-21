@@ -12,6 +12,7 @@ Checked against Hammerspoon 2.0.0-rc.1.
 - A combination that macOS holds can still be bound: `hs.hotkey.bind` returns a hotkey and logs nothing. Checked on 20 December 2026 with Hyper `-`, which macOS holds, bound and deleted again at once. Whether such a key then fires was not tried.
 - A reload releases the old config's keys before the new config runs: every key was assignable again when the config loaded.
 - A Hyper chord that Karabiner sends, with all four modifiers, reaches a key bound with `["cmd", "alt", "shift", "ctrl"]`.
+- A hotkey still fires while a password field has Secure Input on, though an event tap sees no keys then; see `eventtaps.md`.
 - A key is named by its character or by a word, and `hs.keycodes.map` lists the names for the current keyboard layout. The backtick key is `` "`" `` or `"grave"`.
 - `hs.keycodes.map` goes from a name to its code, and not back: `hs.keycodes.map[49]` is undefined, though 49 is the code of `space`. `"space" in hs.keycodes.map` is `true`, and a name it doesn't have gives `false`. Checked through `hs2` on 20 December 2026.
 - `hs.hotkey.createModal` makes a set of keys that work only while it is entered. It binds the keys it is given, and nothing in its declarations catches the others.
