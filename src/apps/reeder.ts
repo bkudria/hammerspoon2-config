@@ -7,4 +7,5 @@ export const buttons: Buttons = {
   tapdown: () => hs.eventtap.keyStroke([], "j"),
   tapleft: () => hs.eventtap.keyStroke([], "space"),
   tapright: () => hs.eventtap.keyStroke([], "b"),
+  back: () => hs.eventtap.keyStroke([], "r"),
 }

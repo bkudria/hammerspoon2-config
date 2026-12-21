@@ -5,11 +5,16 @@ declare global {
   var remoteButton: (name: string) => void
 }
 
-const buttonNames = ["playpause", "tapup", "tapdown", "tapleft", "tapright", "mute", "plus", "minus"] as const
+const buttonNames = ["playpause", "tapup", "tapdown", "tapleft", "tapright", "back", "mute", "plus", "minus"] as const
 
 export type Button = (typeof buttonNames)[number]
 
 export type Buttons = Partial<Record<Button, () => void>>
+
+// What a button means in a listed app that gives it no meaning of its own
+const defaults: Buttons = {
+  back: () => hs.eventtap.keyStroke([], "escape"),
+}
 
 function isButton(name: string): name is Button {
   return (buttonNames as readonly string[]).includes(name)
@@ -19,7 +24,8 @@ function isButton(name: string): name is Button {
 export function buttonPress(bundleID: string | null, name: string): { press?: () => void; error?: string } {
   if (!isButton(name)) return { error: `The remote has no button named ${name}` }
 
-  const press = appWith(bundleID)?.buttons?.[name]
+  const app = appWith(bundleID)
+  const press = app ? (app.buttons?.[name] ?? defaults[name]) : undefined
   return press ? { press } : {}
 }
 
