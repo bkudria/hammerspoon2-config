@@ -26,6 +26,7 @@ const keyProblems = Hyper({
     {
       up: ["Uncloak the OLED screen", uncloak],
       down: ["Cloak the OLED screen, unless it is in use or media mode is on", cloak],
+      r: ["Reload the config, as it was last built", () => hs.reload()],
       s: ["Choose normal mode", chooseMode("normal")],
       w: ["Choose media mode", chooseMode("media")],
     },
