@@ -12,11 +12,9 @@ Hammerspoon 2's System menu, on Hyper `S`, gains two keys. `C` opens its console
 - [x] **Build `R`.**
 - [x] **Check that Hammerspoon 2 can tell whether its console is open.** It can: the open console is among its own windows, titled "Console". `docs/hs2/console.md` has the details.
 - [x] **Build `C`.** Closing the console leaves Hammerspoon 2 in front with no window. So when the console had the focus, the key then focuses the window behind it.
-- [ ] **Try them.**
-  - `C` with the console closed opens it.
-  - `C` again closes it, and typing goes to the window behind, without a click.
-  - `C` while the console is open and another app has the focus closes it, and the focus stays where it is.
-  - `R` reloads the config.
+- [ ] **Try them.** `C` opens the console and `R` reloads the config: both tried. `C` now closes the console's window itself, as `hs.closeConsole` took the focus from the app in use. So closing is still to try:
+  - With the console in focus, `C` closes it, and typing goes to the window behind, without a click.
+  - With the console open and another app in use, `C` closes it, and the focus stays where it is.
 - [ ] **Review the structure with the user.**
 
 ## Build and reload on save
