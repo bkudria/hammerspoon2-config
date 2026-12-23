@@ -1,11 +1,9 @@
 # When something fails
 
-Accurate for Hammerspoon 2.0.0-rc.1. Observed in the running app, except where a note is marked *(source)*, read in the source but not tried, or *(unknown)*.
-
 ## A config that fails to load
 
 - The console logs "JavaScript Exception: …", "Stack trace: …" and "User config failed to load", but its window doesn't open.
-- Hammerspoon 2 posts a macOS notification, "Your config has an error" *(source)*. Don't count on seeing it: failed loads have shown nothing on screen. If notifications aren't allowed, it logs a warning instead *(source)*.
+- Hammerspoon 2 posts a macOS notification, "Your config has an error" *(source)*. Don't count on seeing it: a load can fail with nothing shown on screen. If notifications aren't allowed, it logs a warning instead *(source)*.
 - Loading stops at the exception. What ran before it stays alive, IPC included, and an `init.js` that catches the exception can still draw and set timers.
 - **"User config complete" means only that no exception escaped `init.js`.** A hotkey that didn't bind and an exception that was caught both leave the load complete.
 

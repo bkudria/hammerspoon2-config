@@ -1,7 +1,5 @@
 # Drawing on screen
 
-Accurate for Hammerspoon 2.0.0-rc.1. Observed in the running app, except where a note is marked *(source)*, read in the source but not tried, or *(unknown)*.
-
 - `hs.ui.alert` has no way to set colors. Use `hs.canvas` for a message that needs them.
 - A canvas doesn't size itself to its text. To fit one, create it with any frame, measure with `minimumTextSize`, and then call `setFrame`.
 

@@ -1,7 +1,5 @@
 # Reaching Hammerspoon 2 from the shell
 
-Accurate for Hammerspoon 2.0.0-rc.1. Observed in the running app, except where a note is marked *(source)*, read in the source but not tried, or *(unknown)*.
-
 ## Output
 
 - A string is printed without quotes, an array or object as JSON over several lines, and `undefined` not at all.

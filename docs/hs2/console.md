@@ -1,7 +1,5 @@
 # The console
 
-Accurate for Hammerspoon 2.0.0-rc.1. Observed in the running app, except where a note is marked *(source)*, read in the source but not tried, or *(unknown)*.
-
 ## Levels
 
 - `console.log` logs at `javascript`, and `console.debug`, `info`, `warn` and `error` at `debug`, `info`, `warning` and `error`.

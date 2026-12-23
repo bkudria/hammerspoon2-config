@@ -1,11 +1,9 @@
 # Hotkeys
 
-Accurate for Hammerspoon 2.0.0-rc.1. Observed in the running app, except where a note is marked *(source)*, read in the source but not tried, or *(unknown)*.
-
 ## Keys that something else holds
 
 - **A key that another app holds binds without an error, and never fires.** `hs.hotkey.bind` returns a hotkey as usual. Once the other app lets go of the key, the hotkey starts to work, with no reload.
-- A key that macOS holds also binds without an error. Whether it then fires is *(unknown)*.
+- A key that macOS holds also binds without an error. Whether it then fires is unknown.
 - `hs.hotkey.systemAssigned` reports macOS's shortcuts, but not all of them: it returns `null` for `cmd+ctrl+q`, which locks the screen. It returns `null` for an unknown key name too, and logs an error.
 - **`hs.hotkey.assignable` doesn't check macOS's shortcuts, although its documentation says it does.** It is `true` for `cmd+shift+3`, and for a key that another app holds. It is `false` only for an unknown key name, or a combination that Hammerspoon 2 has already bound.
 
