@@ -22,3 +22,8 @@ How other software behaves where it meets a Hammerspoon 2 config. `hs2/` covers 
 ## zsh
 
 - Its `echo` turns a `\n` inside JavaScript into a real line break, which splits the statement when piped to `hs2`. `printf '%s\n'` passes it through.
+
+## macOS gamma tables
+
+- `CGSetDisplayTransferByTable` takes effect on external screens on an M1-series Mac under macOS 27, an HDR OLED monitor included. On M5 Pro, M5 Max and M5 Neo Macs under macOS 26 and later it reports success and changes nothing ([Apple forum thread](https://developer.apple.com/forums/thread/819331)).
+- A table lasts only as long as the process that set it: macOS gives the screens back their own tables when it exits.
