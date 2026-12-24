@@ -2,7 +2,7 @@
 
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const { curveTemperature, neutral, targetTemperature, whitePoint, helperLine } = require('../out/src/colortemp')
+const { curveTemperature, neutral, targetTemperature, whitePoint, helperLine, toPlace } = require('../out/src/colortemp')
 
 const assertNear = (actual, expected, tolerance) =>
   assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} is not within ${tolerance} of ${expected}`)
@@ -74,4 +74,14 @@ test('a temperature above neutral leaves the screens neutral, and none goes belo
 
 test('the helper is told each channel and how many seconds to fade over, on one line', () => {
   assert.equal(helperLine({ red: 1, green: 0.69712, blue: 0.4 }, 20), '1.0000 0.6971 0.4000 20\n')
+})
+
+test('a saved place with a latitude and a longitude is read as that place', () => {
+  assert.deepEqual(toPlace({ latitude: 51.5, longitude: -0.1 }), { latitude: 51.5, longitude: -0.1 })
+})
+
+test('anything else saved is read as no place', () => {
+  for (const value of [null, undefined, 'London', {}, { latitude: 51.5 }, { latitude: '51.5', longitude: 0 }, { latitude: 91, longitude: 0 }, { latitude: 0, longitude: 181 }]) {
+    assert.equal(toPlace(value), null, JSON.stringify(value))
+  }
 })

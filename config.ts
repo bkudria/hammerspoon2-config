@@ -2,6 +2,7 @@ import { apps } from "./src/apps"
 import { arrow } from "./src/arrows"
 import { cloak, startCloaking, uncloak } from "./src/cloak"
 import { showDate, showTime, startHourlyTime } from "./src/clock"
+import { startColorTemperature } from "./src/colortemp"
 import { toggleConsole } from "./src/console"
 import { Hyper } from "./src/hyper"
 import { startLinks } from "./src/links"
@@ -54,6 +55,7 @@ reportStartup(
   keyProblems,
   startModules({
     clock: startHourlyTime,
+    colortemp: () => startColorTemperature({ goldenHour: 6500, sunset: 4500, civilDusk: 3400, nauticalDusk: 3000 }),
     cloak: startCloaking,
     links: startLinks,
     remote: startRemote,
