@@ -1,0 +1,77 @@
+'use strict'
+
+const test = require('node:test')
+const assert = require('node:assert/strict')
+const { curveTemperature, neutral, targetTemperature, whitePoint, helperLine } = require('../out/src/colortemp')
+
+const assertNear = (actual, expected, tolerance) =>
+  assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} is not within ${tolerance} of ${expected}`)
+
+const curve = { goldenHour: 6500, sunset: 4500, civilDusk: 3400, nauticalDusk: 3000 }
+const mireds = (kelvin) => 1_000_000 / kelvin
+
+test('at a solar event the curve gives the temperature named for it', () => {
+  assert.equal(curveTemperature(curve, 6), 6500)
+  assert.equal(curveTemperature(curve, -0.833), 4500)
+  assert.equal(curveTemperature(curve, -6), 3400)
+  assert.equal(curveTemperature(curve, -12), 3000)
+})
+
+test('above its highest event and below its lowest, the curve holds their temperatures', () => {
+  assert.equal(curveTemperature(curve, 60), 6500)
+  assert.equal(curveTemperature(curve, -60), 3000)
+})
+
+test('between two events the temperature moves evenly in mireds with the sun', () => {
+  const halfway = (mireds(4500) + mireds(3400)) / 2
+  assertNear(curveTemperature(curve, (-0.833 + -6) / 2), 1_000_000 / halfway, 0.5)
+
+  const quarter = mireds(3400) + (mireds(3000) - mireds(3400)) / 4
+  assertNear(curveTemperature(curve, -7.5), 1_000_000 / quarter, 0.5)
+})
+
+test('the curve names only the events it needs', () => {
+  const night = { sunset: 6500, nauticalDusk: 2700 }
+  assert.equal(curveTemperature(night, 10), 6500)
+  assert.equal(curveTemperature(night, -20), 2700)
+})
+
+test('a curve with no events leaves the screens neutral', () => {
+  assert.equal(curveTemperature({}, -20), neutral)
+})
+
+test('normal mode follows the curve, and so does no mode at all', () => {
+  assert.equal(targetTemperature('normal', curve, -12), 3000)
+  assert.equal(targetTemperature(null, curve, -12), 3000)
+})
+
+test('media mode leaves the screens neutral whatever the sun is doing', () => {
+  assert.equal(targetTemperature('media', curve, -12), neutral)
+})
+
+test('neutral leaves every channel untouched', () => {
+  assert.deepEqual(whitePoint(neutral), { red: 1, green: 1, blue: 1 })
+})
+
+test('a warm white keeps red whole and takes the most from blue', () => {
+  const warm = whitePoint(3000)
+  assert.equal(warm.red, 1)
+  assertNear(warm.green, 0.7, 0.05)
+  assertNear(warm.blue, 0.44, 0.05)
+})
+
+test('the warmer the white, the less green and blue', () => {
+  const warmer = whitePoint(2000)
+  const warm = whitePoint(3000)
+  assert.ok(warmer.green < warm.green && warmer.blue < warm.blue)
+})
+
+test('a temperature above neutral leaves the screens neutral, and none goes below black', () => {
+  assert.deepEqual(whitePoint(10_000), { red: 1, green: 1, blue: 1 })
+  const coldest = whitePoint(1000)
+  assert.ok(coldest.green >= 0 && coldest.blue >= 0)
+})
+
+test('the helper is told each channel and how many seconds to fade over, on one line', () => {
+  assert.equal(helperLine({ red: 1, green: 0.69712, blue: 0.4 }, 20), '1.0000 0.6971 0.4000 20\n')
+})
