@@ -19,22 +19,86 @@ export const neutral = 6500
 
 const mireds = (kelvin: number): number => 1_000_000 / kelvin
 
-export function curveTemperature(curve: Curve, elevation: number): number {
-  const anchors = Object.entries(curve)
-    .map(([event, kelvin]) => ({ elevation: solarEvents[event as SolarEvent], kelvin: kelvin as number }))
-    .sort((a, b) => b.elevation - a.elevation)
+interface Anchor {
+  event: SolarEvent
+  elevation: number
+  kelvin: number
+}
 
-  const highest = anchors[0]
-  const lowest = anchors[anchors.length - 1]
+// The curve's events, highest first
+function anchors(curve: Curve): Anchor[] {
+  return Object.entries(curve)
+    .map(([event, kelvin]) => ({
+      event: event as SolarEvent,
+      elevation: solarEvents[event as SolarEvent],
+      kelvin: kelvin as number,
+    }))
+    .sort((a, b) => b.elevation - a.elevation)
+}
+
+export function curveTemperature(curve: Curve, elevation: number): number {
+  const all = anchors(curve)
+  const highest = all[0]
+  const lowest = all[all.length - 1]
   if (!highest || !lowest) return neutral
   if (elevation >= highest.elevation) return highest.kelvin
   if (elevation <= lowest.elevation) return lowest.kelvin
 
-  const below = anchors.findIndex((anchor) => anchor.elevation <= elevation)
-  const upper = anchors[below - 1] as (typeof anchors)[number]
-  const lower = anchors[below] as (typeof anchors)[number]
+  const below = all.findIndex((anchor) => anchor.elevation <= elevation)
+  const upper = all[below - 1] as Anchor
+  const lower = all[below] as Anchor
   const along = (upper.elevation - elevation) / (upper.elevation - lower.elevation)
   return 1_000_000 / (mireds(upper.kelvin) + along * (mireds(lower.kelvin) - mireds(upper.kelvin)))
+}
+
+const eventNames: Record<SolarEvent, { setting: string; rising: string }> = {
+  goldenHour: { setting: "golden hour", rising: "golden hour" },
+  sunset: { setting: "sunset", rising: "sunrise" },
+  civilDusk: { setting: "civil dusk", rising: "civil dawn" },
+  nauticalDusk: { setting: "nautical dusk", rising: "nautical dawn" },
+  astronomicalDusk: { setting: "astronomical dusk", rising: "astronomical dawn" },
+}
+
+const eventName = (event: SolarEvent, rising: boolean): string =>
+  rising ? eventNames[event].rising : eventNames[event].setting
+
+export interface Crossing {
+  event: string
+  elevation: number
+  kelvin: number
+}
+
+// The curve's events the sun reached on its way from one height to the next, in the order it reached them
+export function crossings(curve: Curve, from: number, to: number): Crossing[] {
+  const rising = to > from
+  const reached = (elevation: number): boolean =>
+    rising ? from < elevation && elevation <= to : to <= elevation && elevation < from
+  const passed = anchors(curve).filter(({ elevation }) => reached(elevation))
+  return (rising ? passed.reverse() : passed).map(({ event, elevation, kelvin }) => ({
+    event: eventName(event, rising),
+    elevation,
+    kelvin,
+  }))
+}
+
+export function whereOnCurve(curve: Curve, elevation: number, rising: boolean): string {
+  const all = anchors(curve)
+  const highest = all[0]
+  const lowest = all[all.length - 1]
+  if (!highest || !lowest) return "on a curve with no events"
+  if (elevation >= highest.elevation) return `above ${eventName(highest.event, rising)}`
+  if (elevation <= lowest.elevation) return `below ${eventName(lowest.event, rising)}`
+
+  const below = all.findIndex((anchor) => anchor.elevation <= elevation)
+  const upper = eventName((all[below - 1] as Anchor).event, rising)
+  const lower = eventName((all[below] as Anchor).event, rising)
+  return rising ? `between ${lower} and ${upper}` : `between ${upper} and ${lower}`
+}
+
+const majorStepMireds = 10
+
+export function isMajorStep(fromKelvin: number, toKelvin: number): boolean {
+  return Math.abs(mireds(toKelvin) - mireds(fromKelvin)) >= majorStepMireds
 }
 
 export function targetTemperature(mode: Mode | null, curve: Curve, elevation: number): number {
@@ -107,10 +171,15 @@ export function startColorTemperature(curve: Curve): void {
   let helper: HSTask | null = null
   let restartsLeft = helperRestarts
   let shuttingDown = false
-  let lastKelvin: number | null = null
+  let loggedKelvin: number | null = null
+  let lastElevation: number | null = null
   let saidNoPlace = false
 
-  const update = (fadeSeconds: number): void => {
+  const log = (message: string): void => console.log(`Colour temperature: ${message}`)
+  const degrees = (elevation: number): string => `${Number(elevation.toFixed(1))}°`
+
+  // A fade with a cause is a fast one, from a start, a mode change or a wake; without, it is the curve's own minute
+  const update = (fadeSeconds: number, cause?: string): void => {
     const place = currentPlace()
     if (!place) {
       if (!saidNoPlace) console.error("Colour temperature: no location yet, so the screens stay neutral")
@@ -118,9 +187,28 @@ export function startColorTemperature(curve: Curve): void {
       return
     }
     saidNoPlace = false
-    const kelvin = Math.round(targetTemperature(savedMode(), curve, sunElevation(new Date(), place)))
-    if (kelvin !== lastKelvin) console.log(`Colour temperature: ${kelvin}K over ${fadeSeconds} s`)
-    lastKelvin = kelvin
+
+    const now = new Date()
+    const elevation = sunElevation(now, place)
+    const rising = elevation > sunElevation(new Date(now.getTime() - 60_000), place)
+    const kelvin = Math.round(targetTemperature(savedMode(), curve, elevation))
+
+    if (lastElevation !== null) {
+      for (const crossing of crossings(curve, lastElevation, elevation)) {
+        log(`sun reached ${crossing.event} (${degrees(crossing.elevation)}), where the curve is ${crossing.kelvin}K`)
+      }
+    }
+    lastElevation = elevation
+
+    const where = `sun ${degrees(elevation)}, ${whereOnCurve(curve, elevation, rising)}`
+    if (cause) {
+      log(`${cause}: ${kelvin}K over ${fadeSeconds} s; ${where}`)
+      loggedKelvin = kelvin
+    } else if (loggedKelvin === null || isMajorStep(loggedKelvin, kelvin)) {
+      log(`${kelvin}K; ${where}`)
+      loggedKelvin = kelvin
+    }
+
     helper?.sendInput(helperLine(whitePoint(kelvin), fadeSeconds))
   }
 
@@ -140,19 +228,23 @@ export function startColorTemperature(curve: Curve): void {
         console.error(`Colour temperature: ${why}; restarting it`)
         hs.timer.doAfter(1, () => {
           startHelper()
-          update(modeFadeSeconds)
+          update(modeFadeSeconds, "helper restarted")
         })
       },
       null,
-      (_stream, data) => console.log(`Colour temperature: ${data.trim()}`),
+      (_stream, data) => log(data.trim()),
     ).start()
   }
 
   startHelper()
-  update(modeFadeSeconds)
+  update(modeFadeSeconds, "started")
   hs.timer.doEvery(tickSeconds, () => update(tickSeconds))
-  onModeChange(() => update(modeFadeSeconds))
-  hs.power.on("systemDidWake", () => update(modeFadeSeconds))
+  onModeChange((mode) => update(modeFadeSeconds, mode ? `${mode} mode` : "no mode"))
+  // Asleep, the sun may have set and risen again, so its last height says nothing about what it passed
+  hs.power.on("systemDidWake", () => {
+    lastElevation = null
+    update(modeFadeSeconds, "woke")
+  })
 
   // Closing its input has the helper give the screens back their own tables, before the next config starts another
   hs.onShutdown = () => {

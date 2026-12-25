@@ -2,7 +2,7 @@
 
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const { curveTemperature, neutral, targetTemperature, whitePoint, helperLine, toPlace } = require('../out/src/colortemp')
+const { curveTemperature, neutral, targetTemperature, whitePoint, helperLine, toPlace, crossings, whereOnCurve, isMajorStep } = require('../out/src/colortemp')
 
 const assertNear = (actual, expected, tolerance) =>
   assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} is not within ${tolerance} of ${expected}`)
@@ -84,4 +84,52 @@ test('anything else saved is read as no place', () => {
   for (const value of [null, undefined, 'London', {}, { latitude: 51.5 }, { latitude: '51.5', longitude: 0 }, { latitude: 91, longitude: 0 }, { latitude: 0, longitude: 181 }]) {
     assert.equal(toPlace(value), null, JSON.stringify(value))
   }
+})
+
+test('as the sun sets it passes the events between two of its heights, in the order it meets them', () => {
+  assert.deepEqual(crossings(curve, 0, -7), [
+    { event: 'sunset', elevation: -0.833, kelvin: 4500 },
+    { event: 'civil dusk', elevation: -6, kelvin: 3400 },
+  ])
+})
+
+test('as the sun rises it passes the same events as dawns, in the order it meets them', () => {
+  assert.deepEqual(crossings(curve, -7, 0), [
+    { event: 'civil dawn', elevation: -6, kelvin: 3400 },
+    { event: 'sunrise', elevation: -0.833, kelvin: 4500 },
+  ])
+})
+
+test('golden hour is golden hour both ways', () => {
+  assert.deepEqual(crossings(curve, 7, 5), [{ event: 'golden hour', elevation: 6, kelvin: 6500 }])
+  assert.deepEqual(crossings(curve, 5, 7), [{ event: 'golden hour', elevation: 6, kelvin: 6500 }])
+})
+
+test('the sun passes an event once, when it reaches it, and only the curve\'s events count', () => {
+  assert.deepEqual(crossings(curve, -5, -6).map(({ event }) => event), ['civil dusk'])
+  assert.deepEqual(crossings(curve, -6, -7), [])
+  assert.deepEqual(crossings(curve, -13, -19), [])
+  assert.deepEqual(crossings(curve, -3, -3), [])
+})
+
+test('the sun is between the two events either side of it, named for which way it is going', () => {
+  assert.equal(whereOnCurve(curve, -3, false), 'between sunset and civil dusk')
+  assert.equal(whereOnCurve(curve, -3, true), 'between civil dawn and sunrise')
+})
+
+test('above the highest event and below the lowest, the sun is past it', () => {
+  assert.equal(whereOnCurve(curve, 30, false), 'above golden hour')
+  assert.equal(whereOnCurve(curve, -30, false), 'below nautical dusk')
+  assert.equal(whereOnCurve(curve, -30, true), 'below nautical dawn')
+})
+
+test('a curve with no events has nowhere to be', () => {
+  assert.equal(whereOnCurve({}, 0, false), 'on a curve with no events')
+})
+
+test('a change of 10 mireds or more is a major step, in either direction', () => {
+  assert.equal(isMajorStep(4000, 1_000_000 / (250 + 10)), true)
+  assert.equal(isMajorStep(1_000_000 / (250 + 10), 4000), true)
+  assert.equal(isMajorStep(4000, 1_000_000 / (250 + 9.9)), false)
+  assert.equal(isMajorStep(4000, 4000), false)
 })
