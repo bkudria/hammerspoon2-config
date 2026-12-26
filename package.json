@@ -4,7 +4,7 @@
   "private": true,
   "description": "A Hammerspoon 2 configuration, written in TypeScript.",
   "scripts": {
-    "build": "tsc && swiftc -O -swift-version 5 native/gamma.swift -o out/gamma",
+    "build": "tsc",
     "clean": "rm -rf out",
     "logs-tail": "echo 'hs.consoleHistory()' | hs2 --no-prompt | jq -cS '.[]'",
     "reload": "npm run build && node scripts/reload.js",

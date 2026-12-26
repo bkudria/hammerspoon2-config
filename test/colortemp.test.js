@@ -2,7 +2,7 @@
 
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const { curveTemperature, neutral, targetTemperature, whitePoint, helperLine, toPlace, crossings, whereOnCurve, isMajorStep } = require('../out/src/colortemp')
+const { curveTemperature, neutral, targetTemperature, whitePoint, toPlace, crossings, whereOnCurve, isMajorStep, fadeTemperature, isFadeOver } = require('../out/src/colortemp')
 
 const assertNear = (actual, expected, tolerance) =>
   assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} is not within ${tolerance} of ${expected}`)
@@ -72,9 +72,6 @@ test('a temperature above neutral leaves the screens neutral, and none goes belo
   assert.ok(coldest.green >= 0 && coldest.blue >= 0)
 })
 
-test('the helper is told each channel and how many seconds to fade over, on one line', () => {
-  assert.equal(helperLine({ red: 1, green: 0.69712, blue: 0.4 }, 20), '1.0000 0.6971 0.4000 20\n')
-})
 
 test('a saved place with a latitude and a longitude is read as that place', () => {
   assert.deepEqual(toPlace({ latitude: 51.5, longitude: -0.1 }), { latitude: 51.5, longitude: -0.1 })
@@ -132,4 +129,27 @@ test('a change of 10 mireds or more is a major step, in either direction', () =>
   assert.equal(isMajorStep(1_000_000 / (250 + 10), 4000), true)
   assert.equal(isMajorStep(4000, 1_000_000 / (250 + 9.9)), false)
   assert.equal(isMajorStep(4000, 4000), false)
+})
+
+const fade = { fromKelvin: 3000, toKelvin: 6500, start: 1_000_000, seconds: 20 }
+
+test('a fade starts where it came from and ends where it is going', () => {
+  assert.equal(fadeTemperature(fade, fade.start), 3000)
+  assert.equal(fadeTemperature(fade, fade.start + 20_000), 6500)
+  assert.equal(fadeTemperature(fade, fade.start + 60_000), 6500)
+  assert.equal(fadeTemperature(fade, fade.start - 5_000), 3000)
+})
+
+test('halfway through, a fade is halfway in mireds', () => {
+  assertNear(fadeTemperature(fade, fade.start + 10_000), 1_000_000 / ((mireds(3000) + mireds(6500)) / 2), 0.5)
+})
+
+test('a fade of no length is already where it is going', () => {
+  assert.equal(fadeTemperature({ ...fade, seconds: 0 }, fade.start), 6500)
+})
+
+test('a fade is over once its time has passed', () => {
+  assert.equal(isFadeOver(fade, fade.start + 19_999), false)
+  assert.equal(isFadeOver(fade, fade.start + 20_000), true)
+  assert.equal(isFadeOver({ ...fade, seconds: 0 }, fade.start), true)
 })

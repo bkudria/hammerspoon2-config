@@ -105,6 +105,24 @@ export function targetTemperature(mode: Mode | null, curve: Curve, elevation: nu
   return mode === "media" ? neutral : curveTemperature(curve, elevation)
 }
 
+// A move from one temperature to another, starting at a moment in milliseconds
+export interface Fade {
+  fromKelvin: number
+  toKelvin: number
+  start: number
+  seconds: number
+}
+
+export function isFadeOver(fade: Fade, now: number): boolean {
+  return now - fade.start >= fade.seconds * 1000
+}
+
+export function fadeTemperature(fade: Fade, now: number): number {
+  if (isFadeOver(fade, now)) return fade.toKelvin
+  const along = Math.max(0, (now - fade.start) / (fade.seconds * 1000))
+  return 1_000_000 / (mireds(fade.fromKelvin) + along * (mireds(fade.toKelvin) - mireds(fade.fromKelvin)))
+}
+
 export interface WhitePoint {
   red: number
   green: number
@@ -135,10 +153,6 @@ export function whitePoint(kelvin: number): WhitePoint {
   }
 }
 
-export function helperLine({ red, green, blue }: WhitePoint, fadeSeconds: number): string {
-  return `${red.toFixed(4)} ${green.toFixed(4)} ${blue.toFixed(4)} ${fadeSeconds}\n`
-}
-
 const isCoordinate = (value: unknown, limit: number): value is number =>
   typeof value === "number" && Math.abs(value) <= limit
 
@@ -152,7 +166,7 @@ export function toPlace(value: unknown): Place | null {
 const placeSetting = "colortemp.place"
 const tickSeconds = 60
 const modeFadeSeconds = 20
-const helperRestarts = 3
+const fadeStepSeconds = 1 / 30
 
 // Where Location Services last put the Mac, saved so that a start before the first fix still has a place
 function currentPlace(): Place | null {
@@ -163,14 +177,14 @@ function currentPlace(): Place | null {
   return place
 }
 
-// Has a helper hold the curve's white point on every screen, or neutral in media mode
+// Holds the curve's white point on every screen, or neutral in media mode
 export function startColorTemperature(curve: Curve): void {
-  const helperPath = `${hs.appinfo.configDir}/out/gamma`
-  if (!hs.fs.exists(helperPath)) throw new Error(`no helper at ${helperPath}: run npm run build`)
+  // Hammerspoon 2 gives the screens back their own colours as the config starts, so they begin neutral
+  let shownKelvin = neutral
+  let fade: Fade | null = null
+  let fadeTimer: HSTimer | null = null
+  const refusing = new Set<string>()
 
-  let helper: HSTask | null = null
-  let restartsLeft = helperRestarts
-  let shuttingDown = false
   let loggedKelvin: number | null = null
   let lastElevation: number | null = null
   let saidNoPlace = false
@@ -178,8 +192,40 @@ export function startColorTemperature(curve: Curve): void {
   const log = (message: string): void => console.log(`Colour temperature: ${message}`)
   const degrees = (elevation: number): string => `${Number(elevation.toFixed(1))}°`
 
-  // A fade with a cause is a fast one, from a start, a mode change or a wake; without, it is the curve's own minute
-  const update = (fadeSeconds: number, cause?: string): void => {
+  const show = (kelvin: number): void => {
+    shownKelvin = kelvin
+    const white = whitePoint(kelvin)
+    for (const screen of hs.screen.all()) {
+      const accepted = screen.setGamma(white)
+      if (!accepted && !refusing.has(screen.uuid)) console.error(`Colour temperature: ${screen.name} refused its white point`)
+      if (accepted) refusing.delete(screen.uuid)
+      else refusing.add(screen.uuid)
+    }
+  }
+
+  const fadeTo = (kelvin: number, seconds: number): void => {
+    const now = Date.now()
+    fade = { fromKelvin: fade ? fadeTemperature(fade, now) : shownKelvin, toKelvin: kelvin, start: now, seconds }
+    fadeTimer?.stop()
+    fadeTimer = null
+    if (seconds === 0) {
+      show(kelvin)
+      return
+    }
+    fadeTimer = hs.timer.doEvery(fadeStepSeconds, () => {
+      if (!fade) return
+      const at = Date.now()
+      show(fadeTemperature(fade, at))
+      if (isFadeOver(fade, at)) {
+        fadeTimer?.stop()
+        fadeTimer = null
+      }
+    })
+  }
+
+  // A fade with a cause is a fast one, from a start, a mode change or a wake; without, it is the curve's own minute,
+  // too small a change to see, so it is shown at once
+  const update = (cause?: string): void => {
     const place = currentPlace()
     if (!place) {
       if (!saidNoPlace) console.error("Colour temperature: no location yet, so the screens stay neutral")
@@ -202,54 +248,26 @@ export function startColorTemperature(curve: Curve): void {
 
     const where = `sun ${degrees(elevation)}, ${whereOnCurve(curve, elevation, rising)}`
     if (cause) {
-      log(`${cause}: ${kelvin}K over ${fadeSeconds} s; ${where}`)
+      log(`${cause}: ${kelvin}K over ${modeFadeSeconds} s; ${where}`)
       loggedKelvin = kelvin
     } else if (loggedKelvin === null || isMajorStep(loggedKelvin, kelvin)) {
       log(`${kelvin}K; ${where}`)
       loggedKelvin = kelvin
     }
 
-    helper?.sendInput(helperLine(whitePoint(kelvin), fadeSeconds))
+    // A minute's tick during a fast fade leaves the fade to finish, aimed at the new target
+    const fading = fade !== null && !isFadeOver(fade, Date.now())
+    if (cause) fadeTo(kelvin, modeFadeSeconds)
+    else if (fading && fade) fade = { ...fade, toKelvin: kelvin }
+    else fadeTo(kelvin, 0)
   }
 
-  const startHelper = (): void => {
-    helper = hs.task.create(
-      helperPath,
-      [],
-      (exitCode, exitReason, error) => {
-        helper = null
-        if (shuttingDown) return
-        const why = `the helper stopped (${exitReason}, ${exitCode}${error ? `, ${error}` : ""})`
-        if (restartsLeft === 0) {
-          console.error(`Colour temperature: ${why}, and has been restarted too often, so the screens stay neutral`)
-          return
-        }
-        restartsLeft -= 1
-        console.error(`Colour temperature: ${why}; restarting it`)
-        hs.timer.doAfter(1, () => {
-          startHelper()
-          update(modeFadeSeconds, "helper restarted")
-        })
-      },
-      null,
-      (_stream, data) => log(data.trim()),
-    ).start()
-  }
-
-  startHelper()
-  update(modeFadeSeconds, "started")
-  hs.timer.doEvery(tickSeconds, () => update(tickSeconds))
-  onModeChange((mode) => update(modeFadeSeconds, mode ? `${mode} mode` : "no mode"))
+  update("started")
+  hs.timer.doEvery(tickSeconds, () => update())
+  onModeChange((mode) => update(mode ? `${mode} mode` : "no mode"))
   // Asleep, the sun may have set and risen again, so its last height says nothing about what it passed
   hs.power.on("systemDidWake", () => {
     lastElevation = null
-    update(modeFadeSeconds, "woke")
+    update("woke")
   })
-
-  // Closing its input has the helper give the screens back their own tables, before the next config starts another
-  hs.onShutdown = () => {
-    shuttingDown = true
-    helper?.closeInput()
-    helper?.blockUntilExit(2)
-  }
 }
