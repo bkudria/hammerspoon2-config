@@ -14,18 +14,15 @@ export function windowBehind<W extends Stacked>(ordered: W[], hammerspoonPid: nu
   return ordered.find((window) => window.isStandard && window.pid !== hammerspoonPid) ?? null
 }
 
-export function toggleConsole(): boolean {
+export function toggleConsole(): void {
   const hammerspoon = hs.application.matchingBundleID(hs.appinfo.bundleIdentifier)
-  const open = consoleWindow(hammerspoon?.allWindows ?? [])
-  if (!hammerspoon || !open) {
+  if (!hammerspoon || !consoleWindow(hammerspoon.allWindows)) {
     hs.openConsole()
-    return true
+    return
   }
 
   const hadFocus = hammerspoon.isActive
-  // Not hs.closeConsole: it reaches the console by opening a URL, which takes the focus from the app in front
-  const closed = open.close()
+  hs.closeConsole()
   // Closing the console leaves Hammerspoon 2 in front with no window, and the keyboard with it
-  if (closed && hadFocus) windowBehind(hs.window.orderedWindows(), hammerspoon.pid)?.focus()
-  return closed
+  if (hadFocus) windowBehind(hs.window.orderedWindows(), hammerspoon.pid)?.focus()
 }
