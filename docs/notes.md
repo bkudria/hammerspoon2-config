@@ -6,6 +6,7 @@ How other software behaves where it meets a Hammerspoon 2 config. `hs2/` covers 
 
 - Setting a tab's address by AppleScript, as in `set URL of active tab`, brings Chrome forward. Navigating the tab with `execute active tab javascript` doesn't. Making a tab with its address already set should bring Chrome forward too: it runs the same code in Chrome's source, but has not been tried.
 - In AppleScript, `set newTab to make new tab` gives a reference to that tab, which holds whichever tab is active later.
+- An address handed to Chrome while it isn't running can open in a window of its own, beside the empty window that Chrome starts with. Chrome's source has it replace the empty tab when that window is already there, so start Chrome, wait for its window, and then hand over the address.
 
 ## SurfingKeys
 

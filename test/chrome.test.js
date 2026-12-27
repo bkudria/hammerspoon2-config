@@ -2,7 +2,7 @@
 
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const { backgroundTabScript, fileTabScript, openInTab } = require('../out/src/apps/chrome')
+const { backgroundTabScript, fileTabScript, openInTab, openOnceStarted } = require('../out/src/apps/chrome')
 
 const lines = (script) =>
   script
@@ -98,7 +98,7 @@ test('an address that got no tab, as while Chrome is closed or has no window, is
 })
 
 test('an address that could not be opened in front either is a failure', async () => {
-  const { error } = await opening({ makeTab: async () => false, openInFront: () => false })
+  const { error } = await opening({ makeTab: async () => false, openInFront: async () => false })
   assert.equal(error, 'Chrome could not be opened')
 })
 
@@ -107,4 +107,48 @@ test('an address whose script failed is not opened again, since its tab may be t
     throw new Error('AppleEvent timed out.')
   }
   assert.deepEqual(await opening({ makeTab }), { done: [], error: 'AppleEvent timed out.' })
+})
+
+async function openingOnceStarted({ running, start = async () => {} }) {
+  const done = []
+  const opened = await openOnceStarted(
+    running,
+    () => {
+      done.push('started')
+      return start()
+    },
+    () => {
+      done.push('opened')
+      return true
+    },
+    (message) => done.push(message),
+  )
+  return { done, opened }
+}
+
+test('an address waits for Chrome to have started, or Chrome opens a second window for it', async () => {
+  let finishStarting
+  const started = new Promise((resolve) => (finishStarting = resolve))
+  const done = []
+  const opening = openOnceStarted(false, () => started, () => done.push('opened') > 0)
+
+  await new Promise(setImmediate)
+  assert.deepEqual(done, [])
+  finishStarting()
+  assert.equal(await opening, true)
+  assert.deepEqual(done, ['opened'])
+})
+
+test('an address is opened at once when Chrome is running', async () => {
+  assert.deepEqual(await openingOnceStarted({ running: true }), { done: ['opened'], opened: true })
+})
+
+test('an address is still opened when the wait for Chrome fails, and the failure is reported', async () => {
+  const start = async () => {
+    throw new Error('no window')
+  }
+  assert.deepEqual(await openingOnceStarted({ running: false, start }), {
+    done: ['started', 'Waiting for Chrome to start failed: Error: no window', 'opened'],
+    opened: true,
+  })
 })

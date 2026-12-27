@@ -82,16 +82,51 @@ async function madeTab(script: string): Promise<boolean> {
 // A script that failed may have made its tab already, so only one that answers that it made none is followed up
 export async function openInTab(
   makeTab: () => Promise<boolean>,
-  openInFront: () => boolean,
+  openInFront: () => Promise<boolean>,
   whenTabMade: () => void = () => {},
 ): Promise<void> {
   if (await makeTab()) return whenTabMade()
-  if (!openInFront()) throw new Error("Chrome could not be opened")
+  if (!(await openInFront())) throw new Error("Chrome could not be opened")
 }
 
-// Starts Chrome, or gives it a window, as needed
-function openChromeAt(url: string): boolean {
-  return hs.urlevent.openURLWithBundle(url, chrome.bundleID)
+// An address handed to Chrome while it starts can get a window of its own, beside the empty one that Chrome starts with.
+// Handed over after that window is there, it takes the place of the empty tab.
+export async function openOnceStarted(
+  isRunning: boolean,
+  start: () => Promise<unknown>,
+  open: () => boolean,
+  reportFailure: (message: string) => void = console.error,
+): Promise<boolean> {
+  if (!isRunning) {
+    try {
+      await start()
+    } catch (error) {
+      reportFailure(`Waiting for Chrome to start failed: ${error}`)
+    }
+  }
+  return open()
+}
+
+const startLimitSeconds = 10
+
+// Gives up quietly: Chrome can start without a window, as when it asks which profile to use
+const waitForWindowScript = `
+  set deadline to (current date) + ${startLimitSeconds}
+  tell application "Google Chrome"
+    repeat until (window 1 exists) or (current date) > deadline
+      delay 0.05
+    end repeat
+  end tell
+`
+
+async function startChrome(): Promise<void> {
+  if (await hs.application.launchOrFocus(chrome.bundleID)) await runAppleScript(waitForWindowScript)
+}
+
+function openChromeAt(url: string): Promise<boolean> {
+  return openOnceStarted(hs.application.matchingBundleID(chrome.bundleID) !== null, startChrome, () =>
+    hs.urlevent.openURLWithBundle(url, chrome.bundleID),
+  )
 }
 
 // Moves the focus from the address bar to the page. Without an app to take it, the key would go to the app in front.
