@@ -2,7 +2,7 @@
 
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const { curveTemperature, neutral, targetTemperature, whitePoint, toPlace, crossings, whereOnCurve, isMajorStep, fadeTemperature, isFadeOver } = require('../out/src/colortemp')
+const { curveTemperature, neutral, targetTemperature, whitePoint, toPlace, crossings, whereOnCurve, isMajorStep, fadeTemperature, isFadeOver, fadeCause } = require('../out/src/colortemp')
 
 const assertNear = (actual, expected, tolerance) =>
   assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} is not within ${tolerance} of ${expected}`)
@@ -71,7 +71,6 @@ test('a temperature above neutral leaves the screens neutral, and none goes belo
   const coldest = whitePoint(1000)
   assert.ok(coldest.green >= 0 && coldest.blue >= 0)
 })
-
 
 test('a saved place with a latitude and a longitude is read as that place', () => {
   assert.deepEqual(toPlace({ latitude: 51.5, longitude: -0.1 }), { latitude: 51.5, longitude: -0.1 })
@@ -152,4 +151,14 @@ test('a fade is over once its time has passed', () => {
   assert.equal(isFadeOver(fade, fade.start + 19_999), false)
   assert.equal(isFadeOver(fade, fade.start + 20_000), true)
   assert.equal(isFadeOver({ ...fade, seconds: 0 }, fade.start), true)
+})
+
+test('the first location after none is a cause to fade, since the curve can be far from neutral by then', () => {
+  assert.equal(fadeCause(undefined, true), 'located')
+})
+
+test("the curve's own minute has no cause to fade, and any other cause stands", () => {
+  assert.equal(fadeCause(undefined, false), undefined)
+  assert.equal(fadeCause('woke', false), 'woke')
+  assert.equal(fadeCause('woke', true), 'woke')
 })

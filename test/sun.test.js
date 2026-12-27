@@ -8,7 +8,7 @@ const greenwich = { latitude: 51.4769, longitude: 0 }
 const sydney = { latitude: -33.86, longitude: 151.21 }
 const reykjavik = { latitude: 64.15, longitude: -21.94 }
 
-// Almanacs give sunrise and sunset to the minute, at the moment the sun's centre is 0.833° below the horizon
+// Almanacs give sunrise and sunset to the minute, at the moment the sun's center is 0.833° below the horizon
 const horizon = -0.833
 
 const assertNear = (actual, expected, tolerance) =>

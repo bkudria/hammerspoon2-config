@@ -13,7 +13,7 @@ test('the box is the text with padding on every side', () => {
   assert.equal(box.h, 460)
 })
 
-test('the box is centred across the screen, with its top a little over a third of the way down', () => {
+test('the box is centered across the screen, with its top a little over a third of the way down', () => {
   const { box } = overlayFrames(screen, text, 100)
   assert.equal(box.x, 600)
   assert.equal(box.y, 605)

@@ -12,7 +12,7 @@ const solarEvents = {
 
 type SolarEvent = keyof typeof solarEvents
 
-// The colour temperature, in kelvin, as the sun passes each event
+// The color temperature, in kelvin, as the sun passes each event
 export type Curve = Partial<Record<SolarEvent, number>>
 
 export const neutral = 6500
@@ -129,7 +129,7 @@ export interface WhitePoint {
   blue: number
 }
 
-// Tanner Helland's fit to the colour of a black body, in 0–255, for temperatures up to neutral
+// Tanner Helland's fit to the color of a black body, in 0–255, for temperatures up to neutral
 function blackBody(kelvin: number): WhitePoint {
   const hundreds = kelvin / 100
   return {
@@ -163,6 +163,12 @@ export function toPlace(value: unknown): Place | null {
   return isCoordinate(latitude, 90) && isCoordinate(longitude, 180) ? { latitude, longitude } : null
 }
 
+// What an update that starts a fast fade is put down to, undefined when it is only the curve's own minute.
+// The first location can come long after the start, when the curve is already far from neutral.
+export function fadeCause(cause: string | undefined, hadNoPlace: boolean): string | undefined {
+  return cause ?? (hadNoPlace ? "located" : undefined)
+}
+
 const placeSetting = "colortemp.place"
 const tickSeconds = 60
 const modeFadeSeconds = 20
@@ -179,7 +185,7 @@ function currentPlace(): Place | null {
 
 // Holds the curve's white point on every screen, or neutral in media mode
 export function startColorTemperature(curve: Curve): void {
-  // Hammerspoon 2 gives the screens back their own colours as the config starts, so they begin neutral
+  // Hammerspoon 2 gives the screens back their own colors as the config starts, so they begin neutral
   let shownKelvin = neutral
   let fade: Fade | null = null
   let fadeTimer: HSTimer | null = null
@@ -189,7 +195,7 @@ export function startColorTemperature(curve: Curve): void {
   let lastElevation: number | null = null
   let saidNoPlace = false
 
-  const log = (message: string): void => console.log(`Colour temperature: ${message}`)
+  const log = (message: string): void => console.log(`Color temperature: ${message}`)
   const degrees = (elevation: number): string => `${Number(elevation.toFixed(1))}°`
 
   const show = (kelvin: number): void => {
@@ -197,7 +203,7 @@ export function startColorTemperature(curve: Curve): void {
     const white = whitePoint(kelvin)
     for (const screen of hs.screen.all()) {
       const accepted = screen.setGamma(white)
-      if (!accepted && !refusing.has(screen.uuid)) console.error(`Colour temperature: ${screen.name} refused its white point`)
+      if (!accepted && !refusing.has(screen.uuid)) console.error(`Color temperature: ${screen.name} refused its white point`)
       if (accepted) refusing.delete(screen.uuid)
       else refusing.add(screen.uuid)
     }
@@ -223,15 +229,16 @@ export function startColorTemperature(curve: Curve): void {
     })
   }
 
-  // A fade with a cause is a fast one, from a start, a mode change or a wake; without, it is the curve's own minute,
-  // too small a change to see, so it is shown at once
-  const update = (cause?: string): void => {
+  // A fade with a cause is a fast one, from a start, a first location, a mode change or a wake.
+  // Without one it is the curve's own minute, too small a change to see, so it is shown at once.
+  const update = (event?: string): void => {
     const place = currentPlace()
     if (!place) {
-      if (!saidNoPlace) console.error("Colour temperature: no location yet, so the screens stay neutral")
+      if (!saidNoPlace) console.error("Color temperature: no location yet, so the screens stay neutral")
       saidNoPlace = true
       return
     }
+    const cause = fadeCause(event, saidNoPlace)
     saidNoPlace = false
 
     const now = new Date()
