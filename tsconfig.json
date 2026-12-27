@@ -18,22 +18,18 @@
     "noUnusedParameters": true,
     "noImplicitReturns": true,
     "noFallthroughCasesInSwitch": true,
-    // Module interop
-    "resolveJsonModule": true,
     // Source maps for debugging
     "sourceMap": true,
     // Skip lib check for faster compilation
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
-    // Include Hammerspoon type definitions
+    // No @types packages: the config runs in Hammerspoon 2, whose types come from hammerspoon.d.ts
     "types": []
   },
-  // Include your TypeScript config files (and the hammerspoon.d.ts symlinked next to them), and
-  // the type declarations of any installed Spoons that ship them
+  // The first pattern takes in config.ts and the hammerspoon.d.ts symlinked next to it
   "include": [
     "*.ts",
-    "src/**/*.ts",
-    "Spoons/*/init.d.ts"
+    "src/**/*.ts"
   ],
   // Exclude output and dependencies
   "exclude": [

@@ -55,7 +55,7 @@ Needs:
 Limits:
   It knows a load by the wording of Hammerspoon 2's own console messages:
   "Loading user config from", "User config complete" and "User config failed
-  to load", as version 2.0.0-rc.1 writes them. If a later version words them
+  to load", as version 2.0.0 writes them. If a later version words them
   differently, it waits out the timeout and says that the load didn't finish.
   It counts as an error of the load every message that the console holds at
   the level "error" between the load's start and its end, whatever logged it.
