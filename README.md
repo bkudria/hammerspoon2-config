@@ -2,10 +2,17 @@
 
 A [Hammerspoon 2](https://www.hammerspoon.org/2/) configuration, written in TypeScript.
 
-This page doesn't list what it does. Two files do:
+Hyper keys, `cmd+alt+shift+ctrl` and one more, open apps, move windows, and turn the arrows into whatever suits the app in front. A Hyper key can also open a menu, whose keys work without Hyper.
 
-- `config.ts` lists every Hyper key with a description of what it does, and names the modules it starts. Hyper is `cmd+alt+shift+ctrl`.
-- `BACKLOG.md` says what comes next.
+In the background, the config:
+
+- warms the screens' color as the sun goes down, and cools it as the sun comes up;
+- fades an OLED screen to black while it is not in use, to spare it from burn-in;
+- opens web links in Chrome without bringing it forward;
+- shows the time on the hour;
+- gives a remote's buttons a meaning in each app.
+
+`config.ts` lists every key with a description of what it does, and starts the modules. `BACKLOG.md` says what comes next.
 
 ## Setup
 
@@ -24,6 +31,27 @@ Reload Hammerspoon 2 to pick up a new build.
 
 `hammerspoon.d.ts` is a symlink to the type definitions inside `/Applications/Hammerspoon 2.app`, so the app has to be installed there.
 
+### Permissions and settings
+
+- **Accessibility**, for Hammerspoon 2: moving windows, sending keystrokes and the keys of a menu need it.
+- **Location Services**, for Hammerspoon 2: the color temperature follows the sun where the Mac is. Until there is a first location the screens stay as they are, and the config logs an error as it loads, which `npm run reload` reports.
+- **Automation**, which macOS asks about at first use: Hammerspoon 2 controls Chrome to open links, and HazeOver to change modes.
+- **Allow JavaScript from Apple Events**, in Chrome's View > Developer menu: opening links behind the app in front needs it.
+
+### What to make your own
+
+This config is made for one person's Mac. To use it on another, look at these:
+
+- The OLED screen is named by its `uuid`, in the call to `startCloaking` in `config.ts`. `hs.screen.all()` in the console gives the `uuid` of each of your screens. With that screen not connected, nothing is cloaked.
+- The color temperature's curve is in `config.ts` too.
+- Normal and media mode set how much [HazeOver](https://hazeover.com) dims the windows behind the active one.
+- Something else has to send Hyper as one key, such as Karabiner-Elements. The config only listens for the chord.
+- Something else has to pass on a remote's buttons, by calling `remoteButton("<name>")` through `hs2`. `src/remote.ts` lists the names.
+- The buttons for Chrome in `src/apps/chrome.ts` type commands of the SurfingKeys extension, some of them custom mappings that are not in this repo.
+- The buttons for Zoom in `src/apps/zoom.ts` need the same shortcuts to be set as global in Zoom's settings.
+
+### Command-line tools
+
 `npm run reload` and `npm run logs-tail` use `hs2`, Hammerspoon 2's command-line tool. Run `hs.ipc.installBinary()` in the Hammerspoon 2 console to install it. `npm run logs-tail` also needs `jq`.
 
 ## Commands
@@ -40,9 +68,13 @@ Reload Hammerspoon 2 to pick up a new build.
 ## Layout
 
 - `init.js` is what Hammerspoon 2 loads. It is plain JavaScript: it starts IPC, loads the compiled config, and opens the console if that fails.
-- `config.ts` lists every Hyper key with its action, and starts the modules.
+- `config.ts` lists every Hyper key with its action, and starts the modules with their settings.
 - `src/` holds the modules.
 - `test/` holds the tests. They cover the logic that needs no Mac, and run in Node against the compiled output.
 - `scripts/` holds the tooling that runs in Node.
 - `docs/hs2/` records what Hammerspoon 2's documentation doesn't say, or says unclearly or wrongly.
 - `docs/notes.md` records how other software behaves where it meets this config.
+
+## License
+
+[MIT](LICENSE)

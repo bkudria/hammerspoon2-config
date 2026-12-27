@@ -12,7 +12,7 @@
     "watch": "tsc --watch"
   },
   "keywords": [],
-  "author": "",
+  "author": "Benjamin Kudria",
   "license": "MIT",
   "devDependencies": {
     "typescript": "^7.1.2"
