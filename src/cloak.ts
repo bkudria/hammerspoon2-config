@@ -52,12 +52,12 @@ export function cloakResponse(event: CloakEvent, covered: boolean, readStatus: (
   }
 }
 
-const oledUuid = "7AD41316-E066-4DC9-85A5-8BB89406EC5F"
 const cloakSeconds = 5
 const uncloakSeconds = 0.5
 const unusedSeconds = 5 * 60
 const settleSeconds = 0.01
 
+let oledUuid: string | null = null
 let current: HSCanvas | null = null
 let waiting: HSTimer | null = null
 let settling: HSTimer | null = null
@@ -146,7 +146,9 @@ function onWindowEvent(): void {
   settling = hs.timer.doAfter(settleSeconds, () => respondTo("windows settled"))
 }
 
-export function startCloaking(): void {
+// Takes the uuid of the OLED screen, as hs.screen gives it
+export function startCloaking(oled: { uuid: string }): void {
+  oledUuid = oled.uuid
   waitForDisuse()
 
   const windows = hs.windowfilter.defaultFilter

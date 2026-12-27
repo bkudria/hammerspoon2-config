@@ -56,7 +56,7 @@ reportStartup(
   startModules({
     clock: startHourlyTime,
     colortemp: () => startColorTemperature({ goldenHour: 6500, sunset: 4500, civilDusk: 3400, nauticalDusk: 3000 }),
-    cloak: startCloaking,
+    cloak: () => startCloaking({ uuid: "7AD41316-E066-4DC9-85A5-8BB89406EC5F" }),
     links: startLinks,
     remote: startRemote,
   }),
