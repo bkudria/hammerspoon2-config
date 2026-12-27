@@ -79,14 +79,39 @@ async function madeTab(script: string): Promise<boolean> {
   return (await runAppleScript(script)) === true
 }
 
-export async function openInBackground(url: string): Promise<void> {
-  if (!(await madeTab(backgroundTabScript(url)))) return
+// A script that failed may have made its tab already, so only one that answers that it made none is followed up
+export async function openInTab(
+  makeTab: () => Promise<boolean>,
+  openInFront: () => boolean,
+  whenTabMade: () => void = () => {},
+): Promise<void> {
+  if (await makeTab()) return whenTabMade()
+  if (!openInFront()) throw new Error("Chrome could not be opened")
+}
 
-  // Moves the focus from the address bar to the page. Without an app to take it, the key would go to the app in front.
+// Starts Chrome, or gives it a window, as needed
+function openChromeAt(url: string): boolean {
+  return hs.urlevent.openURLWithBundle(url, chrome.bundleID)
+}
+
+// Moves the focus from the address bar to the page. Without an app to take it, the key would go to the app in front.
+function focusPage(): void {
   const running = hs.application.matchingBundleID(chrome.bundleID)
   if (running) hs.eventtap.keyStroke([], "tab", running)
 }
 
-export async function openFile(path: string): Promise<void> {
-  await madeTab(fileTabScript(path))
+// Brings Chrome forward only when it is closed or has no window
+export function openInBackground(url: string): Promise<void> {
+  return openInTab(
+    () => madeTab(backgroundTabScript(url)),
+    () => openChromeAt(url),
+    focusPage,
+  )
+}
+
+export function openFile(path: string): Promise<void> {
+  return openInTab(
+    () => madeTab(fileTabScript(path)),
+    () => openChromeAt(fileURL(path)),
+  )
 }

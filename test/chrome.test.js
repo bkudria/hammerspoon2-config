@@ -2,7 +2,7 @@
 
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const { backgroundTabScript, fileTabScript } = require('../out/src/apps/chrome')
+const { backgroundTabScript, fileTabScript, openInTab } = require('../out/src/apps/chrome')
 
 const lines = (script) =>
   script
@@ -70,4 +70,41 @@ test('the script for a link waits for the tab it made to load, and fails once th
     'delay 0.01',
     'end repeat',
   ])
+})
+
+async function opening({ makeTab, openInFront = () => true }) {
+  const done = []
+  const opened = openInTab(
+    makeTab,
+    () => {
+      done.push('opened in front')
+      return openInFront()
+    },
+    () => done.push('tab made'),
+  )
+  const error = await opened.then(
+    () => null,
+    (reason) => reason.message,
+  )
+  return { done, error }
+}
+
+test('an address that got a tab is not opened a second time', async () => {
+  assert.deepEqual(await opening({ makeTab: async () => true }), { done: ['tab made'], error: null })
+})
+
+test('an address that got no tab, as while Chrome is closed or has no window, is opened in front', async () => {
+  assert.deepEqual(await opening({ makeTab: async () => false }), { done: ['opened in front'], error: null })
+})
+
+test('an address that could not be opened in front either is a failure', async () => {
+  const { error } = await opening({ makeTab: async () => false, openInFront: () => false })
+  assert.equal(error, 'Chrome could not be opened')
+})
+
+test('an address whose script failed is not opened again, since its tab may be there', async () => {
+  const makeTab = async () => {
+    throw new Error('AppleEvent timed out.')
+  }
+  assert.deepEqual(await opening({ makeTab }), { done: [], error: 'AppleEvent timed out.' })
 })
