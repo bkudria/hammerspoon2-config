@@ -41,9 +41,9 @@ Reload Hammerspoon 2 to pick up a new build.
 
 ### The clipboard history
 
-Text that you copy is recorded from the first load on, in `~/Library/Application Support/hammerspoon2-config/clips.sqlite`. Copies that their app marks as secret, temporary or generated, as password managers do, are left out. To record nothing, remove `clipboard: startClipboardHistory` and the key `v` from `config.ts`.
+Text that you copy is recorded from the first load on, in `~/Library/Application Support/hammerspoon2-config/clips.sqlite`. Copies that their app marks as secret, temporary or generated, as password managers do, are left out. To record nothing, remove the `clipboard:` line and the key `v` from `config.ts`.
 
-The text is encrypted with a key that only a private key in the keychain can unlock, and macOS asks for Touch ID, an Apple Watch or your password each time that key is read. The file shows how many clips there are and how large they are, but not what they say. This protects the file and its backups. It does not protect against a program running as you that changes this config or runs code in Hammerspoon 2.
+The text is encrypted with a key that only a private key in the keychain can unlock, and macOS asks for Touch ID, an Apple Watch or your password each time that key is read. After that the history stays unlocked until it has gone unused for the minutes set in `config.ts`, or the Mac locks, sleeps or changes user. The file shows how many clips there are and how large they are, but not what they say. This protects the file and its backups. It does not protect a history left unlocked, or against a program running as you that changes this config or runs code in Hammerspoon 2.
 
 **The private key exists only in the keychain of the Mac that made it, and without it the history can't be read.** Back it up by hand, somewhere as safe as your passwords. It is under the service `hammerspoon2-config.clipboard`, and its account is the history's public key, in hex:
 

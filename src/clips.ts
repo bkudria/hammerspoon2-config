@@ -17,6 +17,8 @@ export interface SearchableClip {
   lowercase: string
 }
 
+const toSearchable = (clip: Clip): SearchableClip => ({ clip, lowercase: clip.text.toLowerCase() })
+
 // The clips newest first, each text once, as it was last copied
 export function searchable(clips: Clip[]): SearchableClip[] {
   const latest = new Map<string, Clip>()
@@ -24,9 +26,12 @@ export function searchable(clips: Clip[]): SearchableClip[] {
     const known = latest.get(clip.text)
     if (!known || clip.at >= known.at) latest.set(clip.text, clip)
   }
-  return [...latest.values()]
-    .sort((a, b) => b.at - a.at)
-    .map((clip) => ({ clip, lowercase: clip.text.toLowerCase() }))
+  return [...latest.values()].sort((a, b) => b.at - a.at).map(toSearchable)
+}
+
+// The clips after one more was copied
+export function withClip(clips: SearchableClip[], copied: Clip): SearchableClip[] {
+  return [toSearchable(copied), ...clips.filter(({ clip }) => clip.text !== copied.text)]
 }
 
 // The newest clips that hold every word of the query, inside a longer word or not

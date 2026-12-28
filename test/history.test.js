@@ -55,8 +55,8 @@ test('blank text is not recorded', (t) => {
   const { open, read } = setUp(t)
   const history = open()
   history.record({ text: '', at: 1 })
-  history.record({ text: ' \n\t', at: 2 })
-  history.record({ text: 'x', at: 3 })
+  assert.equal(history.record({ text: ' \n\t', at: 2 }), false)
+  assert.equal(history.record({ text: 'x', at: 3 }), true)
   assert.deepEqual(read(history).clips, [{ text: 'x', at: 3 }])
 })
 

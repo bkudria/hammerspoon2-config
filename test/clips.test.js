@@ -2,7 +2,7 @@
 
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const { searchable, search, isPrivate, clipRow } = require('../out/src/clips')
+const { searchable, search, withClip, isPrivate, clipRow } = require('../out/src/clips')
 
 const clip = (text, at) => ({ text, at })
 const found = (clips, query, limit = 10) => search(searchable(clips), query, limit).map(({ text }) => text)
@@ -64,4 +64,15 @@ test('a text copied more than once comes from the app it was last copied in', ()
 test('a row names the app its clip came from', () => {
   const at = new Date(2026, 0, 2, 23, 59).getTime()
   assert.equal(clipRow({ text: 'a\nb', at, app: safari }).subText, 'Safari · Jan 2, 2026, 23:59 · 2 lines')
+})
+
+test('a new clip joins the others as the newest', () => {
+  const clips = withClip(searchable([clip('old', 1)]), clip('NEW', 2))
+  assert.deepEqual(search(clips, '', 10).map(({ text }) => text), ['NEW', 'old'])
+  assert.deepEqual(search(clips, 'new', 10).map(({ text }) => text), ['NEW'])
+})
+
+test('a text copied again moves to the top instead of appearing twice', () => {
+  const clips = withClip(searchable([clip('again', 1), clip('other', 2)]), clip('again', 3))
+  assert.deepEqual(search(clips, '', 10), [clip('again', 3), clip('other', 2)])
 })
