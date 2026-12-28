@@ -1,5 +1,6 @@
 import { apps } from "./src/apps"
 import { arrow } from "./src/arrows"
+import { startClipboardHistory, toggleClipboardHistory } from "./src/clipboard"
 import { cloak, startCloaking, uncloak } from "./src/cloak"
 import { showDate, showTime, startHourlyTime } from "./src/clock"
 import { startColorTemperature } from "./src/colortemp"
@@ -21,6 +22,7 @@ const keyProblems = Hyper({
   k: ["Open Slack", apps.slack],
   r: ["Open Reeder", apps.reeder],
   t: ["Open iTerm", apps.iterm],
+  v: ["Search the clipboard history, and paste from it", toggleClipboardHistory],
   z: ["Open Zoom", apps.zoom],
 
   s: [
@@ -54,6 +56,7 @@ const keyProblems = Hyper({
 reportStartup(
   keyProblems,
   startModules({
+    clipboard: startClipboardHistory,
     clock: startHourlyTime,
     colortemp: () => startColorTemperature({ goldenHour: 6500, sunset: 4500, civilDusk: 3400, nauticalDusk: 3000 }),
     cloak: () => startCloaking({ uuid: "7AD41316-E066-4DC9-85A5-8BB89406EC5F" }),

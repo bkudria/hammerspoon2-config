@@ -9,6 +9,7 @@ In the background, the config:
 - warms the screens' color as the sun goes down, and cools it as the sun comes up;
 - fades an OLED screen to black while it is not in use, to spare it from burn-in;
 - opens web links in Chrome without bringing it forward;
+- records the text you copy, encrypted, for a searchable history that Touch ID opens;
 - shows the time on the hour;
 - gives a remote's buttons a meaning in each app.
 
@@ -37,6 +38,14 @@ Reload Hammerspoon 2 to pick up a new build.
 - **Location Services**, for Hammerspoon 2: the color temperature follows the sun where the Mac is. Until there is a first location the screens stay as they are, and the config logs an error as it loads, which `npm run reload` reports.
 - **Automation**, which macOS asks about at first use: Hammerspoon 2 controls Chrome to open links, and HazeOver to change modes.
 - **Allow JavaScript from Apple Events**, in Chrome's View > Developer menu: opening links behind the app in front needs it.
+
+### The clipboard history
+
+Text that you copy is recorded from the first load on, in `~/Library/Application Support/hammerspoon2-config/clips.sqlite`. Copies that their app marks as secret, temporary or generated, as password managers do, are left out. To record nothing, remove `clipboard: startClipboardHistory` and the key `v` from `config.ts`.
+
+The text is encrypted with a key that only a private key in the keychain can unlock, and macOS asks for Touch ID, an Apple Watch or your password each time that key is read. The file shows how many clips there are and how large they are, but not what they say. This protects the file and its backups. It does not protect against a program running as you that changes this config or runs code in Hammerspoon 2.
+
+**The private key exists only in the keychain of this Mac, with no backup.** Without it the history can't be read.
 
 ### What to make your own
 
