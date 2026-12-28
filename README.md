@@ -45,7 +45,13 @@ Text that you copy is recorded from the first load on, in `~/Library/Application
 
 The text is encrypted with a key that only a private key in the keychain can unlock, and macOS asks for Touch ID, an Apple Watch or your password each time that key is read. The file shows how many clips there are and how large they are, but not what they say. This protects the file and its backups. It does not protect against a program running as you that changes this config or runs code in Hammerspoon 2.
 
-**The private key exists only in the keychain of this Mac, with no backup.** Without it the history can't be read.
+**The private key exists only in the keychain of the Mac that made it, and without it the history can't be read.** Back it up by hand, somewhere as safe as your passwords. It is under the service `hammerspoon2-config.clipboard`, and its account is the history's public key, in hex:
+
+```sh
+sqlite3 ~/Library/Application\ Support/hammerspoon2-config/clips.sqlite 'select lower(hex(public_key)) from vault'
+```
+
+`hs.keychain.get(service, account)` reads it, and `hs.keychain.set(service, account, key, { requireUserPresence: true })` puts it back.
 
 ### What to make your own
 

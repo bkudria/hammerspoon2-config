@@ -28,3 +28,7 @@ How other software behaves where it meets a Hammerspoon 2 config. `hs2/` covers 
 
 - `CGSetDisplayTransferByTable` takes effect on external screens on an M1-series Mac under macOS 27, an HDR OLED monitor included. On M5 Pro, M5 Max and M5 Neo Macs under macOS 26 and later it reports success and changes nothing ([Apple forum thread](https://developer.apple.com/forums/thread/819331)).
 - A table lasts only as long as the process that set it: macOS gives the screens back their own tables when it exits.
+
+## 1Password's `op`
+
+- Started by Hammerspoon 2 with `hs.task`, `op vault list` and `op item create` fail with "You are not currently signed in" and no prompt, though `op account list` works. The same commands run from a shell get 1Password's prompt.
