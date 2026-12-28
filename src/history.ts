@@ -14,6 +14,7 @@ export interface History {
   // already keeps it.
   record(clip: Clip, rich?: Rich): Clip | null
   read(privateKey: Uint8Array): Reading
+  stats(): Stats
   close(): void
 }
 
@@ -22,6 +23,20 @@ export interface Reading {
   unreadable: number
   // A clip's formatting, which is only decrypted when it is asked for. Null when it has none, or can't be read.
   richOf(clip: Clip): Rich | null
+}
+
+// What can be told without the private key. A text copied more than once is counted each time.
+export interface Stats {
+  clips: number
+  formatted: number
+  sessions: number
+  bytes: number
+}
+
+export function statsText({ clips, formatted, sessions, bytes }: Stats): string {
+  const count = (value: number): string => value.toLocaleString("en-US")
+  const size = bytes < 1_000_000 ? `${Math.round(bytes / 1000)} KB` : `${(bytes / 1_000_000).toFixed(1)} MB`
+  return `${count(clips)} clips, ${count(formatted)} with formatting, from ${count(sessions)} sessions, in ${size}`
 }
 
 // How many random bytes opening a history can take: a private key, a session's key, and the key that seals it
@@ -119,6 +134,18 @@ export function openHistory(
         return json === null ? null : JSON.parse(json)
       }
       return { clips, unreadable, richOf }
+    },
+
+    stats() {
+      return database
+        .prepare(
+          `select
+            (select count(*) from clips) as clips,
+            (select count(*) from rich) as formatted,
+            (select count(*) from sessions) as sessions,
+            (select page_count * page_size from pragma_page_count, pragma_page_size) as bytes`,
+        )
+        .get()
     },
 
     close() {

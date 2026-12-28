@@ -1,5 +1,5 @@
 import { type Clip, clipRow, isPrivate, type Rich, richToKeep, search, searchable, type SearchableClip, type SourceApp, withClip } from "./clips"
-import { type History, openHistory, randomBytesToOpen, type Reading } from "./history"
+import { type History, openHistory, randomBytesToOpen, type Reading, statsText } from "./history"
 import { showBroken } from "./overlay"
 import { drawFrom, fromHex, toHex } from "./vault"
 
@@ -79,7 +79,7 @@ async function openAndRecord(): Promise<void> {
       console.error(`Clipboard history: a copy was not recorded: ${error}`)
     }
   })
-  console.log("Clipboard history: recording")
+  console.log(`Clipboard history: recording, with ${statsText(history.stats())}`)
 }
 
 // Records each text that is copied, unless its app marked it as private. Once unlocked, the history stays so until it

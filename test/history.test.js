@@ -7,7 +7,7 @@ const { mkdtempSync, readdirSync, readFileSync, rmSync } = require('node:fs')
 const { tmpdir } = require('node:os')
 const { join } = require('node:path')
 const { DatabaseSync } = require('node:sqlite')
-const { openHistory } = require('../out/src/history')
+const { openHistory, statsText } = require('../out/src/history')
 
 const random = (length) => new Uint8Array(randomBytes(length))
 
@@ -137,4 +137,24 @@ test('a history from before formatting was kept opens, and keeps its clips', (t)
   const { clips, richOf } = read(after)
   assert.deepEqual(clips.map(({ text }) => text), ['old', 'new'])
   assert.deepEqual(richOf(clips[1]), { html: '<b>new</b>' })
+})
+
+test('a history can be described without its private key', (t) => {
+  const { open } = setUp(t)
+  const before = open()
+  before.record({ text: 'one', at: 1 }, { html: '<b>one</b>' })
+  before.record({ text: 'two', at: 2 })
+  before.close()
+
+  const history = open()
+  history.record({ text: 'three', at: 3 })
+  const { bytes, ...counts } = history.stats()
+  assert.deepEqual(counts, { clips: 3, formatted: 1, sessions: 2 })
+  assert.ok(bytes > 0)
+})
+
+test('the description gives the size in the unit that suits it', () => {
+  const stats = { clips: 12345, formatted: 1, sessions: 2 }
+  assert.equal(statsText({ ...stats, bytes: 53_248 }), '12,345 clips, 1 with formatting, from 2 sessions, in 53 KB')
+  assert.equal(statsText({ ...stats, bytes: 12_340_000 }), '12,345 clips, 1 with formatting, from 2 sessions, in 12.3 MB')
 })
