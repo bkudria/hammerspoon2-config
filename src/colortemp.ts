@@ -171,7 +171,7 @@ export function fadeCause(cause: string | undefined, hadNoPlace: boolean): strin
 
 const placeSetting = "colortemp.place"
 const tickSeconds = 60
-const modeFadeSeconds = 20
+const modeFadeSeconds = 5
 const fadeStepSeconds = 1 / 30
 
 // Where Location Services last put the Mac, saved so that a start before the first fix still has a place
