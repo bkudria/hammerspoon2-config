@@ -122,6 +122,9 @@ function iconOf(app: SourceApp): HSImage | undefined {
 function choose(): void {
   const shown = hs.chooser.create()
   shown.placeholder = "Search the clipboard history"
+  shown.querySize = 26
+  shown.textSize = 18
+  shown.subTextSize = 14
   shown.setChoices((query) =>
     search(unlocked?.clips ?? [], query, rowsShown).map((clip) => ({ ...clipRow(clip), image: clip.app && iconOf(clip.app) })),
   )
