@@ -16,5 +16,8 @@
   "license": "MIT",
   "devDependencies": {
     "typescript": "^7.1.2"
+  },
+  "dependencies": {
+    "tweetnacl": "1.0.3"
   }
 }
