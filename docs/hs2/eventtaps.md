@@ -29,3 +29,4 @@
 ## Sending keystrokes
 
 - `hs.eventtap.keyStroke` sends only the modifiers it is given, even while others are held down. A hotkey can send a keystroke before its own modifiers are released.
+- An event from `makeKeyEvent` has the unshifted character in `characters`, whatever modifiers it was given: `2` with shift reads `2`, not `@`. So it can't be used to find out which key types a character.
