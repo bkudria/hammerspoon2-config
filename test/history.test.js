@@ -23,22 +23,30 @@ function setUp(t) {
 test('what is recorded can be read back, with its time', (t) => {
   const { open, read } = setUp(t)
   const history = open()
-  history.record('first', 1000)
-  history.record('  indented\n', 2000)
+  history.record({ text: 'first', at: 1000 })
+  history.record({ text: '  indented\n', at: 2000 })
   assert.deepEqual(read(history), {
     clips: [{ text: 'first', at: 1000 }, { text: '  indented\n', at: 2000 }],
     unreadable: 0,
   })
 })
 
+test('the app that a clip came from is kept with it', (t) => {
+  const { open, read } = setUp(t)
+  const history = open()
+  const clip = { text: 'copied', at: 1, app: { id: 'com.apple.Safari', name: 'Safari' } }
+  history.record(clip)
+  assert.deepEqual(read(history).clips, [clip])
+})
+
 test('a history opened again keeps its key, and adds to what is there', (t) => {
   const { keychain, open, read } = setUp(t)
   const before = open()
-  before.record('before', 1)
+  before.record({ text: 'before', at: 1 })
   before.close()
 
   const after = open()
-  after.record('after', 2)
+  after.record({ text: 'after', at: 2 })
   assert.equal(keychain.size, 1)
   assert.deepEqual(read(after).clips.map(({ text }) => text), ['before', 'after'])
 })
@@ -46,24 +54,24 @@ test('a history opened again keeps its key, and adds to what is there', (t) => {
 test('blank text is not recorded', (t) => {
   const { open, read } = setUp(t)
   const history = open()
-  history.record('', 1)
-  history.record(' \n\t', 2)
-  history.record('x', 3)
+  history.record({ text: '', at: 1 })
+  history.record({ text: ' \n\t', at: 2 })
+  history.record({ text: 'x', at: 3 })
   assert.deepEqual(read(history).clips, [{ text: 'x', at: 3 }])
 })
 
 test('with the wrong private key nothing is read, and every clip is counted as unreadable', (t) => {
   const { open } = setUp(t)
   const history = open()
-  history.record('one', 1)
-  history.record('two', 2)
+  history.record({ text: 'one', at: 1 })
+  history.record({ text: 'two', at: 2 })
   assert.deepEqual(history.read(random(32)), { clips: [], unreadable: 2 })
 })
 
 test('no text is in the files on disk', (t) => {
   const { directory, open } = setUp(t)
   const history = open()
-  history.record('a very recognizable clip', 1)
+  history.record({ text: 'a very recognizable clip', at: 1 })
   history.close()
   for (const file of readdirSync(directory)) {
     assert.ok(!readFileSync(join(directory, file)).includes('recognizable'), file)
@@ -76,6 +84,6 @@ test('a keychain that refuses the private key leaves no history that could never
   assert.throws(() => openHistory(join(directory, 'clips.sqlite'), random, refuse), /refused/)
 
   const history = open()
-  history.record('clip', 1)
+  history.record({ text: 'clip', at: 1 })
   assert.equal(read(history).clips.length, 1)
 })

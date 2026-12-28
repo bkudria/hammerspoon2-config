@@ -46,9 +46,22 @@ test('a row shows a clip on one line, cut short, and holds all of it', () => {
   assert.equal(row.text.length, 200)
   assert.ok(row.text.startsWith('if (x) { yyy'))
   assert.equal(row.subText, 'Dec 28, 2026, 09:05 · 3 lines')
-  assert.equal(row.clip, text)
+  assert.equal(row.clip.text, text)
 })
 
 test('a row of one line says nothing about lines', () => {
   assert.equal(clipRow({ text: 'git status', at: new Date(2026, 0, 2, 23, 59).getTime() }).subText, 'Jan 2, 2026, 23:59')
+})
+
+const safari = { id: 'com.apple.Safari', name: 'Safari' }
+const iterm = { id: 'com.googlecode.iterm2', name: 'iTerm2' }
+
+test('a text copied more than once comes from the app it was last copied in', () => {
+  const clips = searchable([{ text: 'again', at: 1, app: safari }, { text: 'again', at: 2, app: iterm }])
+  assert.deepEqual(search(clips, '', 10), [{ text: 'again', at: 2, app: iterm }])
+})
+
+test('a row names the app its clip came from', () => {
+  const at = new Date(2026, 0, 2, 23, 59).getTime()
+  assert.equal(clipRow({ text: 'a\nb', at, app: safari }).subText, 'Safari · Jan 2, 2026, 23:59 · 2 lines')
 })

@@ -1,29 +1,41 @@
+export interface SourceApp {
+  // Its bundle ID
+  id: string
+  name: string
+}
+
 export interface Clip {
   text: string
   // When it was copied, in milliseconds
   at: number
+  // The app in front when it was copied, left out when that is unknown
+  app?: SourceApp
 }
 
-export interface SearchableClip extends Clip {
+export interface SearchableClip {
+  clip: Clip
   lowercase: string
 }
 
-// The clips newest first, each text once, at the time it was last copied
+// The clips newest first, each text once, as it was last copied
 export function searchable(clips: Clip[]): SearchableClip[] {
-  const latest = new Map<string, number>()
-  for (const { text, at } of clips) latest.set(text, Math.max(at, latest.get(text) ?? at))
-  return [...latest]
-    .map(([text, at]) => ({ text, at, lowercase: text.toLowerCase() }))
+  const latest = new Map<string, Clip>()
+  for (const clip of clips) {
+    const known = latest.get(clip.text)
+    if (!known || clip.at >= known.at) latest.set(clip.text, clip)
+  }
+  return [...latest.values()]
     .sort((a, b) => b.at - a.at)
+    .map((clip) => ({ clip, lowercase: clip.text.toLowerCase() }))
 }
 
 // The newest clips that hold every word of the query, inside a longer word or not
 export function search(clips: SearchableClip[], query: string, limit: number): Clip[] {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean)
   const found: Clip[] = []
-  for (const { text, at, lowercase } of clips) {
+  for (const { clip, lowercase } of clips) {
     if (found.length === limit) break
-    if (words.every((word) => lowercase.includes(word))) found.push({ text, at })
+    if (words.every((word) => lowercase.includes(word))) found.push(clip)
   }
   return found
 }
@@ -56,13 +68,17 @@ const copiedAt = new Intl.DateTimeFormat("en-US", {
 })
 
 // A clip as the chooser shows it
-export function clipRow({ text, at }: Clip): { text: string; subText: string; clip: string } {
-  const trimmed = text.trim()
+export function clipRow(clip: Clip): { text: string; subText: string; clip: Clip } {
+  const trimmed = clip.text.trim()
   const lines = trimmed.split("\n").length
   return {
     // Cut before the spaces are collapsed too, as a clip can be very long
     text: trimmed.slice(0, 10 * rowLength).replace(/\s+/g, " ").slice(0, rowLength),
-    subText: copiedAt.format(at) + (lines > 1 ? ` · ${lines} lines` : ""),
-    clip: text,
+    subText: [
+      ...(clip.app ? [clip.app.name] : []),
+      copiedAt.format(clip.at),
+      ...(lines > 1 ? [`${lines} lines`] : []),
+    ].join(" · "),
+    clip,
   }
 }

@@ -10,7 +10,7 @@ const { DatabaseSync: Database } = require("node:sqlite") as { DatabaseSync: typ
 export interface History {
   // What the private key is kept under
   keyName: string
-  record(text: string, at: number): void
+  record(clip: Clip): void
   read(privateKey: Uint8Array): { clips: Clip[]; unreadable: number }
   close(): void
 }
@@ -63,10 +63,10 @@ export function openHistory(
   return {
     keyName: toHex(publicKey),
 
-    record(text, at) {
-      if (text.trim() === "") return
+    record(clip) {
+      if (clip.text.trim() === "") return
       session ??= addSession.run(sealedKey).lastInsertRowid
-      const box = encrypt(key, place, JSON.stringify({ text, at }))
+      const box = encrypt(key, place, JSON.stringify(clip))
       addClip.run(session, place, box)
       place += 1
     },

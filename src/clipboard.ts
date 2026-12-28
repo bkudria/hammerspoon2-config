@@ -1,4 +1,4 @@
-import { clipRow, isPrivate, search, searchable, type SearchableClip } from "./clips"
+import { type Clip, clipRow, isPrivate, search, searchable, type SearchableClip, type SourceApp } from "./clips"
 import { type History, openHistory, randomBytesToOpen } from "./history"
 import { showBroken } from "./overlay"
 import { drawFrom, fromHex, toHex } from "./vault"
@@ -12,6 +12,15 @@ const pasteDelaySeconds = 0.1
 let history: History | null = null
 let chooser: HSChooser | null = null
 let unlocking = false
+// The clip last pasted from the history, and the change to the clipboard that pasting it made
+let pasted: { clip: Clip; changeCount: number } | null = null
+
+function sourceOf(changeCount: number): SourceApp | undefined {
+  // A pasted clip still comes from where it was first copied, not from the app it was pasted into
+  if (pasted?.changeCount === changeCount) return pasted.clip.app
+  const app = hs.application.frontmost()
+  return app?.bundleID ? { id: app.bundleID, name: app.name ?? app.bundleID } : undefined
+}
 
 function keepPrivateKey(name: string, key: Uint8Array): void {
   hs.keychain.set(keychainService, name, toHex(key), { label: "Clipboard history", requireUserPresence: true })
@@ -22,7 +31,7 @@ function recordCopy(changeCount: number): void {
   const text = hs.pasteboard.readString()
   // Something else was copied since the types were read, and may be private. It gets an event of its own.
   if (hs.pasteboard.changeCount !== changeCount) return
-  if (text !== null) history?.record(text, Date.now())
+  if (text !== null) history?.record({ text, at: Date.now(), app: sourceOf(changeCount) })
 }
 
 async function openAndRecord(): Promise<void> {
@@ -48,15 +57,25 @@ export function startClipboardHistory(): void {
   })
 }
 
-function paste(text: string): void {
-  if (!hs.pasteboard.writeString(text)) throw new Error("The clip could not be put on the clipboard")
+function paste(clip: Clip): void {
+  if (!hs.pasteboard.writeString(clip.text)) throw new Error("The clip could not be put on the clipboard")
+  pasted = { clip, changeCount: hs.pasteboard.changeCount }
   hs.timer.doAfter(pasteDelaySeconds, () => hs.eventtap.keyStroke(["cmd"], "v"))
+}
+
+const icons = new Map<string, HSImage | null>()
+
+function iconOf(app: SourceApp): HSImage | undefined {
+  if (!icons.has(app.id)) icons.set(app.id, HSImage.fromAppBundle(app.id))
+  return icons.get(app.id) ?? undefined
 }
 
 function choose(clips: SearchableClip[]): void {
   const shown = hs.chooser.create()
   shown.placeholder = "Search the clipboard history"
-  shown.setChoices((query) => search(clips, query, rowsShown).map(clipRow))
+  shown.setChoices((query) =>
+    search(clips, query, rowsShown).map((clip) => ({ ...clipRow(clip), image: clip.app && iconOf(clip.app) })),
+  )
   shown.onSelect = (row) => {
     if (row) paste(row.clip)
   }
