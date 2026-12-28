@@ -2,6 +2,10 @@
 
 What to do next, one item at a time, small and well-defined items first. `CLAUDE.md` says how an item is worked.
 
+## Snippets
+
+- [ ] Expand snippets with fields or Lisp through Emacs: a small frame opens on the snippet, and what it holds when the last field is left is pasted into the app that was in front. A blocking `emacsclient` on a temporary file can carry it, without emacs-everywhere: it exits with status 0 when the snippet is finished, and 1 when it is aborted with `server-edit-abort`.
+
 ## Clipboard history
 
 The history holds text and its formatting. What it could do next:

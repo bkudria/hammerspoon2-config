@@ -10,6 +10,7 @@ In the background, the config:
 - fades an OLED screen to black while it is not in use, to spare it from burn-in;
 - opens web links in Chrome without bringing it forward;
 - records the text you copy, encrypted, for a searchable history that Touch ID opens;
+- replaces short keys with longer text as you type, from yasnippet files;
 - shows the time on the hour;
 - gives a remote's buttons a meaning in each app.
 
@@ -53,12 +54,18 @@ sqlite3 ~/Library/Application\ Support/hammerspoon2-config/clips.sqlite 'select 
 
 `hs.keychain.get(service, account)` reads it, and `hs.keychain.set(service, account, key, { requireUserPresence: true })` puts it back.
 
+### The snippets
+
+A snippet's text replaces its key as soon as the key is typed as a word of its own, in every app but Emacs, where yasnippet does the same. A key should therefore not be the start of a real word. The text is pasted, and the clipboard is put back half a second later.
+
+The snippets are [yasnippet](https://github.com/joaotavora/yasnippet) files, in the directory given in `config.ts`, and are read when the config loads. `$0` places the cursor. A snippet with fields or Lisp needs Emacs, and is left out. The console lists the keys in use and what was left out.
+
 ### What to make your own
 
 This config is made for one person's Mac. To use it on another, look at these:
 
 - The OLED screen is named by its `uuid`, in the call to `startCloaking` in `config.ts`. `hs.screen.all()` in the console gives the `uuid` of each of your screens. With that screen not connected, nothing is cloaked.
-- The color temperature's curve is in `config.ts` too.
+- The color temperature's curve is in `config.ts` too, and so is the directory of snippets.
 - Normal and media mode set how much [HazeOver](https://hazeover.com) dims the windows behind the active one.
 - Something else has to send Hyper as one key, such as Karabiner-Elements. The config only listens for the chord.
 - Something else has to pass on a remote's buttons, by calling `remoteButton("<name>")` through `hs2`. `src/remote.ts` lists the names.

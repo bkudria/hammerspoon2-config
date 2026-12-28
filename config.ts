@@ -10,6 +10,7 @@ import { startLinks } from "./src/links"
 import { chooseMode } from "./src/mode"
 import { reportStartup, startModules } from "./src/startup"
 import { startRemote } from "./src/remote"
+import { startTyper } from "./src/typer"
 import { maximize, moveToScreen } from "./src/window"
 
 const keyProblems = Hyper({
@@ -62,5 +63,6 @@ reportStartup(
     cloak: () => startCloaking({ uuid: "7AD41316-E066-4DC9-85A5-8BB89406EC5F" }),
     links: startLinks,
     remote: startRemote,
+    typer: () => startTyper({ directory: "~/.doom.d/snippets/fundamental-mode", except: [apps.emacs] }),
   }),
 )
