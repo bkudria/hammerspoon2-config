@@ -6,6 +6,7 @@ const { randomBytes } = require('node:crypto')
 const { mkdtempSync, readdirSync, readFileSync, rmSync } = require('node:fs')
 const { tmpdir } = require('node:os')
 const { join } = require('node:path')
+const { DatabaseSync } = require('node:sqlite')
 const { openHistory } = require('../out/src/history')
 
 const random = (length) => new Uint8Array(randomBytes(length))
@@ -25,10 +26,9 @@ test('what is recorded can be read back, with its time', (t) => {
   const history = open()
   history.record({ text: 'first', at: 1000 })
   history.record({ text: '  indented\n', at: 2000 })
-  assert.deepEqual(read(history), {
-    clips: [{ text: 'first', at: 1000 }, { text: '  indented\n', at: 2000 }],
-    unreadable: 0,
-  })
+  const { clips, unreadable } = read(history)
+  assert.deepEqual(clips, [{ text: 'first', at: 1000 }, { text: '  indented\n', at: 2000 }])
+  assert.equal(unreadable, 0)
 })
 
 test('the app that a clip came from is kept with it', (t) => {
@@ -55,8 +55,8 @@ test('blank text is not recorded', (t) => {
   const { open, read } = setUp(t)
   const history = open()
   history.record({ text: '', at: 1 })
-  assert.equal(history.record({ text: ' \n\t', at: 2 }), false)
-  assert.equal(history.record({ text: 'x', at: 3 }), true)
+  assert.equal(history.record({ text: ' \n\t', at: 2 }), null)
+  assert.deepEqual(history.record({ text: 'x', at: 3 }), { text: 'x', at: 3 })
   assert.deepEqual(read(history).clips, [{ text: 'x', at: 3 }])
 })
 
@@ -65,13 +65,15 @@ test('with the wrong private key nothing is read, and every clip is counted as u
   const history = open()
   history.record({ text: 'one', at: 1 })
   history.record({ text: 'two', at: 2 })
-  assert.deepEqual(history.read(random(32)), { clips: [], unreadable: 2 })
+  const { clips, unreadable } = history.read(random(32))
+  assert.deepEqual(clips, [])
+  assert.equal(unreadable, 2)
 })
 
 test('no text is in the files on disk', (t) => {
   const { directory, open } = setUp(t)
   const history = open()
-  history.record({ text: 'a very recognizable clip', at: 1 })
+  history.record({ text: 'a very recognizable clip', at: 1 }, { html: '<b>recognizable</b>' })
   history.close()
   for (const file of readdirSync(directory)) {
     assert.ok(!readFileSync(join(directory, file)).includes('recognizable'), file)
@@ -86,4 +88,53 @@ test('a keychain that refuses the private key leaves no history that could never
   const history = open()
   history.record({ text: 'clip', at: 1 })
   assert.equal(read(history).clips.length, 1)
+})
+
+test('the formatting of a clip is read on its own, in this session and in a later one', (t) => {
+  const { open, read } = setUp(t)
+  const rich = { html: '<b>bold</b>', rtf: '{\\rtf1 bold}' }
+  const before = open()
+  const recorded = before.record({ text: 'bold', at: 1 }, rich)
+  before.record({ text: 'plain', at: 2 })
+  assert.deepEqual(read(before).richOf(recorded), rich)
+  before.close()
+
+  const { clips, richOf } = read(open())
+  assert.deepEqual(clips.map(richOf), [rich, null])
+})
+
+test('formatting recorded after the history was read can be read too', (t) => {
+  const { open, read } = setUp(t)
+  const history = open()
+  const { richOf } = read(history)
+  assert.deepEqual(richOf(history.record({ text: 'new', at: 1 }, { html: '<i>new</i>' })), { html: '<i>new</i>' })
+})
+
+test('a clip recorded again keeps the formatting it had', (t) => {
+  const { open, read } = setUp(t)
+  const before = open()
+  const recorded = before.record({ text: 'bold', at: 1 }, { html: '<b>bold</b>' })
+  before.close()
+
+  const after = open()
+  after.record({ ...recorded, at: 2 })
+  const { clips, richOf } = read(after)
+  assert.deepEqual(clips.map(({ at }) => at), [1, 2])
+  assert.deepEqual(richOf(clips[1]), { html: '<b>bold</b>' })
+})
+
+test('a history from before formatting was kept opens, and keeps its clips', (t) => {
+  const { directory, open, read } = setUp(t)
+  const before = open()
+  before.record({ text: 'old', at: 1 })
+  before.close()
+  const database = new DatabaseSync(join(directory, 'clips.sqlite'))
+  database.exec('drop table rich')
+  database.close()
+
+  const after = open()
+  after.record({ text: 'new', at: 2 }, { html: '<b>new</b>' })
+  const { clips, richOf } = read(after)
+  assert.deepEqual(clips.map(({ text }) => text), ['old', 'new'])
+  assert.deepEqual(richOf(clips[1]), { html: '<b>new</b>' })
 })

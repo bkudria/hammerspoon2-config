@@ -2,7 +2,7 @@
 
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const { searchable, search, withClip, isPrivate, clipRow } = require('../out/src/clips')
+const { searchable, search, withClip, isPrivate, clipRow, richToKeep } = require('../out/src/clips')
 
 const clip = (text, at) => ({ text, at })
 const found = (clips, query, limit = 10) => search(searchable(clips), query, limit).map(({ text }) => text)
@@ -75,4 +75,20 @@ test('a new clip joins the others as the newest', () => {
 test('a text copied again moves to the top instead of appearing twice', () => {
   const clips = withClip(searchable([clip('again', 1), clip('other', 2)]), clip('again', 3))
   assert.deepEqual(search(clips, '', 10), [clip('again', 3), clip('other', 2)])
+})
+
+test('a row says when its clip has formatting', () => {
+  const at = new Date(2026, 0, 2, 23, 59).getTime()
+  assert.equal(clipRow({ text: 'a', at, rich: { session: 1, place: 0 } }).subText, 'Jan 2, 2026, 23:59 · formatted')
+})
+
+test('formatting is kept up to the limit, all of it or none', () => {
+  assert.deepEqual(richToKeep('<b>x</b>', null, 10), { html: '<b>x</b>' })
+  assert.deepEqual(richToKeep('12345', '67890', 10), { html: '12345', rtf: '67890' })
+  assert.equal(richToKeep('12345', '678901', 10), undefined)
+})
+
+test('a copy with no formatting has none to keep', () => {
+  assert.equal(richToKeep(null, null, 10), undefined)
+  assert.equal(richToKeep('', '', 10), undefined)
 })

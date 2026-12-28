@@ -4,11 +4,10 @@ What to do next, one item at a time, small and well-defined items first. `CLAUDE
 
 ## Clipboard history
 
-The history holds text. What it could do next:
+The history holds text and its formatting. What it could do next:
 
 - [ ] Delete a clip from the chooser, for a secret that was recorded by mistake.
 - [ ] Load a long history in batches, newest first. It loads in one go, which holds up Hammerspoon 2 for 2 to 3 seconds at 100,000 clips.
 - [ ] Search by the app that a clip was copied from. It is recorded and shown.
-- [ ] Keep the rich text and HTML of a clip beside its plain text, and paste them.
 - [ ] Record copied files, by path.
 - [ ] Record images, with a preview in the chooser. They need a limit on size.

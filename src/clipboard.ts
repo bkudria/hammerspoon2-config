@@ -1,11 +1,13 @@
-import { type Clip, clipRow, isPrivate, search, searchable, type SearchableClip, type SourceApp, withClip } from "./clips"
-import { type History, openHistory, randomBytesToOpen } from "./history"
+import { type Clip, clipRow, isPrivate, type Rich, richToKeep, search, searchable, type SearchableClip, type SourceApp, withClip } from "./clips"
+import { type History, openHistory, randomBytesToOpen, type Reading } from "./history"
 import { showBroken } from "./overlay"
 import { drawFrom, fromHex, toHex } from "./vault"
 
 const directory = "~/Library/Application Support/hammerspoon2-config"
 const keychainService = "hammerspoon2-config.clipboard"
 const rowsShown = 50
+// Formatting is encrypted as it is copied, which holds up Hammerspoon 2 for about 35 ms at this length
+const richLimit = 1_000_000
 // Long enough for the app in front to have the keyboard back once the chooser has closed
 const pasteDelaySeconds = 0.1
 
@@ -14,13 +16,11 @@ let chooser: HSChooser | null = null
 let unlocking = false
 let unlockedSeconds = 0
 // The decrypted clips, while the history is unlocked
-let unlocked: { clips: SearchableClip[]; lockTimer: HSTimer; lockAt: number } | null = null
+let unlocked: { clips: SearchableClip[]; richOf: Reading["richOf"]; lockTimer: HSTimer; lockAt: number } | null = null
 // The clip last pasted from the history, and the change to the clipboard that pasting it made
 let pasted: { clip: Clip; changeCount: number } | null = null
 
-function sourceOf(changeCount: number): SourceApp | undefined {
-  // A pasted clip still comes from where it was first copied, not from the app it was pasted into
-  if (pasted?.changeCount === changeCount) return pasted.clip.app
+function appInFront(): SourceApp | undefined {
   const app = hs.application.frontmost()
   return app?.bundleID ? { id: app.bundleID, name: app.name ?? app.bundleID } : undefined
 }
@@ -32,11 +32,17 @@ function keepPrivateKey(name: string, key: Uint8Array): void {
 function recordCopy(changeCount: number): void {
   if (isPrivate(hs.pasteboard.types())) return
   const text = hs.pasteboard.readString()
+  const rich = richToKeep(hs.pasteboard.readHTML(), hs.pasteboard.readRTF(), richLimit)
   // Something else was copied since the types were read, and may be private. It gets an event of its own.
   if (hs.pasteboard.changeCount !== changeCount) return
   if (text === null || !history) return
-  const clip = { text, at: Date.now(), app: sourceOf(changeCount) }
-  if (history.record(clip) && unlocked) unlocked.clips = withClip(unlocked.clips, clip)
+
+  // A pasted clip still comes from where it was first copied, with the formatting it had there
+  const recorded =
+    pasted?.changeCount === changeCount
+      ? history.record({ ...pasted.clip, at: Date.now() })
+      : history.record({ text, at: Date.now(), app: appInFront() }, rich)
+  if (recorded && unlocked) unlocked.clips = withClip(unlocked.clips, recorded)
 }
 
 // Forgets the decrypted clips, and closes the chooser that shows them
@@ -47,17 +53,18 @@ function lock(): void {
 }
 
 // Holds the clips until nobody has used them for a while
-function keepUnlocked(clips: SearchableClip[]): void {
+function keepUnlocked(clips: SearchableClip[], richOf: Reading["richOf"]): void {
   unlocked?.lockTimer.stop()
   unlocked = {
     clips,
+    richOf,
     lockTimer: hs.timer.doAfter(unlockedSeconds, lock),
     lockAt: Date.now() + unlockedSeconds * 1000,
   }
 }
 
 function used(): void {
-  if (unlocked) keepUnlocked(unlocked.clips)
+  if (unlocked) keepUnlocked(unlocked.clips, unlocked.richOf)
 }
 
 async function openAndRecord(): Promise<void> {
@@ -88,8 +95,19 @@ export function startClipboardHistory({ unlockedMinutes }: { unlockedMinutes: nu
   })
 }
 
-function paste(clip: Clip): void {
-  if (!hs.pasteboard.writeString(clip.text)) throw new Error("The clip could not be put on the clipboard")
+function write({ text }: Clip, rich: Rich | null): boolean {
+  if (!rich) return hs.pasteboard.writeString(text)
+  return hs.pasteboard.writeObjects({
+    "public.utf8-plain-text": text,
+    ...(rich.html && { "public.html": rich.html }),
+    ...(rich.rtf && { "public.rtf": rich.rtf }),
+  })
+}
+
+function paste(clip: Clip, formatted: boolean): void {
+  const rich = formatted && unlocked ? unlocked.richOf(clip) : null
+  if (formatted && clip.rich && !rich) console.error("Clipboard history: a clip's formatting could not be read")
+  if (!write(clip, rich)) throw new Error("The clip could not be put on the clipboard")
   pasted = { clip, changeCount: hs.pasteboard.changeCount }
   hs.timer.doAfter(pasteDelaySeconds, () => hs.eventtap.keyStroke(["cmd"], "v"))
 }
@@ -109,7 +127,7 @@ function choose(): void {
   )
   shown.onQueryChange = used
   shown.onSelect = (row) => {
-    if (row) paste(row.clip)
+    if (row) paste(row.clip, hs.eventtap.currentModifiers().includes("shift"))
   }
   shown.onHide = () => {
     chooser = null
@@ -152,9 +170,9 @@ export async function toggleClipboardHistory(): Promise<void> {
   try {
     const privateKey = await unlock(history)
     if (privateKey === null) return
-    const { clips, unreadable } = history.read(privateKey)
+    const { clips, unreadable, richOf } = history.read(privateKey)
     if (unreadable > 0) console.error(`Clipboard history: ${unreadable} clips could not be read`)
-    keepUnlocked(searchable(clips))
+    keepUnlocked(searchable(clips), richOf)
     choose()
   } finally {
     unlocking = false

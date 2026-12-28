@@ -4,12 +4,20 @@ export interface SourceApp {
   name: string
 }
 
+// The formatting of a clip, in the forms that its app gave
+export interface Rich {
+  html?: string
+  rtf?: string
+}
+
 export interface Clip {
   text: string
   // When it was copied, in milliseconds
   at: number
   // The app in front when it was copied, left out when that is unknown
   app?: SourceApp
+  // Where the history keeps its formatting, left out when it has none
+  rich?: { session: number; place: number }
 }
 
 export interface SearchableClip {
@@ -61,6 +69,13 @@ export function isPrivate(types: string[]): boolean {
   return types.some((type) => privateTypes.has(type))
 }
 
+// What to keep of a copy's formatting: all of it, or nothing when it is longer than the limit
+export function richToKeep(html: string | null, rtf: string | null, limit: number): Rich | undefined {
+  const length = (html?.length ?? 0) + (rtf?.length ?? 0)
+  if (length === 0 || length > limit) return undefined
+  return { ...(html && { html }), ...(rtf && { rtf }) }
+}
+
 const rowLength = 200
 
 const copiedAt = new Intl.DateTimeFormat("en-US", {
@@ -83,6 +98,7 @@ export function clipRow(clip: Clip): { text: string; subText: string; clip: Clip
       ...(clip.app ? [clip.app.name] : []),
       copiedAt.format(clip.at),
       ...(lines > 1 ? [`${lines} lines`] : []),
+      ...(clip.rich ? ["formatted"] : []),
     ].join(" · "),
     clip,
   }
