@@ -33,16 +33,24 @@ function isListed(entry: unknown): entry is Listed {
   return typeof id === "string" && typeof name === "string" && typeof formatted === "string"
 }
 
-// Takes what `it2 session list --json` prints when it was asked to format the status, a bar, and the folder.
-// A session with no agent in it has an empty status.
+const shells = new Set(["bash", "fish", "sh", "tcsh", "zsh"])
+
+// iTerm leaves the last status in place after the agent has exited, so a shell in front means that there is none.
+// A login shell's name can start with a dash.
+function hasAgent(status: string, job: string): boolean {
+  return status !== "" && !shells.has(job.replace(/^-/, ""))
+}
+
+// Takes what `it2 session list --json` prints when it was asked to format the status, the job in front and the folder,
+// with a bar between them
 export function parseSessions(output: string, isRepository: IsRepository = () => false): Session[] {
   const parsed: unknown = JSON.parse(output)
   if (!Array.isArray(parsed)) throw new Error("unexpected output from it2")
 
   return parsed.flatMap((entry: unknown) => {
     if (!isListed(entry)) throw new Error("unexpected output from it2")
-    const [status = "", ...path] = entry.formatted.split("|")
-    if (status === "") return []
+    const [status = "", job = "", ...path] = entry.formatted.split("|")
+    if (!hasAgent(status, job)) return []
     return { id: entry.id, name: entry.name, status, folder: folderName(path.join("|"), isRepository) }
   })
 }
@@ -159,7 +167,7 @@ async function listFromIterm(): Promise<string> {
 
   const { stdout } = await hs.task.runAsync(
     it2(),
-    ["session", "list", "--json", "--format", "\\(session.status)|\\(session.path)"],
+    ["session", "list", "--json", "--format", "\\(session.status)|\\(session.jobName)|\\(session.path)"],
     {
       timeout: answerSeconds,
     },

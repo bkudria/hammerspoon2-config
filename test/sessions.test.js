@@ -12,13 +12,13 @@ const {
 } = require("../out/src/sessions")
 const { createTestClock } = require("./support/test-clock")
 
-// As `it2 session list --json` prints them, with the status and the folder as what was formatted
+// As `it2 session list --json` prints them, with the status, the job in front and the folder as what was formatted
 const listed = (...sessions) =>
   JSON.stringify(
-    sessions.map(([id, name, status, path = `/Users/me/code/${name}`]) => ({
+    sessions.map(([id, name, status, path = `/Users/me/code/${name}`, job = "claude"]) => ({
       id,
       name,
-      formatted: `${status}|${path}`,
+      formatted: `${status}|${job}|${path}`,
       tab_id: "1",
       window_id: "pty-1",
       cols: 80,
@@ -39,6 +39,18 @@ test("a session with no agent in it has no status, and is left out", () => {
     { id: "b", name: "notes", status: "idle", folder: "notes" },
   ])
   assert.deepEqual(parseSessions("[]"), [])
+})
+
+test("a session that is back at its shell has no agent, whatever status it was left with", () => {
+  const at = (job, status) => parseSessions(listed(["a", "notes", status, "/tmp/notes", job])).length
+  assert.deepEqual(
+    ["zsh", "-zsh", "bash", "fish"].map((shell) => at(shell, "idle")),
+    [0, 0, 0, 0],
+  )
+  assert.equal(at("zsh", "working"), 0)
+  assert.equal(at("claude", "idle"), 1)
+  assert.equal(at("vim", "idle"), 1)
+  assert.equal(at("", "idle"), 1)
 })
 
 test("a session inside a repository takes the name of the repository's folder, the nearest one", () => {

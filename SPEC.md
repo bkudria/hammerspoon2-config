@@ -111,7 +111,7 @@ The cloak is a black cover over one screen, the OLED, named by its `uuid`.
 
 ## Sessions
 
-- iTerm keeps a status for each session that runs a coding agent. Its list is read when the config starts and every 2 seconds after, but not while a reading is still under way. A session with no status is left out, and with iTerm not running there are none.
+- iTerm keeps a status for each session that runs a coding agent. Its list is read when the config starts and every 2 seconds after, but not while a reading is still under way. A session with no status is left out, and so is one with a shell in front, since its agent has exited. With iTerm not running there are none.
 - A session takes the name of the folder of the repository that it runs in: the nearest folder above it that holds a `.git`. Outside a repository it takes the name of its own folder.
 - A session that is waiting, done or failed needs attention. It starts to when it didn't in the last reading that succeeded, or wasn't in it. Nothing starts to in the first reading.
 - A reading that fails leaves the sessions unknown until one succeeds, and is logged. The failures after it are not, until a reading has succeeded.
