@@ -22,6 +22,16 @@ What to do next, one item at a time, small and well-defined items first. `CLAUDE
 - Feed the messages from `reportStartup` directly into `loadOutcome` and check the reload result for modules that finish or fail after the config loads.
 - Share a controllable clock across the timer tests for the deck, pasting, clipboard expiry and color fades. Allow time to advance independently of callbacks.
 
+## Stream Deck and Lunar
+
+- Rename `Answer` to `Binding` to describe the layer and control assigned to a slot.
+- Rename `answerFor` to `bindingFor` to match `Binding`.
+- Rename `Hands` and `createHands` to `DeckInteraction` and `createDeckInteraction`.
+- Rename `createLinger` to `createTemporaryValue`.
+- Use `Control` for a binding that can refer to either a button or a dial. Keep `level` specific to dials in the layer definitions.
+- Keep each rendered element list with its `Slot` so the display can send it without reconstructing key and dial numbers from array positions and type assertions.
+- Simplify Lunar's `refreshers` to one callback per property if `createLevel` remains the sole observer for each property.
+
 ## Snippets
 
 - Warn when one snippet key is a prefix of another. With `sig` and `sig2`, typing `sig` expands it before the `2` can be typed.
@@ -38,16 +48,6 @@ What to do next, one item at a time, small and well-defined items first. `CLAUDE
 - Give updates a typed set of causes so that changing the wording of a log message cannot change the fade duration.
 - Move the solar events, curve calculations and crossings out of `colortemp.ts` into `curve.ts`.
 - Move fade timing, interpolation over time and interruptions out of `colortemp.ts` into `fade.ts`.
-
-## Stream Deck and Lunar
-
-- Rename `Answer` to `Binding` to describe the layer and control assigned to a slot.
-- Rename `answerFor` to `bindingFor` to match `Binding`.
-- Rename `Hands` and `createHands` to `DeckInteraction` and `createDeckInteraction`.
-- Rename `createLinger` to `createTemporaryValue`.
-- Use `Control` for a binding that can refer to either a button or a dial. Keep `level` specific to dials in the layer definitions.
-- Keep each rendered element list with its `Slot` so the display can send it without reconstructing key and dial numbers from array positions and type assertions.
-- Simplify Lunar's `refreshers` to one callback per property if `createLevel` remains the sole observer for each property.
 
 ## Shared code and tooling
 
