@@ -21,7 +21,16 @@ const minutes = (count) => count * 60
 const touchLasts = 30
 
 // A deck that has not been touched, with nothing going on around it
-const resting = { touched: false, turning: false, quiet: true, dark: false, blink: false, nudged: false, menu: null }
+const resting = {
+  touched: false,
+  turning: false,
+  quiet: true,
+  dark: false,
+  blink: false,
+  slowBlink: false,
+  nudged: false,
+  menu: null,
+}
 
 test("the deck is touched until 30 seconds after its last touch", () => {
   const { touch, current, pass } = ownState()
@@ -199,6 +208,22 @@ test("while a session needs attention the deck blinks: in and out every 0.4 seco
   pass(blink)
   assert.equal(current().blink, true)
   assert.equal(changes(), 3)
+})
+
+test("the slow blink takes twice as long, and starts out too", () => {
+  const { attend, current, pass } = ownState()
+  attend(true)
+  const seen = Array.from({ length: 5 }, () => {
+    const { slowBlink } = current()
+    pass(blink)
+    return slowBlink
+  })
+  assert.deepEqual(seen, [false, false, true, true, false])
+
+  pass(blink)
+  assert.equal(current().slowBlink, true)
+  attend(false)
+  assert.equal(current().slowBlink, false)
 })
 
 test("the blink ends at once when no session needs attention, and nothing changes later", () => {

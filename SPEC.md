@@ -121,7 +121,7 @@ The cloak is a black cover over one screen, the OLED, named by its `uuid`.
 ## The deck
 
 - Only a Stream Deck Plus is used. It can be connected and disconnected at any time.
-- Layers are listed from the highest down, each with an optional condition. A condition can ask about the app in front, the mode, the sessions, and the deck's own state: whether it is touched, whether a dial is turning, whether it is quiet, whether it is dark, whether it is in a blink, whether it is nudged, and which menu is open.
+- Layers are listed from the highest down, each with an optional condition. A condition can ask about the app in front, the mode, the sessions, and the deck's own state: whether it is touched, whether a dial is turning, whether it is quiet, whether it is dark, whether it is in a blink or a slow blink, whether it is nudged, and which menu is open.
 - The first active layer that lists a button or dial answers for it. A layer can also cover the buttons or the dials: those it doesn't list then answer to nothing, whatever the layers below list.
 - A layer lists its buttons, or gives a function that works them out from the state. They are worked out when the layer becomes active, and hold for as long as it stays active.
 - A button shows its label, or its tile: a picture of its own, drawn from the same state.
@@ -130,12 +130,12 @@ The cloak is a black cover over one screen, the OLED, named by its `uuid`.
 - The deck is touched while a control is held, and for 30 seconds after the last touch. A dial with a level is turning for a second after it was last turned.
 - The deck is quiet from two minutes after the last touch, and before the first touch since the config loaded or the deck was connected. A touch ends it, and acts as it would at any other time.
 - The deck is dark while the screens are asleep or the Mac is locked.
-- While a session needs attention the deck blinks: it is in a blink for 0.4 seconds and out of it for 0.4, starting out of it.
+- While a session needs attention the deck blinks: it is in a blink for 0.4 seconds and out of it for 0.4, starting out of it. The slow blink goes along with it, at 0.8 seconds each.
 - The deck is nudged for 5 seconds after a session starts to need attention. A nudge is not a touch: a quiet deck stays quiet under it.
 - A control that is held keeps the answer it was pressed with, even if the layers change before it is released.
 - A dial turns its level by 5, from 0 to 100. Turning a muted volume up unmutes it.
 - As the layers are listed, the backlight follows the screens' brightness and contrast, and is full while the deck is touched. While a dial is turning, its meter fills the strip, with the icon, the label, and the number or "Muted". While the deck is quiet, the backlight follows the screens a little lower, by 6, and the strip shows only the clock: the time by a 24-hour clock with no leading zero, and the weekday, day, month and year. While it is nudged, a quiet deck has the backlight that follows the screens, and the strip still shows the clock. While it is dark, the backlight is off, the strip is blank and the buttons answer to nothing; the dials still turn their levels.
-- Button 1 shows the sessions: Claude Code's mascot, over a circle for each in the color of its status. It is blank when there are none, and shows a dash while they can't be read. In a blink, the mascot and the circles of the sessions that need attention are not drawn.
+- Button 1 shows the sessions: Claude Code's mascot, over a circle for each in the color of its status. It is blank when there are none, and shows a dash while they can't be read. In a blink, the circles of the sessions that are waiting or failed are not drawn, and in a slow blink those of the sessions that are done. The mascot goes with the slow blink when all the sessions that need attention are done, and with the fast one otherwise.
 - Pressing button 1 opens the menu of the sessions, unless it is blank. The menu covers the buttons, and gives the eight most urgent sessions one each: those that need attention first, and the rest in iTerm's order. A session keeps its button while the menu is open. The button shows a circle in the color of the session's status over the name of its folder, both as they are now, and pressing it jumps to the session, leaving the menu open. The button of a session that is gone is blank, and answers to nothing. A session whose folder is not known shows its own name.
 
 ### Levels

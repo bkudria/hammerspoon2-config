@@ -8,11 +8,11 @@ const { gruvbox } = require("../out/src/deck/gruvbox")
 const { createSessionButtons, sessionsTile } = require("../out/src/deck/sessiontiles")
 
 const session = (id, status) => ({ id, name: `name of ${id}`, status, folder: `folder of ${id}` })
-const showing = (sessions, style = "dark", blink = false) => ({
+const showing = (sessions, style = "dark", blink = false, slowBlink = blink) => ({
   style,
   turned: null,
   time: new Date(),
-  deck: { sessions, blink },
+  deck: { sessions, blink, slowBlink },
 })
 
 const texts = (elements) => elements.filter(({ type }) => type === "text").map(({ text }) => text)
@@ -109,6 +109,39 @@ test("in a blink, the mascot and the circles of the sessions that need attention
   assert.deepEqual(mascot(blinked), [])
   assert.deepEqual(circles(blinked), [steady[0], steady[2]])
   assert.equal(blinked[0].fillColor.hex, gruvbox.dark.background)
+})
+
+test("a session that is done blinks slowly, and the others that need attention don't", () => {
+  const statuses = ["waiting", "error", "done"]
+  const sessions = statuses.map((status) => session(status, status))
+  const drawn = (blink, slowBlink) => {
+    const tile = sessionsTile(showing(sessions, "dark", blink, slowBlink))
+    const colors = circles(tile).map(({ fillColor }) => fillColor.hex)
+    return statuses.filter((_, index) => colors.includes(["#ffc800", "#ff1f1f", "#4cd100"][index]))
+  }
+  assert.deepEqual(drawn(true, false), ["done"])
+  assert.deepEqual(drawn(false, true), ["waiting", "error"])
+
+  const { buttons } = menuOf([session("a", "done")])
+  const onButton = (blink, slowBlink) =>
+    circles(buttons[1].tile(showing([session("a", "done")], "dark", blink, slowBlink))).length
+  assert.deepEqual([onButton(true, false), onButton(false, true)], [1, 0])
+})
+
+test("the mascot blinks slowly when all that need attention are done, and otherwise fast", () => {
+  const drawn = (statuses, blink, slowBlink) =>
+    mascot(
+      sessionsTile(
+        showing(
+          statuses.map((status) => session(status, status)),
+          "dark",
+          blink,
+          slowBlink,
+        ),
+      ),
+    ).length > 0
+  assert.deepEqual([drawn(["done", "working"], true, false), drawn(["done", "working"], false, true)], [true, false])
+  assert.deepEqual([drawn(["done", "waiting"], true, false), drawn(["done", "waiting"], false, true)], [false, true])
 })
 
 // The buttons of the menu for these sessions, and the sessions that their presses jumped to

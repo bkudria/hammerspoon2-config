@@ -47,12 +47,16 @@ const menuMs = 60_000
 
 const blinksSince = (attentionAt: number, now: number): number => Math.floor((now - attentionAt) / blinkMs)
 
+// Starts out of the blink. Every slow change falls on a fast one, so the two stay in step.
+const inBlink = (blinks: number): boolean => blinks % 2 === 1
+
 function stateAt(
   now: number,
   { touchedAt, held, lastTurn, menu, asleep, locked, attentionAt, nudgedAt }: Past,
 ): OwnState & { turned: Dial | null } {
   const since = (at: number | null): number => (at === null ? Infinity : now - at)
   const turning = since(lastTurn?.at ?? null) < turnMs
+  const blinks = attentionAt === null ? 0 : blinksSince(attentionAt, now)
 
   return {
     touched: held || since(touchedAt) < touchMs,
@@ -60,7 +64,8 @@ function stateAt(
     turned: turning && lastTurn ? lastTurn.dial : null,
     quiet: !held && since(touchedAt) >= quietAfterMs,
     dark: asleep || locked,
-    blink: attentionAt !== null && blinksSince(attentionAt, now) % 2 === 1,
+    blink: inBlink(blinks),
+    slowBlink: inBlink(Math.floor(blinks / 2)),
     nudged: since(nudgedAt) < nudgeMs,
     menu: held || since(touchedAt) < menuMs ? menu : null,
   }

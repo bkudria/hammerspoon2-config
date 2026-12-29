@@ -18,6 +18,8 @@ export interface OwnState {
   dark: boolean
   // In and out, every 0.4 seconds, while a session needs attention
   blink: boolean
+  // The same, at half the pace
+  slowBlink: boolean
   // For five seconds after a session starts to need attention
   nudged: boolean
   // The menu that a button opened, until it is closed or a minute has passed without a touch

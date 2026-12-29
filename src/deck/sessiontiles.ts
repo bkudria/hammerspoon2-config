@@ -19,17 +19,30 @@ const circle = (hex: string, center: { x: number; y: number }, radius: number): 
   radius,
 })
 
+type Blinking = Pick<DeckState, "blink" | "slowBlink">
+
+// A session that is done can wait longer than the others that need attention, so it blinks slowly
+function isHidden(status: string, { blink, slowBlink }: Blinking): boolean {
+  return needsAttention(status) && (status === "done" ? slowBlink : blink)
+}
+
+// The mascot blinks with the fastest of the sessions
+function isMascotHidden(sessions: Session[], { blink, slowBlink }: Blinking): boolean {
+  const needing = sessions.filter(({ status }) => needsAttention(status))
+  return needing.some(({ status }) => status !== "done") ? blink : slowBlink
+}
+
 const margin = 6
 const widestStep = 46
 const circlesAt = 80
 
 // A circle for each session, side by side in the middle, and smaller when there are many.
-// In a blink, those of the sessions that need attention are left out.
-function circles(sessions: Session[], style: Style, blink: boolean): HSCanvasElement[] {
+// Those that a blink hides are left out.
+function circles(sessions: Session[], style: Style, blinking: Blinking): HSCanvasElement[] {
   const step = Math.min(widestStep, (buttonSize.w - 2 * margin) / sessions.length)
   const first = (buttonSize.w - (sessions.length - 1) * step) / 2
   return sessions.flatMap(({ status }, index) => {
-    if (blink && needsAttention(status)) return []
+    if (isHidden(status, blinking)) return []
     return circle(colorOf(status, style), { x: first + index * step, y: circlesAt }, step * 0.43)
   })
 }
@@ -65,12 +78,14 @@ const dash = (palette: Palette): HSCanvasElement => ({
   frame: { x: 0, y: 26, w: buttonSize.w, h: 64 },
 })
 
-// The mascot, over the status of each session. In a blink, the mascot is left out.
-export const sessionsTile: Tile = ({ deck: { sessions, blink }, style }) => {
+// The mascot, over the status of each session
+export const sessionsTile: Tile = ({ deck, style }) => {
+  const { sessions } = deck
   const palette = gruvbox[style]
   if (!sessions) return [block(palette.background), dash(palette)]
   if (sessions.length === 0) return buttonElements(null, style)
-  return [block(palette.background), ...(blink ? [] : mascotBlocks()), ...circles(sessions, style, blink)]
+  const above = isMascotHidden(sessions, deck) ? [] : mascotBlocks()
+  return [block(palette.background), ...above, ...circles(sessions, style, deck)]
 }
 
 const statusAt = { x: buttonSize.w / 2, y: 24 }
@@ -89,14 +104,14 @@ const title = (session: Session, palette: Palette): HSCanvasElement => ({
   frame: { x: 6, y: 42, w: buttonSize.w - 12, h: 72 },
 })
 
-// A session's status over the name of its folder, as they are now. In a blink, the status of one that needs attention is left out.
+// A session's status over the name of its folder, as they are now. A status that a blink hides is left out.
 function sessionTile(id: string): Tile {
-  return ({ deck: { sessions, blink }, style }) => {
-    const session = sessions?.find((found) => found.id === id)
+  return ({ deck, style }) => {
+    const session = deck.sessions?.find((found) => found.id === id)
     if (!session) return buttonElements(null, style)
 
     const palette = gruvbox[style]
-    const hidden = blink && needsAttention(session.status)
+    const hidden = isHidden(session.status, deck)
     const status = circle(colorOf(session.status, style), statusAt, statusRadius)
     return [block(palette.background), ...(hidden ? [] : [status]), title(session, palette)]
   }
