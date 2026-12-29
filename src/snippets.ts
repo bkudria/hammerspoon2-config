@@ -5,7 +5,7 @@ export interface Snippet {
   left: number
 }
 
-export interface Unusable {
+interface Unusable {
   key: string
   problem: string
 }

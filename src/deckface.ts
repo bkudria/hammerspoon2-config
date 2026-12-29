@@ -2,7 +2,7 @@ import type { Dial, Key } from "./deck"
 import { gruvbox, type Palette, type Style } from "./gruvbox"
 import type { Reading } from "./level"
 
-export interface DialView {
+interface DialView {
   label: string
   text: string
   // From 0 to 1, or null for a dial with nothing to measure

@@ -1,7 +1,7 @@
 import type { App } from "./apps"
 import { characters, isSnippetFile, parseSnippet, type Snippet, wordBreak } from "./snippets"
 
-export interface KeyPress {
+interface KeyPress {
   characters: string | null
   flags: readonly string[]
   isDelete: boolean

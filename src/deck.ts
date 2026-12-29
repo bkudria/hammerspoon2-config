@@ -7,7 +7,7 @@ import { type Mode, onModeChange, savedMode } from "./mode"
 import { reportError } from "./report"
 
 // What a layer's condition can ask about
-export interface DeckState {
+interface DeckState {
   // The app in front, when it is one of the listed apps
   app: App | null
   mode: Mode | null
@@ -26,7 +26,7 @@ export interface Dial extends Key {
 type KeyNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8
 type DialNumber = 1 | 2 | 3 | 4
 
-export interface Layer {
+interface Layer {
   name: string
   // Always, when left out
   when?: (state: DeckState) => boolean
@@ -34,9 +34,9 @@ export interface Layer {
   dials?: Partial<Record<DialNumber, Dial>>
 }
 
-export type Slot = `key ${KeyNumber}` | `dial ${DialNumber}`
+type Slot = `key ${KeyNumber}` | `dial ${DialNumber}`
 
-export interface Answer {
+interface Answer {
   layer: string
   control: Dial
 }

@@ -1,6 +1,6 @@
 import { appForBundleID } from "./apps"
 
-export type Direction = "left" | "right" | "up" | "down"
+type Direction = "left" | "right" | "up" | "down"
 
 export type Arrows = Partial<Record<Direction, () => void>>
 

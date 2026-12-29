@@ -5,12 +5,12 @@ import { nacl } from "./nacl"
 
 export type RandomBytes = (length: number) => Uint8Array
 
-export interface KeyPair {
+interface KeyPair {
   publicKey: Uint8Array
   privateKey: Uint8Array
 }
 
-export interface Session {
+interface Session {
   key: Uint8Array
   sealedKey: Uint8Array
 }

@@ -1,6 +1,6 @@
 import { showBroken } from "./overlay"
 
-export interface ModuleStart {
+interface ModuleStart {
   name: string
   microseconds: number
   error?: unknown

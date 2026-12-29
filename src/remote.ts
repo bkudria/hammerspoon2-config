@@ -21,7 +21,7 @@ const buttonNames = [
   "power",
 ] as const
 
-export type Button = (typeof buttonNames)[number]
+type Button = (typeof buttonNames)[number]
 
 export type Buttons = Partial<Record<Button, () => void>>
 

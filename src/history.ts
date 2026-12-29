@@ -26,7 +26,7 @@ export interface Reading {
 }
 
 // What can be told without the private key. A text copied more than once is counted each time.
-export interface Stats {
+interface Stats {
   clips: number
   formatted: number
   sessions: number

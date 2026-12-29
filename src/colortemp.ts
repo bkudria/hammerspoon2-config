@@ -13,7 +13,7 @@ const solarEvents = {
 type SolarEvent = keyof typeof solarEvents
 
 // The color temperature, in kelvin, as the sun passes each event
-export type Curve = Partial<Record<SolarEvent, number>>
+type Curve = Partial<Record<SolarEvent, number>>
 
 export const neutral = 6500
 
@@ -62,7 +62,7 @@ const eventNames: Record<SolarEvent, { setting: string; rising: string }> = {
 const eventName = (event: SolarEvent, rising: boolean): string =>
   rising ? eventNames[event].rising : eventNames[event].setting
 
-export interface Crossing {
+interface Crossing {
   event: string
   elevation: number
   kelvin: number
@@ -106,7 +106,7 @@ export function targetTemperature(mode: Mode | null, curve: Curve, elevation: nu
 }
 
 // A move from one temperature to another, starting at a moment in milliseconds
-export interface Fade {
+interface Fade {
   fromKelvin: number
   toKelvin: number
   start: number
@@ -123,7 +123,7 @@ export function fadeTemperature(fade: Fade, now: number): number {
   return 1_000_000 / (mireds(fade.fromKelvin) + along * (mireds(fade.toKelvin) - mireds(fade.fromKelvin)))
 }
 
-export interface WhitePoint {
+interface WhitePoint {
   red: number
   green: number
   blue: number

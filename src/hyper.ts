@@ -8,20 +8,20 @@ export type HyperAction = () => HyperResult | Promise<HyperResult>
 
 // An entry that holds an app does the app's default action.
 // One that holds keys is a menu, and its description is the menu's name.
-export type HyperEntry = [description: string, action: HyperAction | App | HyperKeys]
+type HyperEntry = [description: string, action: HyperAction | App | HyperKeys]
 
-export interface HyperKeys {
+interface HyperKeys {
   [key: string]: HyperEntry
 }
 
-export interface Menu {
+interface Menu {
   // The keys that lead to it, as a failure report names them
   key: string
   name: string
   keys: HyperKeys
 }
 
-export interface Run {
+interface Run {
   key: string
   description: string
   action: HyperAction
@@ -92,7 +92,7 @@ export function menuKeys(keys: HyperKeys, path: string[] = []): string[][] {
   })
 }
 
-export interface Binding {
+interface Binding {
   key: string
   description: string
   heldByMacOS: boolean
