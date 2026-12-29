@@ -169,7 +169,7 @@ test("a clip that can't be stored leaves nothing behind, and the next one is rec
   const allowClips = refuseClips(directory)
   assert.throws(() => history.record({ text: "lost", at: 1 }, { html: "<b>lost</b>" }), /refused/)
   const { bytes: _, ...counts } = history.stats()
-  assert.deepEqual(counts, { clips: 0, formatted: 0, sessions: 0 })
+  assert.deepEqual(counts, { clips: 0, formattingRecords: 0, sessions: 0 })
 
   allowClips()
   const kept = history.record({ text: "kept", at: 2 }, { html: "<b>kept</b>" })
@@ -194,7 +194,7 @@ test("a clip that can't be stored later in a session keeps the clips before it",
     ["before", "after"],
   )
   const { bytes: _, ...counts } = history.stats()
-  assert.deepEqual(counts, { clips: 2, formatted: 1, sessions: 1 })
+  assert.deepEqual(counts, { clips: 2, formattingRecords: 1, sessions: 1 })
 })
 
 test("a history can be described without its private key", (t) => {
@@ -207,15 +207,27 @@ test("a history can be described without its private key", (t) => {
   const history = open()
   history.record({ text: "three", at: 3 })
   const { bytes, ...counts } = history.stats()
-  assert.deepEqual(counts, { clips: 3, formatted: 1, sessions: 2 })
+  assert.deepEqual(counts, { clips: 3, formattingRecords: 1, sessions: 2 })
   assert.ok(bytes > 0)
 })
 
+test("two copies of a clip that share its formatting count as one formatting record", (t) => {
+  const { open } = setUp(t)
+  const history = open()
+  const recorded = history.record({ text: "bold", at: 1 }, { html: "<b>bold</b>" })
+  history.record({ ...recorded, at: 2 })
+  const { bytes: _, ...counts } = history.stats()
+  assert.deepEqual(counts, { clips: 2, formattingRecords: 1, sessions: 1 })
+})
+
 test("the description gives the size in the unit that suits it", () => {
-  const stats = { clips: 12345, formatted: 1, sessions: 2 }
-  assert.equal(statsText({ ...stats, bytes: 53_248 }), "12,345 clips, 1 with formatting, from 2 sessions, in 53 KB")
+  const stats = { clips: 12345, formattingRecords: 678, sessions: 2 }
+  assert.equal(
+    statsText({ ...stats, bytes: 53_248 }),
+    "12,345 clips and 678 formatting records, from 2 sessions, in 53 KB",
+  )
   assert.equal(
     statsText({ ...stats, bytes: 12_340_000 }),
-    "12,345 clips, 1 with formatting, from 2 sessions, in 12.3 MB",
+    "12,345 clips and 678 formatting records, from 2 sessions, in 12.3 MB",
   )
 })

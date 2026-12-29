@@ -81,7 +81,7 @@ The cloak is a black cover over one screen, the OLED, named by its `uuid`.
 - The history has one key pair. The private key is in the keychain, which asks for the user's presence at each read, and nowhere else. A new history keeps its private key there before it records anything.
 - Each run of the config makes a session key when it opens the history. It is sealed with the public key, so recording never needs the private key.
 - Clips and formatting are encrypted with the session key. A session's places are numbered, no place is used twice, and the place makes the nonce.
-- Without the private key the file tells how many clips there are, their sizes, how many have formatting, and how they fall into sessions.
+- Without the private key the file tells how many clips there are, their sizes, how many records of formatting there are, and how they fall into sessions.
 - A clip that can't be decrypted is counted and reported, and the rest are still read.
 
 ### Unlocking and pasting

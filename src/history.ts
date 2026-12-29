@@ -25,18 +25,20 @@ export interface Reading {
   richOf: (clip: Clip) => Rich | null
 }
 
-// What can be told without the private key. A text copied more than once is counted each time.
+// What can be told without the private key. A text copied more than once is counted each time,
+// while copies that share their formatting share one record of it.
 interface Stats {
   clips: number
-  formatted: number
+  formattingRecords: number
   sessions: number
   bytes: number
 }
 
-export function statsText({ clips, formatted, sessions, bytes }: Stats): string {
+export function statsText({ clips, formattingRecords, sessions, bytes }: Stats): string {
   const count = (value: number): string => value.toLocaleString("en-US")
   const size = bytes < 1_000_000 ? `${Math.round(bytes / 1000)} KB` : `${(bytes / 1_000_000).toFixed(1)} MB`
-  return `${count(clips)} clips, ${count(formatted)} with formatting, from ${count(sessions)} sessions, in ${size}`
+  const stored = `${count(clips)} clips and ${count(formattingRecords)} formatting records`
+  return `${stored}, from ${count(sessions)} sessions, in ${size}`
 }
 
 // How many random bytes opening a history can take: a private key, a session's key, and the key that seals it
@@ -113,7 +115,7 @@ function inTransaction<T>(database: DatabaseSync, changes: () => T): T {
 const statsQuery = `
   select
     (select count(*) from clips) as clips,
-    (select count(*) from rich) as formatted,
+    (select count(*) from rich) as formattingRecords,
     (select count(*) from sessions) as sessions,
     (select page_count * page_size from pragma_page_count, pragma_page_size) as bytes
 `

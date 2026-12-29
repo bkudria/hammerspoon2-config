@@ -15,7 +15,6 @@ What to do next, one item at a time, small and well-defined items first. `CLAUDE
 
 ## Clipboard history
 
-- Describe the formatting count in `statsText` as stored formatting records. Test two copies of a clip that share one record.
 - Skip reading HTML and RTF when the clipboard has no text. Keep the final change-count check before recording.
 
 The history holds text and its formatting. What it could do next:
