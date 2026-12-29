@@ -1,2 +1,6 @@
 /out/
 /node_modules/
+
+# Secrets, which nothing here needs
+.env
+.env.*
