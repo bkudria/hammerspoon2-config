@@ -1,6 +1,8 @@
 # Backlog
 
-What to do next, one item at a time, small and well-defined items first. `CLAUDE.md` says how an item is worked. Remove completed items in the same commit that completes them.
+What to consider next, one item at a time. Each item is to be considered anew: identify the problem it aims to solve, check if the problem is still there and worth solving, and take the item as guidance, not prescription.
+
+Remove resolved items in the same commit that resolves them.
 
 ## Clipboard writes
 
