@@ -66,7 +66,7 @@ const maxEvents = 1000
 
 // Reads a file as yasnippet does, but turns down what only Emacs can expand
 export function parseSnippet(path: string, content: string): Snippet | Unusable {
-  const { header, body } = splitFile(content)
+  const { header, body } = splitFile(content.replaceAll("\r\n", "\n"))
 
   const key = directive(header, "key") || (path.split("/").at(-1) ?? path)
   if (wordBreak.test(key)) return { key, problem: "its key is not one word" }

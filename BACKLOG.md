@@ -44,7 +44,6 @@ The deck is to stay quiet, showing less and shining less, until it is touched or
 
 ## Snippets
 
-- Normalize CRLF line endings before parsing a snippet so the last line leaves no carriage return in the expansion.
 - Give `createLoan` a way to restore the clipboard immediately. Call it from `hs.onShutdown` on reload or quit if a snippet still holds the clipboard and nothing else has been copied.
 - Warn when one snippet key is a prefix of another. With `sig` and `sig2`, typing `sig` expands it before the `2` can be typed.
 - Expand snippets with fields or Lisp through Emacs: a small frame opens on the snippet, and what it holds when the last field is left is pasted into the app that was in front. A blocking `emacsclient` on a temporary file can carry it, without emacs-everywhere: it exits with status 0 when the snippet is finished, and 1 when it is aborted with `server-edit-abort`.

@@ -30,6 +30,11 @@ test("line breaks around the text are dropped, and those inside it are kept", ()
   assert.equal(parsed("\n\none\n\n  two\n").text, "one\n\n  two")
 })
 
+test("Windows line endings are read as plain line breaks", () => {
+  const content = file("one\n\ntwo$0\n\n").replaceAll("\n", "\r\n")
+  assert.deepEqual(parseSnippet("file-name", content), { key: "k", text: "one\n\ntwo", deletions: 0, left: 0 })
+})
+
 test("$0 says how far from the end the cursor goes, counted in characters as they are seen", () => {
   assert.deepEqual(parsed("[$0]()"), { key: "k", text: "[]()", deletions: 0, left: 3 })
   assert.deepEqual(parsed("a${0}b"), { key: "k", text: "ab", deletions: 0, left: 1 })
