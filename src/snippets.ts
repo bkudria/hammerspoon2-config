@@ -15,9 +15,11 @@ interface Unusable {
 // What a word can't hold: spaces, the characters of keys such as Tab and the arrows, and what opens a bracket or quote
 export const wordBreak = /[\s\p{Cc}\p{Co}([{<"“`]/u
 
+const segmenter = new Intl.Segmenter()
+
 // The characters as they are seen, so that an emoji of several code points counts once, as it does for the Left key
 export function characters(text: string): string[] {
-  return [...new Intl.Segmenter().segment(text)].map(({ segment }) => segment)
+  return [...segmenter.segment(text)].map(({ segment }) => segment)
 }
 
 // Whether yasnippet takes a file for a snippet: not when it is hidden, or a backup of an editor
@@ -42,22 +44,21 @@ function splitFile(content: string): { header: string; body: string } {
   return { header: content.slice(0, bodyAt), body: content.slice(bodyAt).replace(/^(?:[^\S\n]*\n)+|\n+$/g, "") }
 }
 
-// The text that a body expands to, cut in two where the cursor goes, or null when only Emacs can expand it
-function expandedParts(body: string): string[] | null {
-  const parts = [""]
-  const add = (text: string): void => void parts.push((parts.pop() ?? "") + text)
-
+// The text that a body expands to, and how far from its end the cursor goes, or null when only Emacs can expand it
+function expanded(body: string): { text: string; left: number } | null {
+  let text = ""
+  let cursorAt: number | null = null
   let read = 0
   for (const match of body.matchAll(token)) {
-    const [found, literal] = match
-    add(body.slice(read, match.index) + (literal ?? ""))
+    const [found, literal = ""] = match
+    text += body.slice(read, match.index) + literal
     read = match.index + found.length
-    if (literal !== undefined) continue
-    if (!cursor.test(found) || parts.length > 1) return null
-    parts.push("")
+    if (literal) continue
+    if (!cursor.test(found) || cursorAt !== null) return null
+    cursorAt = text.length
   }
-  add(body.slice(read))
-  return parts
+  text += body.slice(read)
+  return { text, left: cursorAt === null ? 0 : characters(text.slice(cursorAt)).length }
 }
 
 // When a callback returns more events than this, Hammerspoon 2 posts none of them
@@ -71,13 +72,11 @@ export function parseSnippet(path: string, content: string): Snippet | Unusable 
   if (wordBreak.test(key)) return { key, problem: "its key is not one word" }
   if (directive(header, "type") === "command") return { key, problem: "it runs Lisp, which needs Emacs" }
 
-  const parts = expandedParts(body)
-  if (!parts) return { key, problem: "it has fields or Lisp, which needs Emacs" }
-  const text = parts.join("")
+  const expansion = expanded(body)
+  if (!expansion) return { key, problem: "it has fields or Lisp, which needs Emacs" }
+  const { text, left } = expansion
   if (!text) return { key, problem: "it has no text" }
-  const [, afterCursor = ""] = parts
   const deletions = characters(key).length - 1
-  const left = characters(afterCursor).length
   // A press and a release for each deletion, for cmd+v and for each move to the left
   const events = 2 * (deletions + 1 + left)
   if (events > maxEvents) return { key, problem: `it needs ${events} events, over the limit of ${maxEvents}` }

@@ -4,8 +4,6 @@ What to do next, one item at a time, small and well-defined items first. `CLAUDE
 
 ## Snippets
 
-- Simplify `expandedParts` in `src/snippets.ts` by accumulating the text and remembering the cursor position. Keep counting cursor movements in visible characters.
-- Reuse one `Intl.Segmenter` across calls to `characters`.
 - Expand snippets with fields or Lisp through Emacs: a small frame opens on the snippet, and what it holds when the last field is left is pasted into the app that was in front. A blocking `emacsclient` on a temporary file can carry it, without emacs-everywhere: it exits with status 0 when the snippet is finished, and 1 when it is aborted with `server-edit-abort`.
 
 ## Color temperature
