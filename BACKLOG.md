@@ -15,7 +15,3 @@ The history holds text and its formatting. What it could do next:
 - Search by the app that a clip was copied from. It is recorded and shown.
 - Record copied files, by path.
 - Record images, with a preview in the chooser. They need a limit on size.
-
-## Keys and apps
-
-- Resolve Hyper menu key names to codes when binding the keys or opening the menu. Preserve support for different names for the same key.
