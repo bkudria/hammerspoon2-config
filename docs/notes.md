@@ -34,8 +34,10 @@ Seen with iTerm2 3.7.11.
 - **It keeps a status for each session: `working`, `waiting`, `done`, `error` or `idle`.** With its Claude Code integration installed, Claude Code's hooks report it by running `it2 handle-agent-hook`. A session with no agent in it has an empty status.
 - `it2`, in the app bundle at `Contents/Resources/utilities/it2`, reads it. `it2 session list --json --format '\(session.status)'` prints every session with its `id`, `tab_id` and `window_id`, and the status as `formatted`.
 - **`it2` works when Hammerspoon 2 starts it with `hs.task`.** The first call took about 3 seconds, and those after it about 50 milliseconds. Whether the wait comes once, or each time either app starts, is unknown.
-- `it2 session focus` with a session's `id` switches iTerm to that session's tab. With another app in front, and from one window to another, it is untried.
-- `it2 monitor variable status` follows the active session only. It accepts `--session all`; whether it then reports every session's changes is unknown.
+- `it2 session focus` with a session's `id` switches iTerm to that session's tab, and puts its window in front of iTerm's others. **It does not bring iTerm forward** when another app is in front. Neither does `it2 app activate`, though it prints "iTerm2 activated". `hs.application.launchOrFocus` after it does, and the session's window is then the one in front.
+- `it2 app get-focus` names iTerm's window only while iTerm is in front. With tmux in control mode, its "Current session" line stays on one session whichever tab is shown; the "Current tab" line follows the tab.
+- `it2 monitor variable status` follows the active session, and prints its value at once, as `Current value: "working"`. With `--session all` it prints nothing at the start, and then a change in any session as `Changed to: "waiting"`, without saying which session.
+- **`it2 monitor variable` exits by itself after 30 seconds without a change**, with "Socket recv failed: Resource temporarily unavailable". One that has printed a change exits the same way, so it can miss the next.
 - With tmux in iTerm's control mode, started by `tmux -CC`, each tmux window is a tab of iTerm's own. A session's `tty` variable is then empty, and `session.tmuxWindowPane` holds the number of its tmux pane.
 
 ## zsh

@@ -8,13 +8,13 @@ The deck is to stay quiet, showing less and shining less, until it is touched or
 
 - Settle on the deck how the clock looks when quiet. It starts as the time alone, in the color of the text.
 - Show the Claude Code sessions on the deck, and jump to one:
-  - The status comes from iTerm, which keeps one for each session; `docs/notes.md` says how to read it. A module of its own holds the sessions, so that a Hyper key or an overlay could show them too.
-  - A button can draw itself from what it shows, as a tile, and a layer can work out its buttons from a list.
+  - The status comes from iTerm, which keeps one for each session; `docs/notes.md` says how to read it. The list is read every 2 seconds: iTerm's monitor exits by itself, and doesn't say which session changed. A module of its own holds the sessions, so that a Hyper key or an overlay could show them too.
+  - The sessions are part of the deck's state, beside the app and the mode. A button can draw itself from that state, as a tile, and a layer can work out its buttons from it. What the deck follows outside itself moves to a module of its own first.
   - Button 1 is a tile with the number of sessions and their statuses. It is blank when no session has a status, and shows a dash when the status can't be read.
   - A session that is waiting, done or failed needs attention, and the tile blinks while any does. When one starts to, a quiet deck lights up for a few seconds, the strip still showing the time, and then goes quiet again.
-  - Pressing the tile opens a menu: one session to a button, those that need attention first, eight at most. The order holds while the menu is open, so that a session can't move under a finger, and each status keeps up.
-  - A session's button brings iTerm forward on its tab and closes the menu. A button with no session closes it, and so do ten seconds without a touch. The dials keep working.
-  - Untried: the jump with another app in front or across windows, whether `it2 monitor variable status --session all` reports every session, and whether a blink shows at the quiet backlight. How the tile and the blink look is to be settled on the deck.
+  - Pressing the tile opens a menu: one session to a button, those that need attention first, eight at most. The order holds while the menu is open, so that a session can't move under a finger, and each status keeps up. The tile's button names the menu that it opens, as a Hyper entry holds keys in place of an action, and the menu is a layer in the list. A blank tile opens nothing.
+  - A session's button brings iTerm forward on its tab and closes the menu: `it2 session focus`, then `hs.application.launchOrFocus`. A button with no session closes it, and so do ten seconds without a touch. The dials keep working.
+  - Untried: whether a blink shows at the quiet backlight. How the tile and the blink look is to be settled on the deck.
 
 ## Snippets
 
