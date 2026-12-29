@@ -3,6 +3,14 @@ import type { Level } from "./level"
 import type { Mode } from "../mode"
 import { reportError } from "../report"
 
+// What the deck works out about itself
+export interface OwnState {
+  // While a control is held, and until a second after the last touch
+  touched: boolean
+  // Until a second after a dial with a level was last turned
+  turning: boolean
+}
+
 // What a layer's condition can ask about
 export interface DeckState {
   // The app in front, when it is one of the listed apps

@@ -1,5 +1,4 @@
 import { appForBundleID } from "../apps"
-import { type After, createDelay } from "../delay"
 import { backlight, buttonSize, type Drawing, drawings, segment, touchedDial } from "./deckface"
 import {
   type Binding,
@@ -23,40 +22,8 @@ import type { Style } from "./gruvbox"
 import type { Level } from "./level"
 import { brightness, contrast } from "./lunar"
 import { onModeChange, savedMode } from "../mode"
+import { createOwnState, type OwnStateKeeper } from "./ownstate"
 import { reportError } from "../report"
-
-interface TemporaryValue<T> {
-  current: () => T | null
-  // Until a second from now, or until it is shown again if it is kept
-  show: (value: T, keep?: boolean) => void
-  clear: () => void
-}
-
-const shownSeconds = 1
-
-export function createTemporaryValue<T>(onEnd: () => void, after?: After): TemporaryValue<T> {
-  let current: T | null = null
-  const delay = createDelay(after)
-
-  const clear = (): void => {
-    delay.cancel()
-    current = null
-  }
-
-  return {
-    current: () => current,
-    show: (value, keep = false) => {
-      clear()
-      current = value
-      if (keep) return
-      delay.start(shownSeconds, () => {
-        clear()
-        onEnd()
-      })
-    },
-    clear,
-  }
-}
 
 interface DeckInteraction {
   gesture: (slot: Slot, gesture: Gesture) => void
@@ -64,18 +31,14 @@ interface DeckInteraction {
 }
 
 // Keeps up with the hands on the deck: whether they touch it, and the dial they turn
-export function createDeckInteraction(
-  handler: GestureHandler,
-  touched: TemporaryValue<true>,
-  turned: TemporaryValue<Dial>,
-): DeckInteraction {
-  const touch = (): void => touched.show(true, handler.anyHeld())
+export function createDeckInteraction(handler: GestureHandler, state: OwnStateKeeper): DeckInteraction {
+  const touch = (): void => state.touch(handler.anyHeld())
 
   return {
     gesture: (slot, gesture) => {
       const control = handler.handle(slot, gesture)?.control
       touch()
-      if (control?.level && gesture.startsWith("turned")) turned.show(control)
+      if (control?.level && gesture.startsWith("turned")) state.turn(control)
     },
     touchStrip: touch,
   }
@@ -225,8 +188,7 @@ export function startDeck(listed: Layer[]): void {
   let style: Style = hs.hostinfo.interfaceStyle()
 
   const find = (slot: Slot): Binding | null => bindingFor(layers.active(), slot)
-  const face = (): Face =>
-    faceOf((slot) => find(slot)?.control ?? null, touched.current() !== null, turned.current(), style)
+  const face = (): Face => faceOf((slot) => find(slot)?.control ?? null, state.current().touched, state.turned(), style)
   const show = soon(
     () => device && display.show(device, face()),
     (error) => reportError(`Could not show the deck: ${error}`),
@@ -236,8 +198,7 @@ export function startDeck(listed: Layer[]): void {
     show()
   }
 
-  const touched = createTemporaryValue<true>(show)
-  const turned = createTemporaryValue<Dial>(show)
+  const state = createOwnState(show)
 
   const update = (change: Partial<DeckState>): void => {
     if (!layers.update(change)) return
@@ -257,13 +218,12 @@ export function startDeck(listed: Layer[]): void {
     (connected) => {
       device = connected
       logLayers(layers.active())
-      listenTo(connected, createDeckInteraction(createGestureHandler(find, log), touched, turned), show)
+      listenTo(connected, createDeckInteraction(createGestureHandler(find, log), state), show)
       showAfresh()
     },
     () => {
       device = null
-      touched.clear()
-      turned.clear()
+      state.forget()
     },
   )
 }
