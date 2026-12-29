@@ -1,6 +1,7 @@
 import type { Arrows } from "./arrows"
+import { stroke } from "./keystrokes"
 
 export const tabArrows: Arrows = {
-  left: () => hs.eventtap.keyStroke(["cmd", "shift"], "["),
-  right: () => hs.eventtap.keyStroke(["cmd", "shift"], "]"),
+  left: stroke("[", "cmd", "shift"),
+  right: stroke("]", "cmd", "shift"),
 }

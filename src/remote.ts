@@ -1,6 +1,7 @@
 import type { App } from "./app"
 import { apps, appForBundleID } from "./apps"
 import { reportError } from "./report"
+import { stroke } from "./keystrokes"
 
 declare global {
   // What the remote's buttons call, through hs2. A global keeps where this file is out of their commands.
@@ -28,7 +29,7 @@ export type Buttons = Partial<Record<Button, () => void>>
 
 // What a button means in a listed app that gives it no meaning of its own
 const defaults: Buttons = {
-  back: () => hs.eventtap.keyStroke([], "escape"),
+  back: stroke("escape"),
 }
 
 function isButton(name: string): name is Button {

@@ -1,28 +1,29 @@
 import type { App } from "../app"
 import { tabArrows } from "../tabs"
+import { stroke, typeText } from "../keystrokes"
 
 export const chrome = {
   bundleID: "com.google.Chrome",
   arrows: tabArrows,
   // macOS's own shortcut for an app's next window
-  whenFrontmost: () => hs.eventtap.keyStroke(["cmd"], "`"),
+  whenFrontmost: stroke("`", "cmd"),
   // The texts typed are commands of SurfingKeys, an extension
   buttons: {
-    playpause: () => hs.eventtap.keyStroke([], "space"),
-    tapup: () => hs.eventtap.keyStrokes("!rUp"),
-    tapdown: () => hs.eventtap.keyStrokes("!rDown"),
+    playpause: stroke("space"),
+    tapup: typeText("!rUp"),
+    tapdown: typeText("!rDown"),
     // Scrolls a page down
-    tapleft: () => hs.eventtap.keyStrokes("!rLeft"),
+    tapleft: typeText("!rLeft"),
     // Closes the tab, or on Imgur goes to the next item
-    tapright: () => hs.eventtap.keyStrokes("!rRight"),
+    tapright: typeText("!rRight"),
     // Reopens the tab closed last
-    back: () => hs.eventtap.keyStroke(["cmd", "shift"], "t"),
+    back: stroke("t", "cmd", "shift"),
     // Removes what sticks to the page as it scrolls
-    mute: () => hs.eventtap.keyStrokes("__"),
+    mute: typeText("__"),
     // Zoom the page in and out
-    plus: () => hs.eventtap.keyStrokes("zi"),
-    minus: () => hs.eventtap.keyStrokes("zo"),
+    plus: typeText("zi"),
+    minus: typeText("zo"),
     // Reloads the page without its cache
-    screen: () => hs.eventtap.keyStroke(["cmd", "shift"], "r"),
+    screen: stroke("r", "cmd", "shift"),
   },
 } satisfies App

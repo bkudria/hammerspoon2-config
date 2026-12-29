@@ -10,6 +10,7 @@ import { blank, clock, turningMeter } from "./src/deck/deckface"
 import type { Layer } from "./src/deck/decklayers"
 import { sessionButtons, sessionsTile } from "./src/deck/sessiontiles"
 import { type HyperKeys, startHyper } from "./src/hyper"
+import { stroke } from "./src/keystrokes"
 import { startLinks } from "./src/links"
 import { brightness, contrast } from "./src/deck/lunar"
 import { chooseMode } from "./src/mode"
@@ -21,7 +22,7 @@ import { volume } from "./src/deck/volume"
 import { maximize, moveToScreen } from "./src/window"
 
 export const hyperKeys: HyperKeys = {
-  ";": ["Open the emoji picker", () => hs.eventtap.keyStroke(["cmd", "ctrl"], "space")],
+  ";": ["Open the emoji picker", stroke("space", "cmd", "ctrl")],
   "`": ["Show the time", showTime],
   "1": ["Show the date", showDate],
 

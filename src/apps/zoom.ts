@@ -1,14 +1,15 @@
 import type { App } from "../app"
+import { stroke } from "../keystrokes"
 
 export const zoom = {
   bundleID: "us.zoom.xos",
   buttons: {
-    back: () => hs.eventtap.keyStroke(["cmd"], "q"),
+    back: stroke("q", "cmd"),
   },
   // Global shortcuts in Zoom's settings, so Zoom takes them whichever app is in front
   buttonsWhileRunning: {
-    microphone: () => hs.eventtap.keyStroke(["cmd", "shift"], "a"),
+    microphone: stroke("a", "cmd", "shift"),
     // Starts and stops the video
-    screen: () => hs.eventtap.keyStroke(["cmd", "shift"], "v"),
+    screen: stroke("v", "cmd", "shift"),
   },
 } satisfies App
