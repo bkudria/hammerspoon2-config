@@ -112,14 +112,15 @@ The cloak is a black cover over one screen, the OLED, named by its `uuid`.
 ## The deck
 
 - Only a Stream Deck Plus is used. It can be connected and disconnected at any time.
-- Layers are listed from the highest down, each with an optional condition. A condition can ask about the app in front, the mode, and the deck's own state: whether it is touched, whether a dial is turning, and whether it is quiet.
+- Layers are listed from the highest down, each with an optional condition. A condition can ask about the app in front, the mode, and the deck's own state: whether it is touched, whether a dial is turning, whether it is quiet, and whether it is dark.
 - The first active layer that lists a button or dial answers for it. A layer can also cover the buttons or the dials: those it doesn't list then answer to nothing, whatever the layers below list.
 - A layer can give the backlight, and the picture of the whole strip. The first active layer that gives one decides it. With no layer giving a backlight it is full, and with none giving a strip, the strip shows the level above each dial.
 - The deck is touched while a control is held, and for a second after the last touch. A dial with a level is turning for a second after it was last turned.
 - The deck is quiet from two minutes after the last touch, and before the first touch since the config loaded or the deck was connected. A touch ends it, and acts as it would at any other time.
+- The deck is dark while the screens are asleep or the Mac is locked.
 - A control that is held keeps the answer it was pressed with, even if the layers change before it is released.
 - A dial turns its level by 5, from 0 to 100. Turning a muted volume up unmutes it.
-- As the layers are listed, the backlight follows the screens' brightness and contrast, and is full while the deck is touched. While a dial is turning, its meter fills the strip. While the deck is quiet, the backlight is low and the strip shows only the time.
+- As the layers are listed, the backlight follows the screens' brightness and contrast, and is full while the deck is touched. While a dial is turning, its meter fills the strip. While the deck is quiet, the backlight is low and the strip shows only the time. While it is dark, the backlight is off, the strip is blank and the buttons answer to nothing; the dials still turn their levels.
 
 ### Levels
 

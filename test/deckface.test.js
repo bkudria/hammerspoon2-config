@@ -4,6 +4,7 @@ const test = require("node:test")
 const assert = require("node:assert/strict")
 const {
   backlight,
+  blank,
   buttonElements,
   clock,
   dialView,
@@ -108,6 +109,13 @@ test("the turning meter is only the background when no dial is turning", () => {
   const picture = turningMeter(resting)
   assert.equal(picture.length, 1)
   assert.equal(picture[0].fillColor.hex, "#32302f")
+})
+
+test("a blank strip is black all over, in either style", () => {
+  const picture = blank({ style: "light", turned: volume, time: new Date() })
+  assert.equal(picture.length, 1)
+  assert.equal(picture[0].fillColor.hex, "#000000")
+  assert.equal(picture[0].frame, undefined)
 })
 
 test("the clock shows the time alone, across the middle of the strip", () => {

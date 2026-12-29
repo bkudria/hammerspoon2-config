@@ -122,6 +122,8 @@ function meterOn(dial: Dial | null, layout: Layout, style: Style): HSCanvasEleme
 
 export const turningMeter: Strip = ({ turned, style }) => meterOn(turned, whole, style)
 
+export const blank: Strip = () => [block("#000000")]
+
 export const clock: Strip = ({ time, style }) => {
   const palette = gruvbox[style]
   return [

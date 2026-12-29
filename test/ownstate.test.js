@@ -66,9 +66,9 @@ test("a touch and a turn each end in their own time", () => {
   pass(0.5)
   touch(false)
   pass(0.5)
-  assert.deepEqual(current(), { touched: true, turning: false, quiet: false })
+  assert.deepEqual(current(), { touched: true, turning: false, quiet: false, dark: false })
   pass(0.5)
-  assert.deepEqual(current(), { touched: false, turning: false, quiet: false })
+  assert.deepEqual(current(), { touched: false, turning: false, quiet: false, dark: false })
 })
 
 test("the deck is quiet from two minutes after its last touch, until the next one", () => {
@@ -84,12 +84,12 @@ test("the deck is quiet from two minutes after its last touch, until the next on
   assert.equal(changes(), told + 1)
 
   touch(false)
-  assert.deepEqual(current(), { touched: true, turning: false, quiet: false })
+  assert.deepEqual(current(), { touched: true, turning: false, quiet: false, dark: false })
 })
 
 test("a deck that has not been touched is quiet", () => {
   const { current } = ownState()
-  assert.deepEqual(current(), { touched: false, turning: false, quiet: true })
+  assert.deepEqual(current(), { touched: false, turning: false, quiet: true, dark: false })
 })
 
 test("a deck with a control held is not quiet, however long it is held", () => {
@@ -119,6 +119,31 @@ test("a change that its timer missed is told when the state is worked out again"
   assert.equal(changes(), told + 1)
 })
 
+test("the deck is dark while the screens are asleep or the Mac is locked, until both have ended", () => {
+  const { power, current, changes } = ownState()
+  assert.equal(current().dark, false)
+
+  power({ asleep: true })
+  assert.equal(current().dark, true)
+  assert.equal(changes(), 1)
+  power({ locked: true })
+  power({ asleep: false })
+  assert.equal(current().dark, true)
+  assert.equal(changes(), 1)
+
+  power({ locked: false })
+  assert.equal(current().dark, false)
+  assert.equal(changes(), 2)
+})
+
+test("a dark deck stays dark when what was touched and turned is forgotten", () => {
+  const { power, touch, forget, current } = ownState()
+  power({ locked: true })
+  touch(false)
+  forget()
+  assert.deepEqual(current(), { touched: false, turning: false, quiet: true, dark: true })
+})
+
 test("each change is told once, when it happens", () => {
   const { touch, turn, pass, changes } = ownState()
   touch(false)
@@ -141,7 +166,7 @@ test("what is forgotten is gone at once, and nothing ends later", () => {
   touch(true)
   turn(volume)
   forget()
-  assert.deepEqual(current(), { touched: false, turning: false, quiet: true })
+  assert.deepEqual(current(), { touched: false, turning: false, quiet: true, dark: false })
   assert.equal(turned(), null)
 
   const told = changes()

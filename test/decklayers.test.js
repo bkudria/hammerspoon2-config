@@ -112,7 +112,7 @@ test("every gesture is logged with the layer and control that answer, or that no
     "dial 4 turned right: Volume, from base",
     "button 1 pressed: Go, from base",
     "button 1 released: Go, from base",
-    "button 7 pressed: no layer lists it",
+    "button 7 pressed: no layer answers for it",
   ])
 })
 

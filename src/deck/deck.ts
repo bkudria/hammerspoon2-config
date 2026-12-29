@@ -168,6 +168,15 @@ function followDevice(onConnect: (device: HSStreamDeckDevice) => void, onDisconn
   if (!current) log("waiting for a Stream Deck Plus")
 }
 
+// Keeps the deck's state up with the screens' sleep and the Mac's lock
+function followPower(state: OwnStateKeeper): void {
+  hs.power.on("screensDidSleep", () => state.power({ asleep: true }))
+  hs.power.on("screensDidWake", () => state.power({ asleep: false }))
+  hs.power.on("screensDidLock", () => state.power({ locked: true }))
+  hs.power.on("screensDidUnlock", () => state.power({ locked: false }))
+  state.power({ locked: hs.power.isScreenLocked })
+}
+
 // Gives a Stream Deck Plus the layers' controls, whenever one is connected
 export function startDeck(listed: Layer[]): void {
   const frontApp = appForBundleID(hs.application.frontmost()?.bundleID ?? null)
@@ -210,6 +219,7 @@ export function startDeck(listed: Layer[]): void {
     showAfresh()
   })
   everyMinute(show)
+  followPower(state)
   for (const level of levelsShown(listed)) level.watch(show)
 
   followDevice(

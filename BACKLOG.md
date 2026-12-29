@@ -7,12 +7,6 @@ What to do next, one item at a time, small and well-defined items first. `CLAUDE
 The deck is to stay quiet, showing less and shining less, until it is touched or a session needs attention. These build on each other, in this order.
 
 - Settle on the deck how the clock looks when quiet. It starts as the time alone, in the color of the text.
-- Make the deck dark while the screens are asleep or the Mac is locked: it shows nothing and its buttons do nothing. Dials still turn their levels. It is one more layer, above the rest, on one more state of the deck's own:
-
-  ```ts
-  { name: "dark", when: (deck) => deck.dark, backlight: 0, strip: blank, covers: ["buttons"] },
-  ```
-
 - Show the Claude Code sessions on the deck, and jump to one:
   - The status comes from iTerm, which keeps one for each session; `docs/notes.md` says how to read it. A module of its own holds the sessions, so that a Hyper key or an overlay could show them too.
   - A button can draw itself from what it shows, as a tile, and a layer can work out its buttons from a list.

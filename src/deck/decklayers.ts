@@ -12,6 +12,8 @@ export interface OwnState {
   turning: boolean
   // From two minutes after the last touch, and before the first
   quiet: boolean
+  // While the screens are asleep or the Mac is locked
+  dark: boolean
 }
 
 // What a layer's condition can ask about
@@ -167,7 +169,9 @@ export function createGestureHandler(
     if (gesture === "pressed") held.set(name, binding)
     if (gesture === "released") held.delete(name)
 
-    log(`${name} ${gesture}: ${binding ? `${binding.control.label}, from ${binding.layer}` : "no layer lists it"}`)
+    log(
+      `${name} ${gesture}: ${binding ? `${binding.control.label}, from ${binding.layer}` : "no layer answers for it"}`,
+    )
     if (!binding) return null
 
     if (gesture === "pressed") void runPress(name, binding.control, reportFailure)
