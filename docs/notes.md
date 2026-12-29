@@ -33,6 +33,7 @@ Seen with iTerm2 3.7.11.
 
 - **It keeps a status for each session: `working`, `waiting`, `done`, `error` or `idle`.** With its Claude Code integration installed, Claude Code's hooks report it by running `it2 handle-agent-hook`. A session with no agent in it has an empty status.
 - `it2`, in the app bundle at `Contents/Resources/utilities/it2`, reads it. `it2 session list --json --format '\(session.status)'` prints every session with its `id`, `tab_id` and `window_id`, and the status as `formatted`.
+- `--format` takes several variables in one string, as in `'\(session.status)|\(session.path)'`. `session.path` is the session's working directory, and it is given with tmux in control mode too.
 - **`it2` works when Hammerspoon 2 starts it with `hs.task`.** The first call took about 3 seconds, and those after it about 50 milliseconds. Whether the wait comes once, or each time either app starts, is unknown.
 - `it2 session focus` with a session's `id` switches iTerm to that session's tab, and puts its window in front of iTerm's others. **It does not bring iTerm forward** when another app is in front. Neither does `it2 app activate`, though it prints "iTerm2 activated". `hs.application.launchOrFocus` after it does, and the session's window is then the one in front.
 - `it2 app get-focus` names iTerm's window only while iTerm is in front. With tmux in control mode, its "Current session" line stays on one session whichever tab is shown; the "Current tab" line follows the tab.

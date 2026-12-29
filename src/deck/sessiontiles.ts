@@ -1,7 +1,7 @@
 import { block, buttonElements, buttonSize, textFont } from "./deckface"
-import type { Tile } from "./decklayers"
+import { buttonNumbers, type LayerButtons, type DeckState, type Tile } from "./decklayers"
 import { gruvbox, type Palette } from "./gruvbox"
-import { needsAttention, type Session } from "../sessions"
+import { byUrgency, focusSession, needsAttention, type Session } from "../sessions"
 
 function colorOf(status: string, palette: Palette): string {
   const colors: Record<string, string> = {
@@ -12,6 +12,14 @@ function colorOf(status: string, palette: Palette): string {
   }
   return colors[status] ?? palette.faint
 }
+
+const circle = (hex: string, center: { x: number; y: number }, radius: number): HSCanvasElement => ({
+  type: "circle",
+  action: "fill",
+  fillColor: { hex },
+  center,
+  radius,
+})
 
 const margin = 12
 const widestStep = 26
@@ -24,13 +32,7 @@ function circles(sessions: Session[], palette: Palette, blink: boolean): HSCanva
   const first = (buttonSize.w - (sessions.length - 1) * step) / 2
   return sessions.flatMap(({ status }, index) => {
     if (blink && needsAttention(status)) return []
-    return {
-      type: "circle",
-      action: "fill",
-      fillColor: { hex: colorOf(status, palette) },
-      center: { x: first + index * step, y: circlesAt },
-      radius: step * 0.4,
-    }
+    return circle(colorOf(status, palette), { x: first + index * step, y: circlesAt }, step * 0.4)
   })
 }
 
@@ -72,3 +74,47 @@ export const sessionsTile: Tile = ({ deck: { sessions, blink }, style }) => {
   if (sessions.length === 0) return buttonElements(null, style)
   return [block(palette.background), ...(blink ? [] : mascotBlocks()), ...circles(sessions, palette, blink)]
 }
+
+const statusAt = { x: buttonSize.w / 2, y: 24 }
+const statusRadius = 8
+
+// What a session is called on its button: by its folder, where that has a name
+const titleOf = ({ folder, name }: Session): string => folder || name
+
+const title = (session: Session, palette: Palette): HSCanvasElement => ({
+  type: "text",
+  text: titleOf(session),
+  textFont,
+  textSize: 18,
+  textAlignment: "center",
+  textColor: { hex: palette.text },
+  frame: { x: 6, y: 42, w: buttonSize.w - 12, h: 72 },
+})
+
+// A session's status over the name of its folder, as they are now. In a blink, the status of one that needs attention is left out.
+function sessionTile(id: string): Tile {
+  return ({ deck: { sessions, blink }, style }) => {
+    const session = sessions?.find((found) => found.id === id)
+    if (!session) return buttonElements(null, style)
+
+    const palette = gruvbox[style]
+    const hidden = blink && needsAttention(session.status)
+    const status = circle(colorOf(session.status, palette), statusAt, statusRadius)
+    return [block(palette.background), ...(hidden ? [] : [status]), title(session, palette)]
+  }
+}
+
+// A button for each session, the most urgent first, which jumps to it
+export function createSessionButtons(jump: (id: string) => void | Promise<unknown>) {
+  return ({ sessions }: Pick<DeckState, "sessions">): LayerButtons =>
+    Object.fromEntries(
+      byUrgency(sessions ?? [])
+        .slice(0, buttonNumbers.length)
+        .map((session, index) => [
+          index + 1,
+          { label: titleOf(session), tile: sessionTile(session.id), press: () => jump(session.id) },
+        ]),
+    )
+}
+
+export const sessionButtons = createSessionButtons(focusSession)

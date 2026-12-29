@@ -4,9 +4,9 @@ const test = require("node:test")
 const assert = require("node:assert/strict")
 const { buttonElements } = require("../out/src/deck/deckface")
 const { gruvbox } = require("../out/src/deck/gruvbox")
-const { sessionsTile } = require("../out/src/deck/sessiontiles")
+const { createSessionButtons, sessionsTile } = require("../out/src/deck/sessiontiles")
 
-const session = (id, status) => ({ id, name: `name of ${id}`, status })
+const session = (id, status) => ({ id, name: `name of ${id}`, status, folder: `folder of ${id}` })
 const showing = (sessions, style = "dark", blink = false) => ({
   style,
   turned: null,
@@ -97,4 +97,69 @@ test("in a blink, the mascot and the circles of the sessions that need attention
   assert.deepEqual(mascot(blinked), [])
   assert.deepEqual(circles(blinked), [steady[0], steady[2]])
   assert.equal(blinked[0].fillColor.hex, gruvbox.dark.background)
+})
+
+// The buttons of the menu for these sessions, and the sessions that their presses jumped to
+function menuOf(sessions) {
+  const jumps = []
+  const buttons = createSessionButtons((id) => jumps.push(id))({ sessions })
+  return { buttons, jumps }
+}
+
+test("the sessions get the buttons by urgency, eight at most", () => {
+  const statuses = ["working", "idle", "waiting", "working", "done", "idle", "working", "idle", "error", "working"]
+  const { buttons } = menuOf(statuses.map((status, index) => session(`${index}`, status)))
+  assert.deepEqual(Object.keys(buttons), ["1", "2", "3", "4", "5", "6", "7", "8"])
+  assert.deepEqual(
+    Object.values(buttons).map(({ label }) => label),
+    [2, 4, 8, 0, 1, 3, 5, 6].map((id) => `folder of ${id}`),
+  )
+})
+
+test("with no sessions, or with the sessions unknown, the menu has no buttons", () => {
+  assert.deepEqual(menuOf([]).buttons, {})
+  assert.deepEqual(menuOf(null).buttons, {})
+})
+
+test("pressing a session's button jumps to that session", () => {
+  const { buttons, jumps } = menuOf([session("a", "working"), session("b", "waiting")])
+  buttons[1].press()
+  assert.deepEqual(jumps, ["b"])
+})
+
+test("a session's button shows a circle in the color of its status over the name of its folder, as they are now", () => {
+  const { buttons } = menuOf([session("a", "working")])
+  const tile = buttons[1].tile(showing([{ id: "a", name: "renamed", status: "waiting", folder: "moved" }]))
+  assert.deepEqual(texts(tile), ["moved"])
+  assert.deepEqual(
+    circles(tile).map(({ fillColor }) => fillColor.hex),
+    [gruvbox.dark.yellow],
+  )
+  assert.equal(tile[0].fillColor.hex, gruvbox.dark.background)
+
+  const [circle] = circles(tile)
+  const name = tile.find(({ type }) => type === "text")
+  assert.ok(circle.center.y + circle.radius <= name.frame.y)
+})
+
+test("a session whose folder has no name shows its own name", () => {
+  const nameless = { id: "a", name: "config", status: "working", folder: "" }
+  const { buttons } = menuOf([nameless])
+  assert.equal(buttons[1].label, "config")
+  assert.deepEqual(texts(buttons[1].tile(showing([nameless]))), ["config"])
+})
+
+test("in a blink, the circle on the button of a session that needs attention is not drawn", () => {
+  const { buttons } = menuOf([session("a", "waiting"), session("b", "working")])
+  const sessions = [session("a", "waiting"), session("b", "working")]
+  const [waiting, working] = [1, 2].map((number) => buttons[number].tile(showing(sessions, "dark", true)))
+  assert.deepEqual(circles(waiting), [])
+  assert.deepEqual(texts(waiting), ["folder of a"])
+  assert.equal(circles(working).length, 1)
+})
+
+test("the button of a session that is gone, or can't be read, is blank", () => {
+  const { buttons } = menuOf([session("a", "working")])
+  assert.deepEqual(buttons[1].tile(showing([session("b", "working")])), buttonElements(null, "dark"))
+  assert.deepEqual(buttons[1].tile(showing(null)), buttonElements(null, "dark"))
 })

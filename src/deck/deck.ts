@@ -4,6 +4,7 @@ import {
   backlightOf,
   type Binding,
   bindingFor,
+  type Button,
   type ButtonNumber,
   createGestureHandler,
   createLayers,
@@ -33,11 +34,19 @@ interface DeckInteraction {
 export function createDeckInteraction(handler: GestureHandler, state: OwnStateKeeper): DeckInteraction {
   const touch = (): void => state.touch(handler.anyHeld())
 
+  // Any button closes an open menu, and otherwise opens the one that it names
+  const pressButton = (button: Button | undefined, menuWasOpen: boolean): void => {
+    if (menuWasOpen) state.closeMenu()
+    else if (button?.opens) state.openMenu(button.opens)
+  }
+
   return {
     gesture: (slot, gesture) => {
+      const menuWasOpen = state.current().menu !== null
       const control = handler.handle(slot, gesture)?.control
       touch()
       if (control?.level && gesture.startsWith("turned")) state.turn(control)
+      if (slot.kind === "button" && gesture === "pressed") pressButton(control, menuWasOpen)
     },
     touchStrip: touch,
   }

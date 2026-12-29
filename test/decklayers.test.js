@@ -217,3 +217,55 @@ test("the layers give the state as it was last updated", () => {
   layers.update({ mode: "media" })
   assert.deepEqual(layers.state(), { app: null, mode: "media" })
 })
+
+const labelOf = (layers, number) => bindingFor(layers.active(), button(number))?.control.label ?? null
+const labelled = (labels) => Object.fromEntries(labels.map((label, index) => [index + 1, { label }]))
+// A menu whose buttons are the items of a list
+const list = {
+  name: "list",
+  when: ({ menu }) => menu === "list",
+  buttons: ({ items }) => labelled(items),
+  covers: ["buttons"],
+}
+
+test("a layer that works its buttons out does so from the state as it is when the layer becomes active", () => {
+  const layers = createLayers([list, base], { menu: null, items: ["a", "b"] })
+  assert.equal(labelOf(layers, 1), "Go")
+
+  layers.update({ menu: "list", items: ["b", "c"] })
+  assert.deepEqual(
+    [1, 2, 3].map((number) => labelOf(layers, number)),
+    ["b", "c", null],
+  )
+})
+
+test("the buttons that a layer worked out hold while it is active, and are worked out again the next time", () => {
+  const layers = createLayers([list, base], { menu: "list", items: ["a", "b"] })
+  assert.equal(layers.update({ items: ["b", "a"] }), false)
+  assert.deepEqual(
+    [1, 2].map((number) => labelOf(layers, number)),
+    ["a", "b"],
+  )
+
+  layers.update({ menu: null })
+  layers.update({ menu: "list" })
+  assert.deepEqual(
+    [1, 2].map((number) => labelOf(layers, number)),
+    ["b", "a"],
+  )
+})
+
+test("a layer whose buttons can't be worked out has none, and the failure is reported once", () => {
+  const failures = []
+  const broken = {
+    name: "broken",
+    buttons: () => {
+      throw new Error("no list")
+    },
+  }
+  const layers = createLayers([broken, base], { app: null, mode: null }, (message) => failures.push(message))
+  assert.equal(labelOf(layers, 1), "Go")
+  layers.update({ mode: "media" })
+  assert.equal(failures.length, 1)
+  assert.match(failures[0], /broken.*no list/)
+})

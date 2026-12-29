@@ -7,6 +7,18 @@ export interface Session {
   name: string
   // What iTerm calls it: working, waiting, done, error or idle
   status: string
+  // The name of the folder of the repository that it runs in, or of its own folder outside one. Empty when not known.
+  folder: string
+}
+
+type IsRepository = (directory: string) => boolean
+
+function folderName(path: string, isRepository: IsRepository): string {
+  const names = path.split("/").filter((name) => name !== "")
+  const directories = names.map((_, index) => `/${names.slice(0, index + 1).join("/")}`)
+  // With no repository found, -1 names the last folder, which is its own
+  const repository = directories.findLastIndex(isRepository)
+  return names.at(repository) ?? ""
 }
 
 interface Listed {
@@ -21,15 +33,17 @@ function isListed(entry: unknown): entry is Listed {
   return typeof id === "string" && typeof name === "string" && typeof formatted === "string"
 }
 
-// Takes what `it2 session list --json` prints when the status is what it was asked to format.
+// Takes what `it2 session list --json` prints when it was asked to format the status, a bar, and the folder.
 // A session with no agent in it has an empty status.
-export function parseSessions(output: string): Session[] {
+export function parseSessions(output: string, isRepository: IsRepository = () => false): Session[] {
   const parsed: unknown = JSON.parse(output)
   if (!Array.isArray(parsed)) throw new Error("unexpected output from it2")
 
   return parsed.flatMap((entry: unknown) => {
     if (!isListed(entry)) throw new Error("unexpected output from it2")
-    return entry.formatted === "" ? [] : [{ id: entry.id, name: entry.name, status: entry.formatted }]
+    const [status = "", ...path] = entry.formatted.split("|")
+    if (status === "") return []
+    return { id: entry.id, name: entry.name, status, folder: folderName(path.join("|"), isRepository) }
   })
 }
 
@@ -56,6 +70,7 @@ interface Means {
   // Gives what `it2 session list --json` prints
   read: () => Promise<string>
   every: (seconds: number, action: () => void) => unknown
+  isRepository?: IsRepository
   reportFailure?: (message: string) => void
 }
 
@@ -70,7 +85,7 @@ interface Keeper {
 const readEverySeconds = 2
 
 // Keeps up with iTerm's sessions by reading the list again and again. A reading that keeps failing is reported once.
-export function createSessions({ read, every, reportFailure = reportError }: Means): Keeper {
+export function createSessions({ read, every, isRepository, reportFailure = reportError }: Means): Keeper {
   let known: Session[] | null = null
   // What a new reading is compared with, so that one that failed in between hides no session
   let lastRead: Session[] | null = null
@@ -98,7 +113,7 @@ export function createSessions({ read, every, reportFailure = reportError }: Mea
 
   const readList = async (): Promise<Session[] | null> => {
     try {
-      const found = parseSessions(await read())
+      const found = parseSessions(await read(), isRepository)
       failing = false
       return found
     } catch (error) {
@@ -142,15 +157,26 @@ async function listFromIterm(): Promise<string> {
   // With iTerm not running there are no sessions
   if (!hs.application.matchingBundleID(iterm.bundleID)) return "[]"
 
-  const { stdout } = await hs.task.runAsync(it2(), ["session", "list", "--json", "--format", "\\(session.status)"], {
-    timeout: answerSeconds,
-  })
+  const { stdout } = await hs.task.runAsync(
+    it2(),
+    ["session", "list", "--json", "--format", "\\(session.status)|\\(session.path)"],
+    {
+      timeout: answerSeconds,
+    },
+  )
   return stdout
+}
+
+// Shows the session's tab, and then brings iTerm forward, which its own tool doesn't
+export async function focusSession(id: string): Promise<void> {
+  await hs.task.runAsync(it2(), ["session", "focus", id], { timeout: answerSeconds })
+  await hs.application.launchOrFocus(iterm.bundleID)
 }
 
 export const sessions = createSessions({
   read: listFromIterm,
   every: (seconds, action) => hs.timer.doEvery(seconds, action),
+  isRepository: (directory) => hs.fs.exists(`${directory}/.git`),
 })
 
 function statusesOf(found: Session[] | null): string {

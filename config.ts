@@ -8,7 +8,7 @@ import { toggleConsole } from "./src/console"
 import { followScreens, startDeck } from "./src/deck/deck"
 import { blank, clock, turningMeter } from "./src/deck/deckface"
 import type { Layer } from "./src/deck/decklayers"
-import { sessionsTile } from "./src/deck/sessiontiles"
+import { sessionButtons, sessionsTile } from "./src/deck/sessiontiles"
 import { type HyperKeys, startHyper } from "./src/hyper"
 import { startLinks } from "./src/links"
 import { brightness, contrast } from "./src/deck/lunar"
@@ -63,14 +63,19 @@ const hyperKeys: HyperKeys = {
 
 const deckLayers: Layer[] = [
   { name: "dark", when: (deck) => deck.dark, backlight: 0, strip: blank, covers: ["buttons"] },
+  { name: "sessions menu", when: (deck) => deck.menu === "sessions", buttons: sessionButtons, covers: ["buttons"] },
   { name: "touched", when: (deck) => deck.touched, backlight: 100 },
   { name: "turning", when: (deck) => deck.turning, strip: turningMeter },
   { name: "nudged", when: (deck) => deck.nudged, backlight: followScreens },
   { name: "quiet", when: (deck) => deck.quiet, backlight: 4, strip: clock },
   {
+    name: "sessions",
+    when: (deck) => deck.sessions === null || deck.sessions.length > 0,
+    buttons: { 1: { label: "Sessions", tile: sessionsTile, opens: "sessions" } },
+  },
+  {
     name: "base",
     backlight: followScreens,
-    buttons: { 1: { label: "Sessions", tile: sessionsTile } },
     dials: {
       1: { label: "Brightness", level: brightness },
       2: { label: "Contrast", level: contrast },

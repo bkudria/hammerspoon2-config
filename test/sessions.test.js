@@ -12,26 +12,49 @@ const {
 } = require("../out/src/sessions")
 const { createTestClock } = require("./support/test-clock")
 
-// As `it2 session list --json` prints them, with the status as what was formatted
+// As `it2 session list --json` prints them, with the status and the folder as what was formatted
 const listed = (...sessions) =>
   JSON.stringify(
-    sessions.map(([id, name, formatted]) => ({ id, name, formatted, tab_id: "1", window_id: "pty-1", cols: 80 })),
+    sessions.map(([id, name, status, path = `/Users/me/code/${name}`]) => ({
+      id,
+      name,
+      formatted: `${status}|${path}`,
+      tab_id: "1",
+      window_id: "pty-1",
+      cols: 80,
+    })),
   )
 
-const session = (id, status) => ({ id, name: `name of ${id}`, status })
+const session = (id, status) => ({ id, name: `name of ${id}`, status, folder: `folder of ${id}` })
 
-test("each session with a status is read, with its name", () => {
-  assert.deepEqual(parseSessions(listed(["a", "config", "working"], ["b", "notes", "waiting"])), [
-    { id: "a", name: "config", status: "working" },
-    { id: "b", name: "notes", status: "waiting" },
+test("each session with a status is read, with its name and the name of its folder", () => {
+  assert.deepEqual(parseSessions(listed(["a", "config", "working"], ["b", "notes", "waiting", "/tmp/scratch"])), [
+    { id: "a", name: "config", status: "working", folder: "config" },
+    { id: "b", name: "notes", status: "waiting", folder: "scratch" },
   ])
 })
 
 test("a session with no agent in it has no status, and is left out", () => {
   assert.deepEqual(parseSessions(listed(["a", "~", ""], ["b", "notes", "idle"])), [
-    { id: "b", name: "notes", status: "idle" },
+    { id: "b", name: "notes", status: "idle", folder: "notes" },
   ])
   assert.deepEqual(parseSessions("[]"), [])
+})
+
+test("a session inside a repository takes the name of the repository's folder, the nearest one", () => {
+  const inside = listed(["a", "config", "working", "/Users/me/code/project/vendor/library/src"])
+  const folderWith = (...repositories) =>
+    parseSessions(inside, (directory) => repositories.includes(directory))[0].folder
+  assert.equal(folderWith("/Users/me/code/project"), "project")
+  assert.equal(folderWith("/Users/me/code/project", "/Users/me/code/project/vendor/library"), "library")
+  assert.equal(folderWith("/Users/me/code/project/vendor/library/src"), "src")
+  assert.equal(folderWith(), "src")
+})
+
+test("a session whose folder is not known, or is the root, has no folder name", () => {
+  const folders = (output) => parseSessions(output, () => true).map(({ folder }) => folder)
+  assert.deepEqual(folders(listed(["a", "config", "working", ""], ["b", "notes", "idle", "/"])), ["", ""])
+  assert.deepEqual(folders('[{"id":"a","name":"config","formatted":"idle"}]'), [""])
 })
 
 test("output that does not list sessions is an error", () => {
@@ -117,7 +140,7 @@ test("the sessions are unknown until they are read, and then those that iTerm li
   assert.equal(sessions.current(), null)
 
   await start()
-  assert.deepEqual(sessions.current(), [{ id: "a", name: "config", status: "working" }])
+  assert.deepEqual(sessions.current(), [{ id: "a", name: "config", status: "working", folder: "config" }])
   assert.deepEqual(told, [[]])
 })
 
@@ -224,4 +247,16 @@ test("a listener that fails is reported, and the others and the reading go on", 
   await pass(2)
   assert.deepEqual(told, [[], ["a"]])
   assert.equal(late.length, 2)
+})
+
+test("the sessions are given the folders of the repositories that they are in", async () => {
+  const clock = createTestClock()
+  const sessions = createSessions({
+    read: async () => listed(["a", "config", "working", "/Users/me/code/project/src"]),
+    every: clock.every,
+    isRepository: (directory) => directory === "/Users/me/code/project",
+  })
+  sessions.start()
+  await settle()
+  assert.equal(sessions.current()[0].folder, "project")
 })

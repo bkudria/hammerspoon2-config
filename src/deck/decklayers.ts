@@ -19,6 +19,8 @@ export interface OwnState {
   blink: boolean
   // For five seconds after a session starts to need attention
   nudged: boolean
+  // The menu that a button opened, until it is closed or ten seconds have passed without a touch
+  menu: string | null
 }
 
 // What the deck follows outside itself
@@ -37,6 +39,8 @@ export interface Button {
   label: string
   press?: () => void | Promise<unknown>
   tile?: Tile
+  // The menu that a press opens, which a layer can then ask about
+  opens?: string
 }
 
 export interface Dial extends Button {
@@ -67,11 +71,14 @@ export type Strip = (showing: Showing) => HSCanvasElement[]
 // Gives the picture of a button, 120 by 120, in place of its label
 export type Tile = (showing: Showing) => HSCanvasElement[]
 
+export type LayerButtons = Partial<Record<ButtonNumber, Button>>
+
 export interface Layer {
   name: string
   // Always, when left out
   when?: (state: DeckState) => boolean
-  buttons?: Partial<Record<ButtonNumber, Button>>
+  // Given as a function, they are worked out from the state when the layer becomes active, and hold while it is
+  buttons?: LayerButtons | ((state: DeckState) => LayerButtons)
   dials?: Partial<Record<DialNumber, Dial>>
   // From 0 to 100
   backlight?: number | (() => number)
@@ -80,6 +87,9 @@ export interface Layer {
   // The kinds of control that it keeps from the layers below, but for those it lists itself
   covers?: ("buttons" | "dials")[]
 }
+
+// A layer whose buttons have been worked out
+export type ActiveLayer = Omit<Layer, "buttons"> & { buttons?: LayerButtons }
 
 // A place on the deck that a layer can list a control for
 export type Slot = { kind: "button"; number: ButtonNumber } | { kind: "dial"; number: DialNumber }
@@ -110,22 +120,41 @@ export function activeLayers(layers: Layer[], state: DeckState, reportFailure: R
 
 interface Layers {
   // From the highest down
-  active: () => Layer[]
+  active: () => ActiveLayer[]
   // Answers whether other layers are active now
   update: (change: Partial<DeckState>) => boolean
   state: () => DeckState
 }
 
-export function createLayers(layers: Layer[], start: DeckState): Layers {
+export function createLayers(layers: Layer[], start: DeckState, reportFailure: Report = reportError): Layers {
   let state = start
-  let active = activeLayers(layers, state)
+  const workedOut = new Map<Layer, ActiveLayer>()
+
+  const workOut = ({ buttons, ...layer }: Layer): ActiveLayer => {
+    if (typeof buttons !== "function") return { ...layer, buttons }
+    try {
+      return { ...layer, buttons: buttons(state) }
+    } catch (error) {
+      reportFailure(`The buttons of the deck's ${layer.name} layer failed: ${error}`)
+      return layer
+    }
+  }
+
+  const settle = (): ActiveLayer[] => {
+    const active = activeLayers(layers, state, reportFailure)
+    for (const layer of workedOut.keys()) if (!active.includes(layer)) workedOut.delete(layer)
+    for (const layer of active) if (!workedOut.has(layer)) workedOut.set(layer, workOut(layer))
+    return active.flatMap((layer) => workedOut.get(layer) ?? [])
+  }
+
+  let active = settle()
 
   return {
     active: () => active,
     update: (change) => {
       state = { ...state, ...change }
       const before = active
-      active = activeLayers(layers, state)
+      active = settle()
       return active.length !== before.length || active.some((layer, index) => layer !== before[index])
     },
     state: () => state,
@@ -135,21 +164,21 @@ export function createLayers(layers: Layer[], start: DeckState): Layers {
 const fullBacklight = 100
 
 // The layers are listed from the highest down
-export function backlightOf(active: Layer[]): number {
+export function backlightOf(active: ActiveLayer[]): number {
   const given = active.find((layer) => layer.backlight !== undefined)?.backlight ?? fullBacklight
   return typeof given === "function" ? given() : given
 }
 
-export function stripOf(active: Layer[]): Strip | null {
+export function stripOf(active: ActiveLayer[]): Strip | null {
   return active.find(({ strip }) => strip)?.strip ?? null
 }
 
-function controlIn({ buttons, dials }: Layer, slot: Slot): Control | undefined {
+function controlIn({ buttons, dials }: ActiveLayer, slot: Slot): Control | undefined {
   return slot.kind === "button" ? buttons?.[slot.number] : dials?.[slot.number]
 }
 
 // The layers are listed from the highest down
-export function bindingFor(active: Layer[], slot: Slot): Binding | null {
+export function bindingFor(active: ActiveLayer[], slot: Slot): Binding | null {
   for (const layer of active) {
     const control = controlIn(layer, slot)
     if (control) return { layer: layer.name, control }
