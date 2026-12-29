@@ -7,7 +7,12 @@ const { gruvbox } = require("../out/src/deck/gruvbox")
 const { sessionsTile } = require("../out/src/deck/sessiontiles")
 
 const session = (id, status) => ({ id, name: `name of ${id}`, status })
-const showing = (sessions, style = "dark") => ({ style, turned: null, time: new Date(), deck: { sessions } })
+const showing = (sessions, style = "dark", blink = false) => ({
+  style,
+  turned: null,
+  time: new Date(),
+  deck: { sessions, blink },
+})
 
 const texts = (elements) => elements.filter(({ type }) => type === "text").map(({ text }) => text)
 const circles = (elements) => elements.filter(({ type }) => type === "circle")
@@ -83,4 +88,13 @@ test("the circles sit side by side on the button, however many sessions there ar
       if (index > 0) assert.ok(circle.center.x - drawn[index - 1].center.x >= 2 * radius, `${count} don't overlap`)
     }
   }
+})
+
+test("in a blink, the mascot and the circles of the sessions that need attention are not drawn", () => {
+  const sessions = [session("a", "working"), session("b", "waiting"), session("c", "idle"), session("d", "done")]
+  const steady = circles(sessionsTile(showing(sessions)))
+  const blinked = sessionsTile(showing(sessions, "dark", true))
+  assert.deepEqual(mascot(blinked), [])
+  assert.deepEqual(circles(blinked), [steady[0], steady[2]])
+  assert.equal(blinked[0].fillColor.hex, gruvbox.dark.background)
 })

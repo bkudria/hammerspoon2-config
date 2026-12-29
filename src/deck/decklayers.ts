@@ -15,6 +15,8 @@ export interface OwnState {
   quiet: boolean
   // While the screens are asleep or the Mac is locked
   dark: boolean
+  // Every other second while a session needs attention
+  blink: boolean
 }
 
 // What the deck follows outside itself

@@ -1,7 +1,7 @@
 import { block, buttonElements, buttonSize, textFont } from "./deckface"
 import type { Tile } from "./decklayers"
 import { gruvbox, type Palette } from "./gruvbox"
-import type { Session } from "../sessions"
+import { needsAttention, type Session } from "../sessions"
 
 function colorOf(status: string, palette: Palette): string {
   const colors: Record<string, string> = {
@@ -17,17 +17,21 @@ const margin = 12
 const widestStep = 26
 const circlesAt = 90
 
-// A circle for each session, side by side in the middle, and smaller when there are many
-function circles(sessions: Session[], palette: Palette): HSCanvasElement[] {
+// A circle for each session, side by side in the middle, and smaller when there are many.
+// In a blink, those of the sessions that need attention are left out.
+function circles(sessions: Session[], palette: Palette, blink: boolean): HSCanvasElement[] {
   const step = Math.min(widestStep, (buttonSize.w - 2 * margin) / sessions.length)
   const first = (buttonSize.w - (sessions.length - 1) * step) / 2
-  return sessions.map(({ status }, index) => ({
-    type: "circle",
-    action: "fill",
-    fillColor: { hex: colorOf(status, palette) },
-    center: { x: first + index * step, y: circlesAt },
-    radius: step * 0.4,
-  }))
+  return sessions.flatMap(({ status }, index) => {
+    if (blink && needsAttention(status)) return []
+    return {
+      type: "circle",
+      action: "fill",
+      fillColor: { hex: colorOf(status, palette) },
+      center: { x: first + index * step, y: circlesAt },
+      radius: step * 0.4,
+    }
+  })
 }
 
 // Claude Code's mascot as its banner draws it, where each mark is twice as tall as it is wide
@@ -61,10 +65,10 @@ const dash = (palette: Palette): HSCanvasElement => ({
   frame: { x: 0, y: 26, w: buttonSize.w, h: 64 },
 })
 
-// The mascot, over the status of each session
-export const sessionsTile: Tile = ({ deck: { sessions }, style }) => {
+// The mascot, over the status of each session. In a blink, the mascot is left out.
+export const sessionsTile: Tile = ({ deck: { sessions, blink }, style }) => {
   const palette = gruvbox[style]
   if (!sessions) return [block(palette.background), dash(palette)]
   if (sessions.length === 0) return buttonElements(null, style)
-  return [block(palette.background), ...mascotBlocks(), ...circles(sessions, palette)]
+  return [block(palette.background), ...(blink ? [] : mascotBlocks()), ...circles(sessions, palette, blink)]
 }

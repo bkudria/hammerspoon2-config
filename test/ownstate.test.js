@@ -17,6 +17,9 @@ function ownState() {
 
 const minutes = (count) => count * 60
 
+// A deck that has not been touched, with nothing going on around it
+const resting = { touched: false, turning: false, quiet: true, dark: false, blink: false }
+
 test("the deck is touched until a second after its last touch", () => {
   const { touch, current, pass } = ownState()
   assert.equal(current().touched, false)
@@ -66,9 +69,9 @@ test("a touch and a turn each end in their own time", () => {
   pass(0.5)
   touch(false)
   pass(0.5)
-  assert.deepEqual(current(), { touched: true, turning: false, quiet: false, dark: false })
+  assert.deepEqual(current(), { ...resting, touched: true, quiet: false })
   pass(0.5)
-  assert.deepEqual(current(), { touched: false, turning: false, quiet: false, dark: false })
+  assert.deepEqual(current(), { ...resting, quiet: false })
 })
 
 test("the deck is quiet from two minutes after its last touch, until the next one", () => {
@@ -84,12 +87,12 @@ test("the deck is quiet from two minutes after its last touch, until the next on
   assert.equal(changes(), told + 1)
 
   touch(false)
-  assert.deepEqual(current(), { touched: true, turning: false, quiet: false, dark: false })
+  assert.deepEqual(current(), { ...resting, touched: true, quiet: false })
 })
 
 test("a deck that has not been touched is quiet", () => {
   const { current } = ownState()
-  assert.deepEqual(current(), { touched: false, turning: false, quiet: true, dark: false })
+  assert.deepEqual(current(), resting)
 })
 
 test("a deck with a control held is not quiet, however long it is held", () => {
@@ -141,7 +144,7 @@ test("a dark deck stays dark when what was touched and turned is forgotten", () 
   power({ locked: true })
   touch(false)
   forget()
-  assert.deepEqual(current(), { touched: false, turning: false, quiet: true, dark: true })
+  assert.deepEqual(current(), { ...resting, dark: true })
 })
 
 test("each change is told once, when it happens", () => {
@@ -166,10 +169,59 @@ test("what is forgotten is gone at once, and nothing ends later", () => {
   touch(true)
   turn(volume)
   forget()
-  assert.deepEqual(current(), { touched: false, turning: false, quiet: true, dark: false })
+  assert.deepEqual(current(), resting)
   assert.equal(turned(), null)
 
   const told = changes()
   pass(5)
   assert.equal(changes(), told)
+})
+
+test("while a session needs attention the deck blinks: every other second, from a second after", () => {
+  const { attend, current, pass, changes } = ownState()
+  attend(true)
+  assert.equal(current().blink, false)
+  assert.equal(changes(), 0)
+
+  pass(1)
+  assert.equal(current().blink, true)
+  assert.equal(changes(), 1)
+  pass(1)
+  assert.equal(current().blink, false)
+  pass(1)
+  assert.equal(current().blink, true)
+  assert.equal(changes(), 3)
+})
+
+test("the blink ends at once when no session needs attention, and nothing changes later", () => {
+  const { attend, current, pass, changes } = ownState()
+  attend(true)
+  pass(1)
+  attend(false)
+  assert.equal(current().blink, false)
+
+  const told = changes()
+  pass(5)
+  assert.equal(changes(), told)
+})
+
+test("hearing again that a session needs attention doesn't start the blink over", () => {
+  const { attend, current, pass } = ownState()
+  attend(true)
+  pass(1)
+  pass(0.5)
+  attend(true)
+  assert.equal(current().blink, true)
+  pass(0.5)
+  assert.equal(current().blink, false)
+})
+
+test("a deck goes on blinking when what was touched and turned is forgotten", () => {
+  const { attend, forget, current, pass } = ownState()
+  attend(true)
+  pass(1)
+  forget()
+  assert.equal(current().blink, true)
+  pass(1)
+  assert.equal(current().blink, false)
 })

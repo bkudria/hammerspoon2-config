@@ -207,7 +207,7 @@ export function startDeck(listed: Layer[]): void {
     if (layers.update(change)) logLayers(layers.active())
     show()
   }
-  followSurroundings(update)
+  followSurroundings(update, state)
   hs.hostinfo.on("interfaceStyle", () => {
     style = hs.hostinfo.interfaceStyle()
     show()

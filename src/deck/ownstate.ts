@@ -10,6 +10,8 @@ export interface OwnStateKeeper {
   forget: () => void
   // What the Mac says of its screens and its lock
   power: (change: Partial<Power>) => void
+  // Whether any session needs attention
+  attend: (needed: boolean) => void
   // Works the state out again, for when a timer may have missed its time
   refresh: () => void
 }
@@ -24,14 +26,22 @@ interface Past extends Power {
   touchedAt: number | null
   held: boolean
   lastTurn: { at: number; dial: Dial } | null
+  // Since when a session has needed attention
+  attentionAt: number | null
 }
 
 const untouched = { touchedAt: null, held: false, lastTurn: null }
 
 const lingerMs = 1000
 const quietAfterMs = 2 * 60 * 1000
+const blinkMs = 1000
 
-function stateAt(now: number, { touchedAt, held, lastTurn, asleep, locked }: Past): OwnState & { turned: Dial | null } {
+const blinksSince = (attentionAt: number, now: number): number => Math.floor((now - attentionAt) / blinkMs)
+
+function stateAt(
+  now: number,
+  { touchedAt, held, lastTurn, asleep, locked, attentionAt }: Past,
+): OwnState & { turned: Dial | null } {
   const since = (at: number | null): number => (at === null ? Infinity : now - at)
   const turning = since(lastTurn?.at ?? null) < lingerMs
 
@@ -41,25 +51,27 @@ function stateAt(now: number, { touchedAt, held, lastTurn, asleep, locked }: Pas
     turned: turning && lastTurn ? lastTurn.dial : null,
     quiet: !held && since(touchedAt) >= quietAfterMs,
     dark: asleep || locked,
+    blink: attentionAt !== null && blinksSince(attentionAt, now) % 2 === 1,
   }
 }
 
 // The times at which the state changes by itself
-function changesOf({ touchedAt, held, lastTurn }: Past): number[] {
+function changesOf({ touchedAt, held, lastTurn, attentionAt }: Past, now: number): number[] {
   return [
     ...(held || touchedAt === null ? [] : [touchedAt + lingerMs, touchedAt + quietAfterMs]),
     ...(lastTurn ? [lastTurn.at + lingerMs] : []),
+    ...(attentionAt === null ? [] : [attentionAt + (blinksSince(attentionAt, now) + 1) * blinkMs]),
   ]
 }
 
 // Works the deck's own state out from when it was last touched and turned, and tells of each change in it
 export function createOwnState(onChange: () => void, now: () => number = Date.now, after?: After): OwnStateKeeper {
-  let past: Past = { ...untouched, asleep: false, locked: false }
+  let past: Past = { ...untouched, asleep: false, locked: false, attentionAt: null }
   let told = stateAt(now(), past)
   const nextChange = createDelay(after)
 
   const settle = (): void => {
-    const ahead = changesOf(past).filter((at) => at > now())
+    const ahead = changesOf(past, now()).filter((at) => at > now())
     // Before the change is told, so that a failure there doesn't keep the state from changing again
     if (ahead.length > 0) nextChange.start((Math.min(...ahead) - now()) / 1000, settle)
     else nextChange.cancel()
@@ -85,6 +97,7 @@ export function createOwnState(onChange: () => void, now: () => number = Date.no
     turn: (dial) => record({ lastTurn: { at: now(), dial } }),
     forget: () => record(untouched),
     power: record,
+    attend: (needed) => record({ attentionAt: needed ? (past.attentionAt ?? now()) : null }),
     refresh: settle,
   }
 }
