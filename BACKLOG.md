@@ -59,7 +59,6 @@ The deck is to stay quiet, showing less and shining less, until it is touched or
 The history holds text and its formatting. What it could do next:
 
 - Construct the clipboard components together once the database opens. Keep their references local, replace the nullable globals and `opened()` checks, and give the Hyper key a single toggle that handles startup and failure.
-- Avoid splitting an entire clip into an array to count its lines for the chooser. Count line breaks directly or cache the preview metadata.
 - Delete a clip from the chooser, for a secret that was recorded by mistake.
 - Read and decrypt a long history in batches, newest first, giving Hammerspoon 2 time to handle other events between batches. Loading in one go holds it up for 2 to 3 seconds at 100,000 clips.
 - Search by the app that a clip was copied from. It is recorded and shown.
@@ -73,7 +72,6 @@ The history holds text and its formatting. What it could do next:
 
 ## Sessions
 
-- Have `folderName` walk up from the session's directory until it finds a `.git`. Fall back explicitly to the original folder's name when none is found.
 - Report a failed jump when `hs.application.launchOrFocus` resolves to `false` after `it2` has selected the session's tab.
 
 ## Color temperature
