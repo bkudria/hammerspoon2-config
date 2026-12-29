@@ -136,6 +136,9 @@ export function startTyper({ directory, except }: { directory: string; except: A
     word = ""
   })
 
+  // The delay that puts the clipboard back doesn't outlive the config
+  hs.onShutdown = () => clipboard.end()
+
   console.log(`Typer: ${snippets.size} snippets (${[...snippets.keys()].join(", ")})`)
   for (const problem of collected.problems) console.log(`Typer: left out ${problem}`)
 }

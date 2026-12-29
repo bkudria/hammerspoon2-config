@@ -89,3 +89,23 @@ test("what another app copies between two texts is what comes back", () => {
   pass(0.5)
   assert.equal(world.held, "copied")
 })
+
+test("the original can be put back before the delay is over, and only once", () => {
+  const { world, loan, pass } = setUp()
+  loan.lend("first")
+  loan.end()
+  assert.equal(world.held, "original")
+  const { changeCount } = world
+  pass(1)
+  assert.equal(world.changeCount, changeCount)
+})
+
+test("ending early leaves alone what another app copied, and a clipboard that was not lent", () => {
+  const { world, loan, copy } = setUp()
+  loan.end()
+  assert.equal(world.changeCount, 7)
+  loan.lend("first")
+  copy("copied")
+  loan.end()
+  assert.equal(world.held, "copied")
+})
