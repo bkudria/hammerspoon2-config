@@ -7,7 +7,7 @@ import { startColorTemperature } from "./src/colortemp"
 import { toggleConsole } from "./src/console"
 import { startDeck } from "./src/deck"
 import type { Layer } from "./src/decklayers"
-import { Hyper } from "./src/hyper"
+import { type HyperKeys, startHyper } from "./src/hyper"
 import { startLinks } from "./src/links"
 import { brightness, contrast } from "./src/lunar"
 import { chooseMode } from "./src/mode"
@@ -17,7 +17,7 @@ import { startTyper } from "./src/typer"
 import { volume } from "./src/volume"
 import { maximize, moveToScreen } from "./src/window"
 
-const keyProblems = Hyper({
+const hyperKeys: HyperKeys = {
   ";": ["Open the emoji picker", () => hs.eventtap.keyStroke(["cmd", "ctrl"], "space")],
   "`": ["Show the time", showTime],
   "1": ["Show the date", showDate],
@@ -56,7 +56,7 @@ const keyProblems = Hyper({
   right: ["Right, as the app in front means it", arrow("right")],
   up: ["Up, as the app in front means it", arrow("up")],
   down: ["Down, as the app in front means it", arrow("down")],
-})
+}
 
 const deckLayers: Layer[] = [
   {
@@ -75,7 +75,7 @@ const deckLayers: Layer[] = [
 ]
 
 reportStartup(
-  keyProblems,
+  startHyper(hyperKeys),
   startModules({
     clipboard: () => startClipboardHistory({ unlockedMinutes: 5 }),
     clock: startHourlyTime,

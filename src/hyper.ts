@@ -11,7 +11,7 @@ export type HyperAction = () => HyperResult | Promise<HyperResult>
 // One that holds keys is a menu, and its description is the menu's name.
 type HyperEntry = [description: string, action: HyperAction | App | HyperKeys]
 
-interface HyperKeys {
+export interface HyperKeys {
   [key: string]: HyperEntry
 }
 
@@ -176,7 +176,7 @@ function press(key: string, entry: HyperEntry): void {
 }
 
 // Binds the keys, and returns what is wrong with them
-export function Hyper(keys: HyperKeys): string[] {
+export function startHyper(keys: HyperKeys): string[] {
   hyperKeys = keys
 
   const bindings = Object.entries(keys).map(([key, entry]) => ({
