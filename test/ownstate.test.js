@@ -29,7 +29,6 @@ const resting = {
   blink: false,
   slowBlink: false,
   nudged: false,
-  menu: null,
 }
 
 test("the deck is touched until 30 seconds after its last touch", () => {
@@ -301,55 +300,4 @@ test("a nudge during a nudge makes it last 5 seconds from then", () => {
   assert.equal(current().nudged, true)
   pass(2)
   assert.equal(current().nudged, false)
-})
-
-test("a menu that is opened stays open until a minute after the last touch", () => {
-  const { touch, openMenu, current, pass, changes } = ownState()
-  touch(false)
-  const told = changes()
-  openMenu("sessions")
-  assert.equal(current().menu, "sessions")
-  assert.equal(changes(), told + 1)
-
-  pass(40)
-  touch(false)
-  pass(59)
-  assert.equal(current().menu, "sessions")
-  pass(1)
-  assert.equal(current().menu, null)
-})
-
-test("a menu stays open for as long as a control is held", () => {
-  const { touch, openMenu, current, pass } = ownState()
-  touch(true)
-  openMenu("sessions")
-  pass(minutes(5))
-  assert.equal(current().menu, "sessions")
-
-  touch(false)
-  pass(minutes(1))
-  assert.equal(current().menu, null)
-})
-
-test("a menu that is closed is closed at once, and one that closed by itself doesn't open with a later touch", () => {
-  const { touch, openMenu, closeMenu, current, pass, changes } = ownState()
-  touch(false)
-  openMenu("sessions")
-  const told = changes()
-  closeMenu()
-  assert.equal(current().menu, null)
-  assert.equal(changes(), told + 1)
-
-  openMenu("sessions")
-  pass(minutes(1))
-  touch(false)
-  assert.equal(current().menu, null)
-})
-
-test("a menu is closed when what was touched and turned is forgotten", () => {
-  const { touch, openMenu, forget, current } = ownState()
-  touch(false)
-  openMenu("sessions")
-  forget()
-  assert.equal(current().menu, null)
 })

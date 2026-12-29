@@ -1,0 +1,223 @@
+"use strict"
+
+const test = require("node:test")
+const assert = require("node:assert/strict")
+const { gruvbox } = require("../out/src/deck/gruvbox")
+const { anyBlinks, createSessionButtons, nudgeLights } = require("../out/src/deck/sessiontiles")
+
+const session = (id, status) => ({ id, name: `name of ${id}`, status, folder: `folder of ${id}` })
+const showing = (style = "dark", blink = false, slowBlink = blink) => ({
+  style,
+  time: new Date(),
+  deck: { blink, slowBlink },
+})
+
+// The buttons for these sessions, the sessions that their presses jumped to, and how often they dismissed them
+function buttonsFor(sessions, sessionsStale = false) {
+  const pressed = { jumps: [], dismissals: 0 }
+  const buttons = createSessionButtons(
+    (id) => pressed.jumps.push(id),
+    () => pressed.dismissals++,
+  )({ sessions, sessionsStale })
+  return { buttons, pressed }
+}
+
+// The tile of the one session with this status
+const tileOf = (status, ...shown) => buttonsFor([session("a", status)]).buttons[1].tile(showing(...shown))
+
+const labels = (buttons) => Object.values(buttons).map(({ label }) => label)
+const texts = (elements) => elements.filter(({ type }) => type === "text")
+const border = (elements) => elements.find(({ action }) => action === "stroke") ?? null
+
+test("each session that is not working has a button, the most urgent first", () => {
+  const statuses = ["done", "working", "idle", "error", "background", "waiting"]
+  const { buttons } = buttonsFor(statuses.map((status) => session(status, status)))
+  assert.deepEqual(Object.keys(buttons), ["1", "2", "3", "4", "5"])
+  assert.deepEqual(
+    labels(buttons),
+    ["error", "waiting", "idle", "background", "done"].map((status) => `folder of ${status}`),
+  )
+})
+
+test("only the eight most urgent sessions have a button", () => {
+  const statuses = ["done", "idle", "idle", "idle", "idle", "done", "idle", "idle", "waiting", "idle"]
+  const { buttons } = buttonsFor(statuses.map((status, index) => session(`${index}`, status)))
+  assert.deepEqual(Object.keys(buttons), ["1", "2", "3", "4", "5", "6", "7", "8"])
+  assert.deepEqual(
+    labels(buttons),
+    [8, 1, 2, 3, 4, 6, 7, 9].map((id) => `folder of ${id}`),
+  )
+})
+
+test("with no session that has a button, there are no buttons", () => {
+  assert.deepEqual(buttonsFor([]).buttons, {})
+  assert.deepEqual(buttonsFor([session("a", "working")]).buttons, {})
+})
+
+test("pressing a session's button jumps to that session", () => {
+  const { buttons, pressed } = buttonsFor([session("a", "idle"), session("b", "waiting")])
+  buttons[1].press()
+  assert.deepEqual(pressed, { jumps: ["b"], dismissals: 0 })
+})
+
+test("a session's tile is the name of its folder, inside a border in the color of its status", () => {
+  const colors = { error: "red", waiting: "blue", idle: "faint", background: "purple", done: "green" }
+  for (const style of ["dark", "light"]) {
+    for (const [status, color] of Object.entries(colors)) {
+      const tile = tileOf(status, style)
+      assert.equal(tile[0].fillColor.hex, gruvbox[style].background)
+      assert.equal(border(tile).strokeColor.hex, gruvbox[style][color], `${status} is ${color} when ${style}`)
+      assert.deepEqual(
+        texts(tile).map(({ text, textColor }) => [text, textColor.hex]),
+        [["folder of a", gruvbox[style].text]],
+      )
+    }
+  }
+})
+
+test("each status has a color of its own", () => {
+  for (const style of ["dark", "light"]) {
+    const colors = ["error", "waiting", "idle", "background", "done"].map(
+      (status) => border(tileOf(status, style)).strokeColor.hex,
+    )
+    assert.equal(new Set(colors).size, 5)
+  }
+})
+
+test("the border runs along the edge of the button, and the name is inside it", () => {
+  const tile = tileOf("idle")
+  const { frame, strokeWidth } = border(tile)
+  // A line is drawn half to each side of the frame it follows
+  const outer = { x: frame.x - strokeWidth / 2, y: frame.y - strokeWidth / 2 }
+  assert.deepEqual(outer, { x: 0, y: 0 })
+  assert.deepEqual([frame.w + strokeWidth, frame.h + strokeWidth], [120, 120])
+
+  const [name] = texts(tile)
+  assert.ok(name.frame.x >= strokeWidth && name.frame.x + name.frame.w <= 120 - strokeWidth)
+  assert.ok(name.frame.y >= strokeWidth && name.frame.y + name.frame.h <= 120 - strokeWidth)
+})
+
+test("a session whose folder has no name shows its own name", () => {
+  const nameless = { id: "a", name: "config", status: "idle", folder: "" }
+  const { buttons } = buttonsFor([nameless])
+  assert.equal(buttons[1].label, "config")
+  assert.deepEqual(
+    texts(buttons[1].tile(showing())).map(({ text }) => text),
+    ["config"],
+  )
+})
+
+test("in a blink, the border of a session that is waiting is not drawn, and its name stays", () => {
+  const steady = tileOf("waiting", "dark", false, true)
+  const blinked = tileOf("waiting", "dark", true, false)
+  assert.notEqual(border(steady), null)
+  assert.equal(border(blinked), null)
+  assert.deepEqual(texts(blinked), texts(steady))
+  assert.equal(blinked[0].fillColor.hex, gruvbox.dark.background)
+})
+
+test("a session that is done blinks slowly", () => {
+  assert.notEqual(border(tileOf("done", "dark", true, false)), null)
+  assert.equal(border(tileOf("done", "dark", false, true)), null)
+})
+
+test("a session with any other status doesn't blink", () => {
+  for (const status of ["error", "idle", "background"]) {
+    assert.notEqual(border(tileOf(status, "dark", true, true)), null, `${status} keeps its border`)
+  }
+})
+
+test("the deck has a session to blink for while one that has a button is waiting or done", () => {
+  const blinksFor = (...statuses) =>
+    anyBlinks({ sessions: statuses.map((status, index) => session(`${index}`, status)), sessionsStale: false })
+  assert.equal(blinksFor("idle", "waiting"), true)
+  assert.equal(blinksFor("done"), true)
+  assert.equal(blinksFor("error", "idle", "background", "working"), false)
+  assert.equal(blinksFor(), false)
+  assert.equal(blinksFor("idle", "idle", "idle", "idle", "idle", "idle", "idle", "idle", "done"), false)
+})
+
+// A nudged deck with these sessions, and in these blinks
+const nudged = (statuses, blinks = {}) => ({
+  sessions: statuses.map((status, index) => session(`${index}`, status)),
+  sessionsStale: false,
+  nudged: true,
+  blink: false,
+  slowBlink: false,
+  ...blinks,
+})
+
+test("a nudge lights the deck while the border of the first blinking session is drawn", () => {
+  const quickFirst = ["done", "idle", "waiting"]
+  assert.equal(nudgeLights(nudged(quickFirst)), true)
+  assert.equal(nudgeLights(nudged(quickFirst, { blink: true })), false)
+  assert.equal(nudgeLights(nudged(quickFirst, { slowBlink: true })), true)
+
+  const slowOnly = ["idle", "done"]
+  assert.equal(nudgeLights(nudged(slowOnly)), true)
+  assert.equal(nudgeLights(nudged(slowOnly, { blink: true })), true)
+  assert.equal(nudgeLights(nudged(slowOnly, { slowBlink: true })), false)
+})
+
+test("a session that failed doesn't blink, so the light keeps time with the blinking session after it", () => {
+  assert.equal(nudgeLights(nudged(["error", "waiting"], { blink: true })), false)
+  assert.equal(nudgeLights(nudged(["error", "waiting"])), true)
+})
+
+test("with no session blinking, a nudge lights the deck steadily when one has failed, and not at all otherwise", () => {
+  for (const blinks of [{}, { blink: true }, { slowBlink: true }, { blink: true, slowBlink: true }]) {
+    assert.equal(nudgeLights(nudged(["idle", "error"], blinks)), true)
+    assert.equal(nudgeLights(nudged(["idle", "background", "working"], blinks)), false)
+    assert.equal(nudgeLights(nudged([], blinks)), false)
+  }
+})
+
+test("a deck that is not nudged is not lit, whatever its sessions", () => {
+  assert.equal(nudgeLights({ ...nudged(["error", "waiting"]), nudged: false }), false)
+})
+
+// The tile of the one session with this status, when it is stale
+const staleTileOf = (status, ...shown) => buttonsFor([session("a", status)], true).buttons[1].tile(showing(...shown))
+
+test("stale sessions keep their buttons, with the border and the name in one gray", () => {
+  const statuses = ["done", "idle", "error", "waiting"]
+  const { buttons } = buttonsFor(
+    statuses.map((status) => session(status, status)),
+    true,
+  )
+  assert.deepEqual(
+    labels(buttons),
+    ["error", "waiting", "idle", "done"].map((status) => `folder of ${status}`),
+  )
+
+  for (const style of ["dark", "light"]) {
+    for (const status of statuses) {
+      const tile = staleTileOf(status, style)
+      const { background, faint } = gruvbox[style]
+      assert.equal(tile[0].fillColor.hex, background)
+      assert.equal(border(tile).strokeColor.hex, faint)
+      assert.deepEqual(
+        texts(tile).map(({ text, textColor }) => [text, textColor.hex]),
+        [["folder of a", faint]],
+      )
+    }
+  }
+})
+
+test("a stale session's border doesn't blink", () => {
+  for (const status of ["waiting", "done"]) {
+    assert.notEqual(border(staleTileOf(status, "dark", true, true)), null)
+  }
+})
+
+test("pressing a stale session's button dismisses the stale sessions, and jumps nowhere", () => {
+  const { buttons, pressed } = buttonsFor([session("a", "idle"), session("b", "waiting")], true)
+  buttons[2].press()
+  assert.deepEqual(pressed, { jumps: [], dismissals: 1 })
+})
+
+test("stale sessions give the deck nothing to blink for, and a nudge no light", () => {
+  const stale = { ...nudged(["error", "waiting", "done"]), sessionsStale: true }
+  assert.equal(anyBlinks(stale), false)
+  assert.equal(nudgeLights(stale), false)
+})

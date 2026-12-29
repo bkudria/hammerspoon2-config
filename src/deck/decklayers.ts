@@ -16,14 +16,12 @@ export interface OwnState {
   quiet: boolean
   // While the screens are asleep or the Mac is locked
   dark: boolean
-  // In and out, every 0.4 seconds, while a session needs attention
+  // In and out, every 0.4 seconds, while a session blinks
   blink: boolean
   // The same, at half the pace
   slowBlink: boolean
-  // For five seconds after a session starts to need attention
+  // For five seconds after a session calls
   nudged: boolean
-  // The menu that a button opened, until it is closed or a minute has passed without a touch
-  menu: string | null
 }
 
 // What the deck follows outside itself
@@ -31,8 +29,10 @@ export interface Surroundings {
   // The app in front, when it is one of the listed apps
   app: App | null
   mode: Mode | null
-  // Null while they can't be read
-  sessions: Session[] | null
+  // As they were last read
+  sessions: Session[]
+  // While they can't be read
+  sessionsStale: boolean
 }
 
 // What a layer's condition can ask about
@@ -46,10 +46,6 @@ interface Pressable {
 
 export interface Button extends Pressable {
   tile?: Tile
-  // The menu that a press opens, which a layer can then ask about
-  opens?: string
-  // Whether what it stands for is no longer there, so that it answers to nothing
-  gone?: (state: DeckState) => boolean
 }
 
 export interface Dial extends Pressable {
@@ -59,7 +55,7 @@ export interface Dial extends Pressable {
   level?: Level
 }
 
-// What a slot is assigned, read as either kind: a button's control has no level, and a dial's no tile and no menu
+// What a slot is assigned, read as either kind: a button's control has no level, and a dial's no tile
 export type Control = Button & Dial
 
 export const buttonNumbers = [1, 2, 3, 4, 5, 6, 7, 8] as const
@@ -78,7 +74,7 @@ export interface Showing {
 export type Strip = (showing: Showing) => HSCanvasElement[]
 
 // Gives the picture of a button, 120 by 120, in place of its label
-export type Tile = (showing: Showing) => HSCanvasElement[]
+type Tile = (showing: Showing) => HSCanvasElement[]
 
 export type LayerButtons = Partial<Record<ButtonNumber, Button>>
 
@@ -86,7 +82,7 @@ export interface Layer {
   name: string
   // Always, when left out
   when?: (state: DeckState) => boolean
-  // Given as a function, they are worked out from the state when the layer becomes active, and hold while it is
+  // Given as a function, they are worked out from the state, at each change of it
   buttons?: LayerButtons | ((state: DeckState) => LayerButtons)
   dials?: Partial<Record<DialNumber, Dial>>
   // From 0 to 100
@@ -137,34 +133,33 @@ interface Layers {
 
 export function createLayers(layers: Layer[], start: DeckState, reportFailure: Report = reportError): Layers {
   let state = start
-  const workedOut = new Map<Layer, ActiveLayer>()
+  const failing = new Set<Layer>()
 
-  const workOut = ({ buttons, ...layer }: Layer): ActiveLayer => {
-    if (typeof buttons !== "function") return { ...layer, buttons }
+  const workOut = (layer: Layer): ActiveLayer => {
+    const { buttons, ...rest } = layer
+    if (typeof buttons !== "function") return { ...rest, buttons }
     try {
-      return { ...layer, buttons: buttons(state) }
+      const worked = { ...rest, buttons: buttons(state) }
+      failing.delete(layer)
+      return worked
     } catch (error) {
-      reportFailure(`The buttons of the deck's ${layer.name} layer failed: ${error}`)
-      return layer
+      if (!failing.has(layer)) reportFailure(`The buttons of the deck's ${layer.name} layer failed: ${error}`)
+      failing.add(layer)
+      return rest
     }
   }
 
-  const settle = (): ActiveLayer[] => {
-    const active = activeLayers(layers, state, reportFailure)
-    for (const layer of workedOut.keys()) if (!active.includes(layer)) workedOut.delete(layer)
-    for (const layer of active) if (!workedOut.has(layer)) workedOut.set(layer, workOut(layer))
-    return active.flatMap((layer) => workedOut.get(layer) ?? [])
-  }
-
-  let active = settle()
+  let listed = activeLayers(layers, state, reportFailure)
+  let active = listed.map(workOut)
 
   return {
     active: () => active,
     update: (change) => {
       state = { ...state, ...change }
-      const before = active
-      active = settle()
-      return active.length !== before.length || active.some((layer, index) => layer !== before[index])
+      const before = listed
+      listed = activeLayers(layers, state, reportFailure)
+      active = listed.map(workOut)
+      return listed.length !== before.length || listed.some((layer, index) => layer !== before[index])
     },
     state: () => state,
   }
@@ -187,10 +182,10 @@ function controlIn({ buttons, dials }: ActiveLayer, slot: Slot): Control | undef
 }
 
 // The layers are listed from the highest down
-export function bindingFor(active: ActiveLayer[], slot: Slot, state: DeckState): Binding | null {
+export function bindingFor(active: ActiveLayer[], slot: Slot): Binding | null {
   for (const layer of active) {
     const control = controlIn(layer, slot)
-    if (control) return control.gone?.(state) ? null : { layer: layer.name, control }
+    if (control) return { layer: layer.name, control }
     if (layer.covers?.includes(`${slot.kind}s`)) return null
   }
   return null

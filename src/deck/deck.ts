@@ -4,7 +4,6 @@ import {
   backlightOf,
   type Binding,
   bindingFor,
-  type Button,
   type ButtonNumber,
   createGestureHandler,
   createLayers,
@@ -34,20 +33,11 @@ interface DeckInteraction {
 export function createDeckInteraction(handler: GestureHandler, state: OwnStateKeeper): DeckInteraction {
   const touch = (): void => state.touch(handler.anyHeld())
 
-  // A button that answers to nothing closes an open menu
-  const pressButton = (button: Button | undefined): void => {
-    if (!button) state.closeMenu()
-    else if (button.opens) state.openMenu(button.opens)
-  }
-
   return {
     gesture: (slot, gesture) => {
-      // A late timer can have left a menu open past its minute
-      state.refresh()
       const control = handler.handle(slot, gesture)?.control
       touch()
       if (control?.level && gesture.startsWith("turned")) state.turn(control)
-      if (slot.kind === "button" && gesture === "pressed") pressButton(control)
     },
     touchStrip: touch,
   }
@@ -197,7 +187,7 @@ export function startDeck(listed: Layer[]): void {
   let device: HSStreamDeckDevice | null = null
   let style: Style = hs.hostinfo.interfaceStyle()
 
-  const find = (slot: Slot): Binding | null => bindingFor(layers.active(), slot, layers.state())
+  const find = (slot: Slot): Binding | null => bindingFor(layers.active(), slot)
   const face = (): Face => ({
     backlight: backlightOf(layers.active()),
     drawings: drawings(layers.active(), {

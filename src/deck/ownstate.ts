@@ -8,11 +8,9 @@ export interface OwnStateKeeper {
   forget: () => void
   // What the Mac says of its screens and its lock
   power: (change: Partial<Power>) => void
-  // Whether any session needs attention
+  // Whether any session blinks
   attend: (needed: boolean) => void
   nudge: () => void
-  openMenu: (name: string) => void
-  closeMenu: () => void
   // Works the state out again, for when a timer may have missed its time
   refresh: () => void
 }
@@ -27,31 +25,25 @@ interface Past extends Power {
   touchedAt: number | null
   held: boolean
   lastTurn: { at: number; dial: Dial } | null
-  // The menu that was opened, which may have closed by itself since
-  menu: string | null
-  // Since when a session has needed attention
+  // Since when a session has blinked
   attentionAt: number | null
   nudgedAt: number | null
 }
 
-const untouched = { touchedAt: null, held: false, lastTurn: null, menu: null }
+const untouched = { touchedAt: null, held: false, lastTurn: null }
 
 const touchMs = 30_000
 const turnMs = 1000
 const quietAfterMs = 2 * 60 * 1000
 const blinkMs = 400
 const nudgeMs = 5000
-const menuMs = 60_000
 
 const blinksSince = (attentionAt: number, now: number): number => Math.floor((now - attentionAt) / blinkMs)
 
 // Starts out of the blink. Every slow change falls on a fast one, so the two stay in step.
 const inBlink = (blinks: number): boolean => blinks % 2 === 1
 
-function stateAt(
-  now: number,
-  { touchedAt, held, lastTurn, menu, asleep, locked, attentionAt, nudgedAt }: Past,
-): OwnState {
+function stateAt(now: number, { touchedAt, held, lastTurn, asleep, locked, attentionAt, nudgedAt }: Past): OwnState {
   const since = (at: number | null): number => (at === null ? Infinity : now - at)
   const blinks = attentionAt === null ? 0 : blinksSince(attentionAt, now)
 
@@ -63,14 +55,13 @@ function stateAt(
     blink: inBlink(blinks),
     slowBlink: inBlink(Math.floor(blinks / 2)),
     nudged: since(nudgedAt) < nudgeMs,
-    menu: held || since(touchedAt) < menuMs ? menu : null,
   }
 }
 
 // The times at which the state changes by itself
 function changesOf({ touchedAt, held, lastTurn, attentionAt, nudgedAt }: Past, now: number): number[] {
   return [
-    ...(held || touchedAt === null ? [] : [touchedAt + touchMs, touchedAt + menuMs, touchedAt + quietAfterMs]),
+    ...(held || touchedAt === null ? [] : [touchedAt + touchMs, touchedAt + quietAfterMs]),
     ...(lastTurn ? [lastTurn.at + turnMs] : []),
     ...(attentionAt === null ? [] : [attentionAt + (blinksSince(attentionAt, now) + 1) * blinkMs]),
     ...(nudgedAt === null ? [] : [nudgedAt + nudgeMs]),
@@ -104,15 +95,12 @@ export function createOwnState(onChange: () => void, now: () => number = Date.no
 
   return {
     current: () => stateAt(now(), past),
-    // A menu that has closed by itself stays closed
-    touch: (held) => record((time) => ({ touchedAt: time, held, menu: stateAt(time, past).menu })),
+    touch: (held) => record((time) => ({ touchedAt: time, held })),
     turn: (dial) => record((time) => ({ lastTurn: { at: time, dial } })),
     forget: () => record(() => untouched),
     power: (change) => record(() => change),
     attend: (needed) => record((time) => ({ attentionAt: needed ? (past.attentionAt ?? time) : null })),
     nudge: () => record((time) => ({ nudgedAt: time })),
-    openMenu: (name) => record(() => ({ menu: name })),
-    closeMenu: () => record(() => ({ menu: null })),
     refresh: () => settle(),
   }
 }

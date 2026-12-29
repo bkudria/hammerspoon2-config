@@ -3,13 +3,7 @@
 const test = require("node:test")
 const assert = require("node:assert/strict")
 const { setImmediate: settle } = require("node:timers/promises")
-const {
-  byUrgency,
-  createSessions,
-  needsAttention,
-  parseSessions,
-  startedToNeedAttention,
-} = require("../out/src/sessions")
+const { byUrgency, callers, createSessions, logStatuses, parseSessions } = require("../out/src/sessions")
 const { createTestClock } = require("./support/test-clock")
 
 // As `it2 session list --json` prints them, with the status, the job in front and the folder as what was formatted
@@ -77,46 +71,48 @@ test("output that does not list sessions is an error", () => {
   assert.throws(() => parseSessions("[null]"), /unexpected/)
 })
 
-test("a session that is waiting, done or failed needs attention", () => {
-  assert.deepEqual(["working", "waiting", "done", "error", "idle", "background"].filter(needsAttention), [
-    "waiting",
-    "done",
-    "error",
-  ])
-})
+const ids = (sessions) => sessions.map(({ id }) => id)
 
-test("sessions that need attention come first, and the rest keep their order", () => {
+test("the sessions come by urgency: failed, waiting, idle, in the background and done, each kind in its order", () => {
   const sessions = [
-    session("a", "working"),
-    session("b", "done"),
-    session("c", "idle"),
+    session("a", "done"),
+    session("b", "idle"),
+    session("c", "background"),
     session("d", "waiting"),
-    session("e", "error"),
+    session("e", "idle"),
+    session("f", "error"),
+    session("g", "waiting"),
   ]
-  assert.deepEqual(
-    byUrgency(sessions).map(({ id }) => id),
-    ["b", "d", "e", "a", "c"],
-  )
+  assert.deepEqual(ids(byUrgency(sessions)), ["f", "d", "g", "b", "e", "c", "a"])
   assert.equal(sessions[0].id, "a")
 })
 
-test("a session starts to need attention when it didn't before, or wasn't there", () => {
-  const before = [session("a", "working"), session("b", "idle")]
-  const after = [session("a", "waiting"), session("b", "idle"), session("c", "done")]
-  assert.deepEqual(
-    startedToNeedAttention(before, after).map(({ id }) => id),
-    ["a", "c"],
-  )
+test("a session that is working, or has a status of no known kind, is not among them", () => {
+  const sessions = [session("a", "working"), session("b", "idle"), session("c", "compacting"), session("d", "Idle")]
+  assert.deepEqual(ids(byUrgency(sessions)), ["b"])
 })
 
-test("a session that goes on needing attention has not started to", () => {
-  const before = [session("a", "waiting"), session("b", "done")]
-  const after = [session("a", "done"), session("b", "done")]
-  assert.deepEqual(startedToNeedAttention(before, after), [])
+test("a session calls when it comes to wait, to be done or to fail, or comes in as one of these", () => {
+  const before = [session("a", "working"), session("b", "idle"), session("c", "working"), session("d", "working")]
+  const after = [
+    session("a", "waiting"),
+    session("b", "done"),
+    session("c", "error"),
+    session("d", "idle"),
+    session("e", "done"),
+    session("f", "background"),
+  ]
+  assert.deepEqual(ids(callers(before, after)), ["a", "b", "c", "e"])
 })
 
-test("nothing starts to need attention in a first reading", () => {
-  assert.deepEqual(startedToNeedAttention(null, [session("a", "waiting")]), [])
+test("a session that goes from one of these to another calls again, and one that stays as it is does not", () => {
+  const before = [session("a", "waiting"), session("b", "done"), session("c", "error")]
+  const after = [session("a", "done"), session("b", "done"), session("c", "error")]
+  assert.deepEqual(ids(callers(before, after)), ["a"])
+})
+
+test("nothing calls in a first reading", () => {
+  assert.deepEqual(callers(null, [session("a", "waiting")]), [])
 })
 
 // iTerm's list, which the test changes. It can't be read while it is null.
@@ -147,12 +143,14 @@ function kept(...first) {
   return { sessions, iterm, told, failures, pass, start }
 }
 
-test("the sessions are unknown until they are read, and then those that iTerm lists", async () => {
+test("there are no sessions until they are read, and then those that iTerm lists", async () => {
   const { sessions, told, start } = kept(["a", "config", "working"], ["b", "~", ""])
-  assert.equal(sessions.current(), null)
+  assert.deepEqual(sessions.current(), [])
+  assert.equal(sessions.stale(), false)
 
   await start()
   assert.deepEqual(sessions.current(), [{ id: "a", name: "config", status: "working", folder: "config" }])
+  assert.equal(sessions.stale(), false)
   assert.deepEqual(told, [[]])
 })
 
@@ -200,7 +198,7 @@ test("a listener hears of a change, and not of a reading that is the same", asyn
   assert.equal(sessions.current()[0].status, "idle")
 })
 
-test("a listener is told which sessions started to need attention", async () => {
+test("a listener is told which sessions called", async () => {
   const { iterm, told, pass, start } = kept(["a", "config", "working"], ["b", "notes", "done"])
   await start()
 
@@ -209,30 +207,94 @@ test("a listener is told which sessions started to need attention", async () => 
   assert.deepEqual(told, [[], ["a"]])
 })
 
-test("sessions that can't be read are unknown, and the failure is reported once", async () => {
+test("sessions that can't be read stay as they were last read, and stale, and the failure is reported once", async () => {
   const { sessions, iterm, told, failures, pass, start } = kept(["a", "config", "working"])
   await start()
+  const lastRead = sessions.current()
 
   iterm.output = null
   await pass(2)
   await pass(2)
-  assert.equal(sessions.current(), null)
+  assert.deepEqual(sessions.current(), lastRead)
+  assert.equal(sessions.stale(), true)
   assert.deepEqual(told, [[], []])
   assert.equal(failures.length, 1)
   assert.match(failures[0], /it2 failed/)
 
   iterm.output = listed(["a", "config", "working"])
   await pass(2)
-  assert.equal(sessions.current().length, 1)
+  assert.equal(sessions.stale(), false)
   assert.equal(told.length, 3)
 
   iterm.output = "not a list"
   await pass(2)
-  assert.equal(sessions.current(), null)
+  assert.equal(sessions.stale(), true)
   assert.equal(failures.length, 2)
 })
 
-test("a session that needed attention before a failed reading has not started to after it", async () => {
+test("stale sessions can be dismissed, and there are none then until a reading succeeds", async () => {
+  const { sessions, iterm, told, pass, start } = kept(["a", "config", "idle"])
+  await start()
+  iterm.output = null
+  await pass(2)
+
+  sessions.dismiss()
+  assert.deepEqual(sessions.current(), [])
+  assert.equal(sessions.stale(), true)
+  assert.equal(told.length, 3)
+  await pass(2)
+  assert.deepEqual(sessions.current(), [])
+  assert.equal(told.length, 3)
+
+  iterm.output = listed(["a", "config", "idle"])
+  await pass(2)
+  assert.equal(sessions.current().length, 1)
+  assert.equal(sessions.stale(), false)
+  assert.equal(told.length, 4)
+})
+
+test("sessions that were dismissed and read again are stale again, and not gone, when a later reading fails", async () => {
+  const { sessions, iterm, pass, start } = kept(["a", "config", "idle"])
+  await start()
+  iterm.output = null
+  await pass(2)
+  sessions.dismiss()
+  iterm.output = listed(["a", "config", "idle"])
+  await pass(2)
+
+  iterm.output = null
+  await pass(2)
+  assert.equal(sessions.current().length, 1)
+  assert.equal(sessions.stale(), true)
+})
+
+test("dismissing does nothing to sessions that are not stale, or that were dismissed already", async () => {
+  const { sessions, iterm, told, pass, start } = kept(["a", "config", "idle"])
+  await start()
+  sessions.dismiss()
+  assert.equal(sessions.current().length, 1)
+  assert.equal(told.length, 1)
+
+  iterm.output = null
+  await pass(2)
+  sessions.dismiss()
+  sessions.dismiss()
+  assert.equal(told.length, 3)
+})
+
+test("a session that called before it was dismissed does not call again when it is read", async () => {
+  const { sessions, iterm, told, pass, start } = kept(["a", "config", "waiting"])
+  await start()
+  iterm.output = null
+  await pass(2)
+  sessions.dismiss()
+
+  iterm.output = listed(["a", "config", "waiting"])
+  await pass(2)
+  assert.deepEqual(told.at(-1), [])
+})
+
+test("a session that called before a failed reading does not call again after it", async () => {
   const { iterm, told, pass, start } = kept(["a", "config", "waiting"])
   await start()
   iterm.output = null
@@ -271,4 +333,22 @@ test("the sessions are given the folders of the repositories that they are in", 
   sessions.start()
   await settle()
   assert.equal(sessions.current()[0].folder, "project")
+})
+
+test("the statuses are logged when they change, and as unknown while the sessions are stale", async () => {
+  const { sessions, iterm, pass, start } = kept(["a", "config", "working"], ["b", "notes", "idle"])
+  const logged = []
+  logStatuses(sessions, (message) => logged.push(message))
+  await start()
+  assert.deepEqual(logged, ["Sessions: working, idle"])
+
+  iterm.output = listed(["a", "moved", "working"], ["b", "notes", "idle"])
+  await pass(2)
+  assert.equal(logged.length, 1)
+
+  iterm.output = null
+  await pass(2)
+  iterm.output = listed()
+  await pass(2)
+  assert.deepEqual(logged.slice(1), ["Sessions: unknown", "Sessions: none"])
 })

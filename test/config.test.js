@@ -15,6 +15,7 @@ const {
 } = require("../out/src/deck/decklayers")
 const { blank, clock, turningMeter } = require("../out/src/deck/deckface")
 const { createOwnState } = require("../out/src/deck/ownstate")
+const { followSessions } = require("../out/src/deck/surroundings")
 const { createTestClock } = require("./support/test-clock")
 
 // There is no hs here, so loading the config throws if it starts anything
@@ -42,61 +43,115 @@ test("the config gives the layers that the deck starts with", () => {
 function configuredDeck() {
   const { now, after, pass } = createTestClock()
   const state = createOwnState(() => layers.update(state.current()), now, after)
-  const layers = createLayers(loadConfig().deckLayers, { app: null, mode: null, sessions: null, ...state.current() })
-  const answers = (slot) => bindingFor(layers.active(), slot, layers.state())
+  const iterm = { sessions: [], stale: false, tell: () => {} }
+  const layers = createLayers(loadConfig().deckLayers, {
+    app: null,
+    mode: null,
+    sessions: iterm.sessions,
+    sessionsStale: false,
+    ...state.current(),
+  })
+  const answers = (slot) => bindingFor(layers.active(), slot)
   const handler = createGestureHandler(answers, () => {})
   const { gesture } = createDeckInteraction(handler, state)
   const slot = { kind: "button", number: 1 }
+  followSessions(
+    { current: () => iterm.sessions, stale: () => iterm.stale, watch: (listener) => (iterm.tell = listener) },
+    (change) => layers.update(change),
+    state,
+  )
   return {
     pressButton1: () => {
       gesture(slot, "pressed")
       gesture(slot, "released")
     },
-    read: (sessions) => layers.update({ sessions }),
+    // A reading of the sessions, with those of them that called in it
+    read: (sessions, called = []) => {
+      iterm.sessions = sessions
+      iterm.stale = false
+      iterm.tell(called)
+    },
+    failToRead: () => {
+      iterm.stale = true
+      iterm.tell([])
+    },
     label: (number) => answers({ kind: "button", number })?.control.label ?? null,
     dialLabels: () => dialNumbers.map((number) => answers({ kind: "dial", number })?.control.label ?? null),
     turnDial4: () => gesture({ kind: "dial", number: 4 }, "turned right"),
     // The strip is null when it shows the meter above each dial
     shown: () => ({ backlight: backlightOf(layers.active()), strip: stripOf(layers.active()) }),
     power: state.power,
-    nudge: state.nudge,
     pass,
   }
 }
 
 const session = (id, status) => ({ id, name: id, folder: id, status })
 
-test("the dash for unknown sessions opens no menu, and the sessions can be reached once they are known", () => {
-  const { pressButton1, read, label } = configuredDeck()
-  pressButton1()
-  assert.equal(label(1), "Sessions")
-  read([session("one", "working")])
-  assert.equal(label(1), "Sessions")
-  pressButton1()
-  assert.equal(label(1), "one")
-})
+test("a session that is not working has a button, in the order of urgency, and gives it up when it works", () => {
+  const { read, label } = configuredDeck()
+  const labels = () => [1, 2, 3].map(label)
+  assert.deepEqual(labels(), [null, null, null])
 
-test("each session keeps its button through a failed reading and a new order of urgency", () => {
-  const { pressButton1, read, label } = configuredDeck()
-  read([session("one", "waiting"), session("two", "working")])
-  pressButton1()
-  assert.deepEqual([label(1), label(2)], ["one", "two"])
-  read(null)
-  assert.deepEqual([label(1), label(2)], [null, null])
-  read([session("one", "working"), session("two", "waiting")])
-  assert.deepEqual([label(1), label(2)], ["one", "two"])
+  read([session("one", "working"), session("two", "done"), session("three", "waiting")])
+  assert.deepEqual(labels(), ["three", "two", null])
+  read([session("one", "idle"), session("two", "done"), session("three", "working")])
+  assert.deepEqual(labels(), ["one", "two", null])
 })
 
 // With the screens' levels unknown, as they are here
 const light = { dark: 0, quiet: 44, resting: 50, full: 100 }
 
-test("a quiet deck shows the clock, and a nudge raises its light but leaves the clock", () => {
-  const { shown, nudge, pass } = configuredDeck()
-  assert.deepEqual(shown(), { backlight: light.quiet, strip: clock })
-  nudge()
-  assert.deepEqual(shown(), { backlight: light.resting, strip: clock })
-  pass(5)
-  assert.deepEqual(shown(), { backlight: light.quiet, strip: clock })
+test("a session that starts to wait lights a quiet deck in time with its blink, for 5 seconds, and leaves the clock", () => {
+  const { shown, read, pass } = configuredDeck()
+  const quiet = { backlight: light.quiet, strip: clock }
+  const lit = { backlight: light.full, strip: clock }
+  assert.deepEqual(shown(), quiet)
+
+  const waiting = session("one", "waiting")
+  read([waiting], [waiting])
+  assert.deepEqual(shown(), lit)
+  pass(0.4)
+  assert.deepEqual(shown(), quiet)
+  pass(0.4)
+  assert.deepEqual(shown(), lit)
+  pass(4)
+  assert.deepEqual(shown(), lit)
+
+  pass(0.2)
+  assert.deepEqual(shown(), quiet)
+  pass(0.6)
+  assert.deepEqual(shown(), quiet)
+})
+
+test("a session that is done lights the deck in the slower time of its blink", () => {
+  const { shown, read, pass } = configuredDeck()
+  const done = session("one", "done")
+  read([done], [done])
+  assert.equal(shown().backlight, light.full)
+  pass(0.4)
+  assert.equal(shown().backlight, light.full)
+  pass(0.4)
+  assert.equal(shown().backlight, light.quiet)
+  pass(0.8)
+  assert.equal(shown().backlight, light.full)
+})
+
+test("a session that fails lights the deck steadily for 5 seconds", () => {
+  const { shown, read, pass } = configuredDeck()
+  const failed = session("one", "error")
+  read([failed], [failed])
+  for (const seconds of [0, 0.4, 0.4, 4.1]) {
+    pass(seconds)
+    assert.equal(shown().backlight, light.full)
+  }
+  pass(0.1)
+  assert.equal(shown().backlight, light.quiet)
+})
+
+test("a session that comes to be idle lights nothing", () => {
+  const { shown, read } = configuredDeck()
+  read([session("one", "idle")])
+  assert.equal(shown().backlight, light.quiet)
 })
 
 test("turning a dial wakes a quiet deck and shows its meter, then the deck rests until it is quiet again", () => {
@@ -111,23 +166,40 @@ test("turning a dial wakes a quiet deck and shows its meter, then the deck rests
   assert.deepEqual(shown(), { backlight: light.quiet, strip: clock })
 })
 
-test("a nudge doesn't lower the light of a deck that was just touched", () => {
-  const { shown, pressButton1, nudge } = configuredDeck()
+test("sessions that can't be read keep their buttons, and neither blink nor light the deck until they are read", () => {
+  const { shown, read, failToRead, label, pass } = configuredDeck()
+  const waiting = session("one", "waiting")
+  read([waiting], [waiting])
+  failToRead()
+  assert.equal(label(1), "one")
+  for (const seconds of [0, 0.4, 0.4]) {
+    pass(seconds)
+    assert.equal(shown().backlight, light.quiet)
+  }
+
+  read([waiting])
+  assert.equal(shown().backlight, light.full)
+})
+
+test("a deck that was just touched keeps its full light through the blinks of a session that calls", () => {
+  const { shown, pressButton1, read, pass } = configuredDeck()
+  const waiting = session("one", "waiting")
   pressButton1()
-  nudge()
+  read([waiting], [waiting])
+  pass(0.4)
   assert.equal(shown().backlight, light.full)
 })
 
 test("a dark deck stays blank whatever happens to it, with no button but with its dials", () => {
-  const { shown, label, dialLabels, turnDial4, pressButton1, read, power, nudge } = configuredDeck()
+  const { shown, label, dialLabels, turnDial4, read, power } = configuredDeck()
   const dials = ["Brightness", "Contrast", null, "Volume"]
-  read([session("one", "waiting")])
-  pressButton1()
+  const waiting = session("one", "waiting")
+  read([waiting])
   assert.equal(label(1), "one")
   assert.deepEqual(dialLabels(), dials)
 
   power({ locked: true })
-  nudge()
+  read([waiting], [waiting])
   turnDial4()
   assert.deepEqual(shown(), { backlight: light.dark, strip: blank })
   assert.equal(label(1), null)

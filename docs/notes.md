@@ -31,7 +31,7 @@ How other software behaves where it meets a Hammerspoon 2 config. `hs2/` covers 
 
 Seen with iTerm2 3.7.11.
 
-- **It keeps a status for each session: `working`, `waiting`, `done`, `error` or `idle`.** With its Claude Code integration installed, Claude Code's hooks report it by running `it2 handle-agent-hook`. A session that has had no agent in it has an empty status.
+- **It keeps a status for each session: `working`, `waiting`, `done`, `error`, `idle` or `background`.** The last is for a turn that is over while agents or commands it started still run. [iTerm's documentation](https://iterm2.com/documentation-session-status.html) gives each a color. With its Claude Code integration installed, Claude Code's hooks report it by running `it2 handle-agent-hook`. A session that has had no agent in it has an empty status.
 - **The status outlives the agent.** After Claude Code exits to the shell, the session can stay `idle`, even with the `SessionEnd` hook installed. `session.jobName` tells the two apart: it is `claude` while Claude Code runs, also while it runs a command, and the shell's name, such as `zsh`, after.
 - `it2`, in the app bundle at `Contents/Resources/utilities/it2`, reads it. `it2 session list --json --format '\(session.status)'` prints every session with its `id`, `tab_id` and `window_id`, and the status as `formatted`.
 - `--format` takes several variables in one string, as in `'\(session.status)|\(session.path)'`. `session.path` is the session's working directory, and it is given with tmux in control mode too.

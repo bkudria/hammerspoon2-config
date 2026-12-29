@@ -114,30 +114,33 @@ The cloak is a black cover over one screen, the OLED, named by its `uuid`.
 
 - iTerm keeps a status for each session that runs a coding agent. Its list is read when the config starts and every 2 seconds after, but not while a reading is still under way. A session with no status is left out, and so is one with a shell in front, since its agent has exited. With iTerm not running there are none.
 - A session takes the name of the folder of the repository that it runs in: the nearest folder above it that holds a `.git`. Outside a repository it takes the name of its own folder.
-- A session that is waiting, done or failed needs attention. It starts to when it didn't in the last reading that succeeded, or wasn't in it. Nothing starts to in the first reading.
-- A reading that fails leaves the sessions unknown until one succeeds, and is logged. The failures after it are not, until a reading has succeeded.
-- The statuses are logged when they change.
+- The order of urgency is error, waiting, idle, background, done. A session with any other status, as one that is working has, has no place in it. Sessions with the same status keep iTerm's order.
+- A session calls when its status comes to be waiting, done or error: when it was another in the last reading that succeeded, or the session wasn't in that reading. Nothing calls in the first reading.
+- A reading that fails leaves the sessions as they were last read, and stale, until one succeeds. It is logged, and the failures after it are not, until a reading has succeeded.
+- Stale sessions can be dismissed. There are then none until a reading succeeds.
+- The statuses are logged when they change, and as unknown while the sessions are stale.
 - A jump to a session shows its tab in iTerm, and then brings iTerm forward.
 
 ## The deck
 
 - Only a Stream Deck Plus is used. It can be connected and disconnected at any time.
-- Layers are listed from the highest down, each with an optional condition. A condition can ask about the app in front, the mode, the sessions, and the deck's own state: whether it is touched, which dial is turning, whether it is quiet, whether it is dark, whether it is in a blink or a slow blink, whether it is nudged, and which menu is open.
+- Layers are listed from the highest down, each with an optional condition. A condition can ask about the app in front, the mode, the sessions, and the deck's own state: whether it is touched, which dial is turning, whether it is quiet, whether it is dark, whether it is in a blink or a slow blink, and whether it is nudged.
 - The first active layer that lists a button or dial answers for it. A layer can also cover the buttons or the dials: those it doesn't list then answer to nothing, whatever the layers below list.
-- A layer lists its buttons, or gives a function that works them out from the state. They are worked out when the layer becomes active, and hold for as long as it stays active.
+- A layer lists its buttons, or gives a function that works them out from the state. They are worked out again at each change of the state.
 - A button shows its label, or its tile: a picture of its own, drawn from the same state.
-- A button can name a menu, which a press of it opens. A press of a button that answers to nothing closes an open menu, and so does a minute without a touch while no control is held. Its own buttons and the dials don't close it.
 - A layer can give the backlight, and the picture of the whole strip. The first active layer that gives one decides it. With no layer giving a backlight it is full, and with none giving a strip, the strip shows the level above each dial: its icon, or its label where it has none, over a bar, with the number. A muted level is gray, and the speaker is crossed out.
 - The deck is touched while a control is held, and for 30 seconds after the last touch. A dial with a level is turning for a second after it was last turned.
 - The deck is quiet from two minutes after the last touch, and before the first touch since the config loaded or the deck was connected. A touch ends it, and acts as it would at any other time.
 - The deck is dark while the screens are asleep or the Mac is locked.
-- While a session needs attention the deck blinks: it is in a blink for 0.4 seconds and out of it for 0.4, starting out of it. The slow blink goes along with it, at 0.8 seconds each.
-- The deck is nudged for 5 seconds after a session starts to need attention. A nudge is not a touch: a quiet deck stays quiet under it.
+- The deck blinks while a session that has a button is waiting or done, unless the sessions are stale: it is in a blink for 0.4 seconds and out of it for 0.4, starting out of it. The slow blink goes along with it, at 0.8 seconds each.
+- The deck is nudged for 5 seconds after a session calls. A nudge is not a touch: a quiet deck stays quiet under it.
 - A control that is held keeps the answer it was pressed with, even if the layers change before it is released.
 - A dial turns its level by 5, from 0 to 100. Turning a muted volume up unmutes it.
-- As the layers are listed, the backlight follows the screens' brightness and contrast, and is full while the deck is touched. While a dial is turning, its meter fills the strip, with the icon, the label, and the number or "Muted". While the deck is quiet, the backlight follows the screens a little lower, by 6, and the strip shows only the clock: the time by a 24-hour clock with no leading zero, and the weekday, day, month and year. While it is nudged, a quiet deck has the backlight that follows the screens, and the strip still shows the clock. While it is dark, the backlight is off, the strip is blank and the buttons answer to nothing; the dials still turn their levels.
-- Button 1 shows the sessions: Claude Code's mascot, over a circle for each in the color of its status. It is blank when there are none, and shows a dash while they can't be read. In a blink, the circles of the sessions that are waiting or failed are not drawn, and in a slow blink those of the sessions that are done. The mascot stays.
-- Pressing button 1 opens the menu of the sessions, unless it is blank or shows the dash. The menu covers the buttons, and gives the eight most urgent sessions one each: those that need attention first, and the rest in iTerm's order. A session keeps its button while the menu is open. The button shows a circle in the color of the session's status over the name of its folder, both as they are now, and pressing it jumps to the session, leaving the menu open. The button of a session that is gone is blank, and answers to nothing. A session whose folder is not known shows its own name.
+- As the layers are listed, the backlight follows the screens' brightness and contrast, and is full while the deck is touched. While a dial is turning, its meter fills the strip, with the icon, the label, and the number or "Muted". While the deck is quiet, the backlight follows the screens a little lower, by 6, and the strip shows only the clock: the time by a 24-hour clock with no leading zero, and the weekday, day, month and year. While it is nudged, the backlight is full whenever the border of the first blinking session is drawn, and with no session blinking, for as long as one has an error. The strip stays as it is, so a quiet deck still shows the clock, and stale sessions light nothing. While it is dark, the backlight is off, the strip is blank and the buttons answer to nothing; the dials still turn their levels.
+- Each session in the order of urgency has a button, from button 1 on, for the eight most urgent. The button shows the name of the session's folder inside a border in the color of its status: red for error, blue for waiting, gray for idle, purple for background and green for done. A session whose folder is not known shows its own name. Pressing the button jumps to the session.
+- The colors are Gruvbox's for those that iTerm gives the statuses. Idle takes the color of iTerm's text for it and not of its dot, which is done's.
+- In a blink, the border of a session that is waiting is not drawn, and in a slow blink that of a session that is done. The name stays. No other status blinks.
+- Stale sessions keep their buttons, with the border and the name in one gray, and don't blink. Pressing any of them dismisses them all.
 
 ### Levels
 

@@ -5,7 +5,7 @@ import { reportError } from "./report"
 export interface Session {
   id: string
   name: string
-  // What iTerm calls it: working, waiting, done, error or idle
+  // What iTerm calls it: working, waiting, done, error, idle or background
   status: string
   // The name of the folder of the repository that it runs in, or of its own folder outside one. Empty when not known.
   folder: string
@@ -55,23 +55,23 @@ export function parseSessions(output: string, isRepository: IsRepository = () =>
   })
 }
 
-const attention = new Set(["waiting", "done", "error"])
+// From the most urgent. A session with any other status, as one that is working has, has no place in the order.
+const urgency = ["error", "waiting", "idle", "background", "done"] as const
 
-export function needsAttention(status: string): boolean {
-  return attention.has(status)
+export type Ranked = Session & { status: (typeof urgency)[number] }
+
+// Each kind in the order it came in
+export function byUrgency(sessions: Session[]): Ranked[] {
+  return urgency.flatMap((kind) => sessions.filter((session): session is Ranked => session.status === kind))
 }
 
-// Those that need attention first, and each kind in the order it came in
-export function byUrgency(sessions: Session[]): Session[] {
-  const needing = ({ status }: Session): boolean => needsAttention(status)
-  return [...sessions.filter(needing), ...sessions.filter((session) => !needing(session))]
-}
+const calling = new Set(["waiting", "done", "error"])
 
-// The sessions that need attention and didn't in the reading before, or weren't in it
-export function startedToNeedAttention(before: Session[] | null, after: Session[]): Session[] {
+// The sessions that have come to wait, to be done or to fail since the reading before
+export function callers(before: Session[] | null, after: Session[]): Session[] {
   if (!before) return []
-  const needed = new Set(before.filter(({ status }) => needsAttention(status)).map(({ id }) => id))
-  return after.filter(({ id, status }) => needsAttention(status) && !needed.has(id))
+  const statusBefore = new Map(before.map(({ id, status }) => [id, status]))
+  return after.filter(({ id, status }) => calling.has(status) && statusBefore.get(id) !== status)
 }
 
 interface Means {
@@ -83,50 +83,66 @@ interface Means {
 }
 
 interface Keeper {
-  // Null until they are first read, and while they can't be
-  current: () => Session[] | null
-  // The listener hears of each change, with the sessions that started to need attention in it
-  watch: (listener: (started: Session[]) => void) => void
+  // As they were last read: none before the first reading, and none once they were dismissed
+  current: () => Session[]
+  // Whether the last reading failed, so that they are those of an earlier one
+  stale: () => boolean
+  // Gives stale sessions up, so that there are none until a reading succeeds
+  dismiss: () => void
+  // The listener hears of each change, with the sessions that called in it
+  watch: (listener: (called: Session[]) => void) => void
   start: () => void
 }
+
+// What the readings have left
+interface Kept {
+  // Null before the first reading
+  lastRead: Session[] | null
+  stale: boolean
+  dismissed: boolean
+}
+
+const sessionsOf = ({ lastRead, dismissed }: Kept): Session[] => (dismissed ? [] : (lastRead ?? []))
+
+// A reading that failed leaves the last list in place, and stale
+const afterReading = (kept: Kept, found: Session[] | null): Kept =>
+  found ? { lastRead: found, stale: false, dismissed: false } : { ...kept, stale: true }
+
+// Only stale sessions can be dismissed
+const afterDismissal = (kept: Kept): Kept => ({ ...kept, dismissed: kept.stale })
+
+const toldOf = (kept: Kept): string => JSON.stringify([sessionsOf(kept), kept.stale])
 
 const readEverySeconds = 2
 
 // Keeps up with iTerm's sessions by reading the list again and again. A reading that keeps failing is reported once.
 export function createSessions({ read, every, isRepository, reportFailure = reportError }: Means): Keeper {
-  let known: Session[] | null = null
-  // What a new reading is compared with, so that one that failed in between hides no session
-  let lastRead: Session[] | null = null
-  let failing = false
+  let kept: Kept = { lastRead: null, stale: false, dismissed: false }
   let reading = false
-  const listeners: ((started: Session[]) => void)[] = []
+  const listeners: ((called: Session[]) => void)[] = []
 
-  const tell = (started: Session[]): void => {
+  const tell = (called: Session[]): void => {
     for (const listener of listeners) {
       try {
-        listener(started)
+        listener(called)
       } catch (error) {
         reportFailure(`A listener of the sessions failed: ${error}`)
       }
     }
   }
 
-  const take = (found: Session[] | null): void => {
-    if (JSON.stringify(found) === JSON.stringify(known)) return
-    const started = found ? startedToNeedAttention(lastRead, found) : []
-    known = found
-    lastRead = found ?? lastRead
-    tell(started)
+  // Tells of what is kept now, with the sessions that called, unless the listeners would hear nothing new
+  const keep = (next: Kept, called: Session[] = []): void => {
+    const changed = toldOf(next) !== toldOf(kept)
+    kept = next
+    if (changed) tell(called)
   }
 
   const readList = async (): Promise<Session[] | null> => {
     try {
-      const found = parseSessions(await read(), isRepository)
-      failing = false
-      return found
+      return parseSessions(await read(), isRepository)
     } catch (error) {
-      if (!failing) reportFailure(`Could not read iTerm's sessions: ${error}`)
-      failing = true
+      if (!kept.stale) reportFailure(`Could not read iTerm's sessions: ${error}`)
       return null
     }
   }
@@ -137,11 +153,14 @@ export function createSessions({ read, every, isRepository, reportFailure = repo
     reading = true
     const found = await readList()
     reading = false
-    take(found)
+    // A session calls by the last list that was read, so that a reading that failed in between hides none
+    keep(afterReading(kept, found), found ? callers(kept.lastRead, found) : [])
   }
 
   return {
-    current: () => known,
+    current: () => sessionsOf(kept),
+    stale: () => kept.stale,
+    dismiss: () => keep(afterDismissal(kept)),
     watch: (listener) => {
       listeners.push(listener)
     },
@@ -187,17 +206,26 @@ export const sessions = createSessions({
   isRepository: (directory) => hs.fs.exists(`${directory}/.git`),
 })
 
-function statusesOf(found: Session[] | null): string {
-  if (!found) return "unknown"
-  return found.map(({ status }) => status).join(", ") || "none"
+// What it takes to follow the sessions
+export type Watched = Pick<Keeper, "current" | "stale" | "watch">
+
+function statusesOf(kept: Watched): string {
+  if (kept.stale()) return "unknown"
+  const statuses = kept.current().map(({ status }) => status)
+  return statuses.join(", ") || "none"
+}
+
+// Logs the statuses whenever they are not those that were last logged
+export function logStatuses(kept: Watched, log: (message: string) => void): void {
+  let logged: string | null = null
+  kept.watch(() => {
+    const statuses = statusesOf(kept)
+    if (statuses !== logged) log(`Sessions: ${statuses}`)
+    logged = statuses
+  })
 }
 
 export function startSessions(): void {
-  let logged: string | null = null
-  sessions.watch(() => {
-    const statuses = statusesOf(sessions.current())
-    if (statuses !== logged) console.info(`Sessions: ${statuses}`)
-    logged = statuses
-  })
+  logStatuses(sessions, (message) => console.info(message))
   sessions.start()
 }

@@ -2,29 +2,41 @@ import { appForBundleID } from "../apps"
 import type { Surroundings } from "./decklayers"
 import { onModeChange, savedMode } from "../mode"
 import type { OwnStateKeeper } from "./ownstate"
-import { needsAttention, sessions } from "../sessions"
+import { sessions, type Watched } from "../sessions"
+import { anyBlinks } from "./sessiontiles"
+
+const sessionsOf = (kept: Watched): Pick<Surroundings, "sessions" | "sessionsStale"> => ({
+  sessions: kept.current(),
+  sessionsStale: kept.stale(),
+})
 
 export function surroundings(): Surroundings {
   return {
     app: appForBundleID(hs.application.frontmost()?.bundleID ?? null),
     mode: savedMode(),
-    sessions: sessions.current(),
+    ...sessionsOf(sessions),
   }
 }
 
-// Tells of each change in them, and tells the deck's own state what the sessions ask of it
-export function followSurroundings(
-  onChange: (change: Partial<Surroundings>) => void,
-  state: Pick<OwnStateKeeper, "attend" | "nudge">,
-): void {
-  const attend = (): void => state.attend(sessions.current()?.some(({ status }) => needsAttention(status)) ?? false)
+type OnChange = (change: Partial<Surroundings>) => void
+type AskedOfState = Pick<OwnStateKeeper, "attend" | "nudge">
 
-  hs.application.on("didActivate", (app) => onChange({ app: appForBundleID(app?.bundleID ?? null) }))
-  onModeChange((mode) => onChange({ mode }))
-  sessions.watch((started) => {
+// Tells of each change in the sessions, and tells the deck's own state what they ask of it: to blink while one of
+// them blinks, and a nudge when one calls
+export function followSessions(kept: Watched, onChange: OnChange, state: AskedOfState): void {
+  const attend = (): void => state.attend(anyBlinks(sessionsOf(kept)))
+
+  kept.watch((called) => {
+    onChange(sessionsOf(kept))
     attend()
-    if (started.length > 0) state.nudge()
-    onChange({ sessions: sessions.current() })
+    if (called.length > 0) state.nudge()
   })
   attend()
+}
+
+// Tells of each change in them
+export function followSurroundings(onChange: OnChange, state: AskedOfState): void {
+  hs.application.on("didActivate", (app) => onChange({ app: appForBundleID(app?.bundleID ?? null) }))
+  onModeChange((mode) => onChange({ mode }))
+  followSessions(sessions, onChange, state)
 }
