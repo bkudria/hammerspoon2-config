@@ -226,6 +226,29 @@ test("the slow blink takes twice as long, and starts out too", () => {
   assert.equal(current().slowBlink, false)
 })
 
+test("the deck goes on blinking when the time to blink comes while the state is being worked out", () => {
+  for (const readingsBefore of [0, 1, 2, 3]) {
+    const clock = createTestClock()
+    let readingsLeft = Infinity
+    const now = () => {
+      if (readingsLeft === 0) clock.passWithTimersLate(0.001)
+      readingsLeft -= 1
+      return clock.now()
+    }
+    let changes = 0
+    const { attend, refresh } = createOwnState(() => changes++, now, clock.after)
+    attend(true)
+    clock.pass(blink - 0.001)
+
+    readingsLeft = readingsBefore
+    refresh()
+    clock.pass(blink / 2)
+    assert.equal(changes, 1, `in, with ${readingsBefore} readings before it`)
+    clock.pass(blink)
+    assert.equal(changes, 2, `out, with ${readingsBefore} readings before it`)
+  }
+})
+
 test("the blink ends at once when no session needs attention, and nothing changes later", () => {
   const { attend, current, pass, changes } = ownState()
   attend(true)

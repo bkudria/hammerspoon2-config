@@ -87,21 +87,23 @@ export function createOwnState(onChange: () => void, now: () => number = Date.no
   let told = stateAt(now(), past)
   const nextChange = createDelay(after)
 
-  const settle = (): void => {
-    const ahead = changesOf(past, now()).filter((at) => at > now())
+  // The state and its next change are for the same time: a change that fell between two would never be told
+  const settle = (time = now()): void => {
+    const ahead = changesOf(past, time).filter((at) => at > time)
     // Before the change is told, so that a failure there doesn't keep the state from changing again
-    if (ahead.length > 0) nextChange.start((Math.min(...ahead) - now()) / 1000, settle)
+    if (ahead.length > 0) nextChange.start((Math.min(...ahead) - time) / 1000, settle)
     else nextChange.cancel()
 
-    const state = stateAt(now(), past)
+    const state = stateAt(time, past)
     const changed = Object.entries(state).some(([name, value]) => told[name as keyof typeof state] !== value)
     told = state
     if (changed) onChange()
   }
 
-  const record = (change: Partial<Past>): void => {
-    past = { ...past, ...change }
-    settle()
+  const record = (changeAt: (time: number) => Partial<Past>): void => {
+    const time = now()
+    past = { ...past, ...changeAt(time) }
+    settle(time)
   }
 
   return {
@@ -111,14 +113,14 @@ export function createOwnState(onChange: () => void, now: () => number = Date.no
     },
     turned: () => stateAt(now(), past).turned,
     // A menu that has closed by itself stays closed
-    touch: (held) => record({ touchedAt: now(), held, menu: stateAt(now(), past).menu }),
-    turn: (dial) => record({ lastTurn: { at: now(), dial } }),
-    forget: () => record(untouched),
-    power: record,
-    attend: (needed) => record({ attentionAt: needed ? (past.attentionAt ?? now()) : null }),
-    nudge: () => record({ nudgedAt: now() }),
-    openMenu: (name) => record({ menu: name }),
-    closeMenu: () => record({ menu: null }),
-    refresh: settle,
+    touch: (held) => record((time) => ({ touchedAt: time, held, menu: stateAt(time, past).menu })),
+    turn: (dial) => record((time) => ({ lastTurn: { at: time, dial } })),
+    forget: () => record(() => untouched),
+    power: (change) => record(() => change),
+    attend: (needed) => record((time) => ({ attentionAt: needed ? (past.attentionAt ?? time) : null })),
+    nudge: () => record((time) => ({ nudgedAt: time })),
+    openMenu: (name) => record(() => ({ menu: name })),
+    closeMenu: () => record(() => ({ menu: null })),
+    refresh: () => settle(),
   }
 }
