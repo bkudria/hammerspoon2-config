@@ -26,11 +26,6 @@ What to do next, one item at a time, small and well-defined items first. `CLAUDE
 - Match menu entries and Hyper bindings by numeric key code, accounting for aliases and keyboard layout changes.
 - Report two names for the same physical key within a menu at startup, with the path to the menu.
 
-## Color temperature
-
-- Move the solar events, curve calculations and crossings out of `colortemp.ts` into `curve.ts`.
-- Move fade timing, interpolation over time and interruptions out of `colortemp.ts` into `fade.ts`.
-
 ## Shared code and tooling
 
 - Extract the repeated work of scheduling, replacing and cancelling a one-shot timer into a small `createDelay` helper. Keep the rules for expiry, restoration and scheduling in their respective features.
@@ -40,7 +35,7 @@ What to do next, one item at a time, small and well-defined items first. `CLAUDE
 
 - Group the clipboard history, clip index, unlocked session, paste, vault and NaCl modules under `src/clipboard/`.
 - Group the deck, face, layers, levels, Lunar and volume modules under `src/deck/`.
-- Group color temperature, the curve, fades and the sun calculation under `src/colortemp/`.
+- Group color temperature, the curve, fades, temperatures and the sun calculation under `src/colortemp/`.
 - Group snippet parsing, typing and clipboard restoration under `src/snippets/`.
 
 ## Clipboard history

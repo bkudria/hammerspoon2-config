@@ -1,127 +1,11 @@
+import { crossings, type Curve, curveTemperature, type EventTemperatures, toCurve, whereOnCurve } from "./curve"
+import { createFader } from "./fade"
 import { type Mode, onModeChange, savedMode } from "./mode"
 import { type Place, sunElevation } from "./sun"
-
-// Each event is the sun's elevation in degrees as it happens, and what it is called as the sun sets and as it rises
-const solarEvents = {
-  goldenHour: { elevation: 6, setting: "golden hour", rising: "golden hour" },
-  sunset: { elevation: -0.833, setting: "sunset", rising: "sunrise" },
-  civilDusk: { elevation: -6, setting: "civil dusk", rising: "civil dawn" },
-  nauticalDusk: { elevation: -12, setting: "nautical dusk", rising: "nautical dawn" },
-  astronomicalDusk: { elevation: -18, setting: "astronomical dusk", rising: "astronomical dawn" },
-}
-
-type SolarEvent = keyof typeof solarEvents
-
-const eventName = (event: SolarEvent, rising: boolean): string => solarEvents[event][rising ? "rising" : "setting"]
-
-export const neutral = 6500
-
-const mireds = (kelvin: number): number => 1_000_000 / kelvin
-
-// The temperature part of the way from one to another, from 0 to 1, evenly in mireds
-const temperatureBetween = (from: number, to: number, along: number): number =>
-  1_000_000 / (mireds(from) + along * (mireds(to) - mireds(from)))
-
-// The color temperature, in kelvin, as the sun passes each event
-type EventTemperatures = Partial<Record<SolarEvent, number>>
-
-interface Anchor {
-  event: SolarEvent
-  elevation: number
-  kelvin: number
-}
-
-// Highest first
-type Curve = Anchor[]
-
-export function toCurve(temperatures: EventTemperatures): Curve {
-  return Object.entries(temperatures)
-    .map(([event, kelvin]) => ({
-      event: event as SolarEvent,
-      elevation: solarEvents[event as SolarEvent].elevation,
-      kelvin,
-    }))
-    .sort((a, b) => b.elevation - a.elevation)
-}
-
-interface Surroundings {
-  upper: Anchor | undefined
-  lower: Anchor | undefined
-}
-
-// The anchors either side of an elevation. From the highest up there is none above, and from the lowest down none below.
-function anchorsAround(curve: Curve, elevation: number): Surroundings {
-  const highest = curve[0]
-  const lowest = curve[curve.length - 1]
-  if (!highest || elevation >= highest.elevation) return { upper: undefined, lower: highest }
-  if (!lowest || elevation <= lowest.elevation) return { upper: lowest, lower: undefined }
-
-  const below = curve.findIndex((anchor) => anchor.elevation <= elevation)
-  return { upper: curve[below - 1], lower: curve[below] }
-}
-
-export function curveTemperature(curve: Curve, elevation: number): number {
-  const { upper, lower } = anchorsAround(curve, elevation)
-  if (!upper || !lower) return (upper ?? lower)?.kelvin ?? neutral
-  const along = (upper.elevation - elevation) / (upper.elevation - lower.elevation)
-  return temperatureBetween(upper.kelvin, lower.kelvin, along)
-}
-
-interface Crossing {
-  event: string
-  elevation: number
-  kelvin: number
-}
-
-// The curve's events the sun reached on its way from one height to the next, in the order it reached them
-export function crossings(curve: Curve, from: number, to: number): Crossing[] {
-  const rising = to > from
-  const reached = (elevation: number): boolean =>
-    rising ? from < elevation && elevation <= to : to <= elevation && elevation < from
-  const passed = curve.filter(({ elevation }) => reached(elevation))
-  return (rising ? passed.reverse() : passed).map(({ event, elevation, kelvin }) => ({
-    event: eventName(event, rising),
-    elevation,
-    kelvin,
-  }))
-}
-
-export function whereOnCurve(curve: Curve, elevation: number, rising: boolean): string {
-  const { upper, lower } = anchorsAround(curve, elevation)
-  const above = upper && eventName(upper.event, rising)
-  const below = lower && eventName(lower.event, rising)
-  if (above && below) return rising ? `between ${below} and ${above}` : `between ${above} and ${below}`
-  if (below) return `above ${below}`
-  if (above) return `below ${above}`
-  return "on a curve with no events"
-}
-
-const majorStepMireds = 10
-
-export function isMajorStep(fromKelvin: number, toKelvin: number): boolean {
-  return Math.abs(mireds(toKelvin) - mireds(fromKelvin)) >= majorStepMireds
-}
+import { isMajorStep, neutral } from "./temperature"
 
 export function targetTemperature(mode: Mode | null, curve: Curve, elevation: number): number {
   return mode === "media" ? neutral : curveTemperature(curve, elevation)
-}
-
-// A move from one temperature to another, starting at a moment in milliseconds
-interface Fade {
-  fromKelvin: number
-  toKelvin: number
-  start: number
-  seconds: number
-}
-
-export function isFadeOver(fade: Fade, now: number): boolean {
-  return now - fade.start >= fade.seconds * 1000
-}
-
-export function fadeTemperature(fade: Fade, now: number): number {
-  if (isFadeOver(fade, now)) return fade.toKelvin
-  const along = Math.max(0, (now - fade.start) / (fade.seconds * 1000))
-  return temperatureBetween(fade.fromKelvin, fade.toKelvin, along)
 }
 
 interface WhitePoint {
@@ -178,51 +62,6 @@ const fastFadeSeconds = 5
 // and a fade from there would draw that out.
 export function fadeSeconds(cause: Cause | undefined): number {
   return cause === undefined || cause.event === "start" ? 0 : fastFadeSeconds
-}
-
-interface Fader {
-  fadeTo: (kelvin: number, seconds: number) => void
-  // Shows the temperature at once, or leaves a fade that is under way to finish there
-  follow: (kelvin: number) => void
-}
-
-const fadeStepSeconds = 1 / 30
-
-export function createFader(
-  show: (kelvin: number) => void,
-  every: (seconds: number, step: () => void) => { stop: () => void },
-  now: () => number = Date.now,
-): Fader {
-  // Hammerspoon 2 gives the screens back their own colors as the config starts, so they begin neutral
-  let fade: Fade = { fromKelvin: neutral, toKelvin: neutral, start: 0, seconds: 0 }
-  let timer: { stop: () => void } | null = null
-
-  const stop = (): void => {
-    timer?.stop()
-    timer = null
-  }
-
-  const step = (): void => {
-    const at = now()
-    show(fadeTemperature(fade, at))
-    if (isFadeOver(fade, at)) stop()
-  }
-
-  const fadeTo = (kelvin: number, seconds: number): void => {
-    const start = now()
-    fade = { fromKelvin: fadeTemperature(fade, start), toKelvin: kelvin, start, seconds }
-    stop()
-    if (seconds === 0) show(kelvin)
-    else timer = every(fadeStepSeconds, step)
-  }
-
-  return {
-    fadeTo,
-    follow: (kelvin) => {
-      if (isFadeOver(fade, now())) fadeTo(kelvin, 0)
-      else fade = { ...fade, toKelvin: kelvin }
-    },
-  }
 }
 
 interface Sun {
