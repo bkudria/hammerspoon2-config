@@ -1,4 +1,4 @@
-import type { Dial, Key } from "./decklayers"
+import { type Control, type Dial, dialNumbers, type Key, keyNumbers, type Slot } from "./decklayers"
 import { gruvbox, type Palette, type Style } from "./gruvbox"
 import type { Reading } from "./level"
 
@@ -140,5 +140,22 @@ export function keyElements(key: Key | null, style: Style): HSCanvasElement[] {
       textColor: { hex: palette.text },
       frame: { x: 6, y: 30, w: button.w - 12, h: 64 },
     },
+  ]
+}
+
+export interface Drawing {
+  slot: Slot
+  elements: HSCanvasElement[]
+}
+
+// What to draw in every slot of the deck
+export function drawings(controlOf: (slot: Slot) => Control | null, turned: Dial | null, style: Style): Drawing[] {
+  const dials = dialNumbers.map((number): Slot => ({ kind: "dial", number }))
+  const keys = keyNumbers.map((number): Slot => ({ kind: "key", number }))
+  const strip = stripElements(dials.map(controlOf), turned, style)
+
+  return [
+    ...dials.map((slot, index) => ({ slot, elements: strip[index] ?? [] })),
+    ...keys.map((slot) => ({ slot, elements: keyElements(controlOf(slot), style) })),
   ]
 }

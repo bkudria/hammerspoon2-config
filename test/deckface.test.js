@@ -2,7 +2,7 @@
 
 const test = require("node:test")
 const assert = require("node:assert/strict")
-const { backlight, dialView, keyElements, stripElements, touchedDial } = require("../out/src/deck/deckface")
+const { backlight, dialView, drawings, keyElements, stripElements, touchedDial } = require("../out/src/deck/deckface")
 
 const level = (reading) => ({ reading: () => reading, change: () => {}, watch: () => {} })
 
@@ -79,4 +79,21 @@ test("the background follows the style, as gruvbox has it: soft when dark, and h
   const background = (style) => keyElements({ label: "Go" }, style)[0].fillColor.hex
   assert.equal(background("dark"), "#32302f")
   assert.equal(background("light"), "#f9f5d7")
+})
+
+test("each slot is drawn with its own control", () => {
+  const controls = { "dial 2": { label: "Volume" }, "key 1": { label: "First" }, "key 8": { label: "Last" } }
+  const drawn = drawings(({ kind, number }) => controls[`${kind} ${number}`] ?? null, null, "dark")
+  assert.deepEqual(
+    drawn.map(({ slot }) => `${slot.kind} ${slot.number}`),
+    [1, 2, 3, 4].map((number) => `dial ${number}`).concat([1, 2, 3, 4, 5, 6, 7, 8].map((number) => `key ${number}`)),
+  )
+  const labelled = drawn.flatMap(({ slot, elements }) =>
+    elements.filter(({ text }) => text).map(({ text }) => [`${slot.kind} ${slot.number}`, text]),
+  )
+  assert.deepEqual(labelled, [
+    ["dial 2", "Volume"],
+    ["key 1", "First"],
+    ["key 8", "Last"],
+  ])
 })

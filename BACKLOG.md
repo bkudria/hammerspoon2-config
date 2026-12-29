@@ -2,10 +2,6 @@
 
 What to do next, one item at a time, small and well-defined items first. `CLAUDE.md` says how an item is worked. Remove completed items in the same commit that completes them.
 
-## Stream Deck and Lunar
-
-- Keep each rendered element list with its `Slot` so the display can send it without reconstructing key and dial numbers from array positions and type assertions.
-
 ## Shared code and tooling
 
 - Extract the repeated work of scheduling, replacing and cancelling a one-shot timer into a small `createDelay` helper. Keep the rules for expiry, restoration and scheduling in their respective features.

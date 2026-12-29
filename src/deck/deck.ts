@@ -1,5 +1,5 @@
 import { appForBundleID } from "../apps"
-import { backlight, button, keyElements, segment, stripElements, touchedDial } from "./deckface"
+import { backlight, button, type Drawing, drawings, segment, touchedDial } from "./deckface"
 import {
   type Binding,
   bindingFor,
@@ -14,7 +14,6 @@ import {
   type Gesture,
   type GestureHandler,
   type KeyNumber,
-  keyNumbers,
   type Layer,
   type Slot,
   slotName,
@@ -107,8 +106,7 @@ const fullBacklight = 100
 
 interface Face {
   backlight: number
-  strip: HSCanvasElement[][]
-  keys: HSCanvasElement[][]
+  drawings: Drawing[]
 }
 
 function faceOf(
@@ -119,12 +117,7 @@ function faceOf(
 ): Face {
   return {
     backlight: isTouched ? fullBacklight : backlight(brightness.reading(), contrast.reading()),
-    strip: stripElements(
-      dialNumbers.map((number) => controlOf({ kind: "dial", number })),
-      turned,
-      style,
-    ),
-    keys: keyNumbers.map((number) => keyElements(controlOf({ kind: "key", number }), style)),
+    drawings: drawings(controlOf, turned, style),
   }
 }
 
@@ -143,13 +136,14 @@ function createDisplay(): Display {
     dial: hs.canvas.create({ x: 0, y: 0, ...segment }),
   }
 
-  const draw = (slot: Slot, canvas: HSCanvas, elements: HSCanvasElement[], send: (image: HSImage) => void): void => {
+  const draw = (device: HSStreamDeckDevice, { slot, elements }: Drawing): void => {
     const name = slotName(slot)
     const drawn = JSON.stringify(elements)
     if (shown.get(name) === drawn) return
-    const image = canvas.replaceElements(elements).imageFromCanvas()
+    const image = canvases[slot.kind].replaceElements(elements).imageFromCanvas()
     if (!image) throw new Error(`Could not draw the deck's ${name}`)
-    send(image)
+    if (slot.kind === "dial") device.setScreenImage(slot.number, image)
+    else device.setButtonImage(slot.number, image)
     shown.set(name, drawn)
   }
 
@@ -158,14 +152,7 @@ function createDisplay(): Display {
       if (face.backlight !== shownBacklight) device.setBrightness(face.backlight)
       shownBacklight = face.backlight
 
-      face.strip.forEach((elements, index) => {
-        const number = dialNumbers[index] as DialNumber
-        draw({ kind: "dial", number }, canvases.dial, elements, (image) => device.setScreenImage(number, image))
-      })
-      face.keys.forEach((elements, index) => {
-        const number = keyNumbers[index] as KeyNumber
-        draw({ kind: "key", number }, canvases.key, elements, (image) => device.setButtonImage(number, image))
-      })
+      for (const drawing of face.drawings) draw(device, drawing)
     },
     forget: () => {
       shownBacklight = null
