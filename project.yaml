@@ -12,4 +12,5 @@ disabled:
   public/pr-template: "A personal configuration published for reference; pull requests are not solicited."
 
 required:
+  - base/code-quality
   - base/lockfile

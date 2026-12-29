@@ -1,0 +1,30 @@
+{
+  "limits": {
+    "cognitive": 15,
+    "cyclomatic": 20,
+    "lines": 60
+  },
+  "score": 94,
+  "ignoreComments": 0,
+  "functions": {
+    "src/snippets.ts parseSnippet": {
+      "cognitive": 18
+    },
+    "src/colortemp.ts update": {
+      "cognitive": 16
+    },
+    "src/deck.ts startDeck": {
+      "lines": 143
+    },
+    "src/colortemp.ts startColorTemperature": {
+      "lines": 96
+    },
+    "src/history.ts openHistory": {
+      "lines": 78
+    },
+    "src/level.ts createLevel": {
+      "lines": 91
+    }
+  },
+  "loosened": []
+}

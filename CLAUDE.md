@@ -12,6 +12,11 @@ Hammerspoon 2 loads `init.js` from its config directory, and nothing else. On th
 - A new build takes effect when Hammerspoon 2 reloads, which it does not do on its own. `npm run reload` builds, reloads, and waits for the config to load. If the load fails, it prints the errors and exits with status 1. If the config loads but logs an error on the way, such as a module that failed to start, it prints the errors and exits with status 3. `node scripts/reload.js --help` has the details.
 - `npm test` builds, then runs the tests in `test/` with Node's built-in runner.
 - `npm run lint` runs oxlint and `npm run format` runs oxfmt. CI runs both, and the tests with `npm run test:coverage`, which fails when they cover less than the thresholds in `package.json`. Raise a threshold when the coverage has grown, and don't lower one.
+- `npm run quality` measures the code with fallow, and fails when it is worse than `quality.json` records: more unused code, a lower score, or a function over the limits that is new or has grown. The pre-commit hook and CI run it, and `npm run quality -- --help` has the details.
+  - When the code got worse, improve it. When it got better, record that with `npm run quality -- --tighten` and commit `quality.json` with the change.
+  - Never loosen it without the user's yes to that case: first show what gets worse and why, then run `npm run quality -- --loosen "<reason>"`. An ignore comment, a raised limit, and an exception added to `.fallowrc.json` are loosenings too, and so are numbers that a new version of fallow makes worse.
+  - Don't edit `quality.json` by hand, and don't split a function only to get under a limit: each part has to make sense on its own.
+  - fallow is pinned to an exact version and left out of Dependabot, since a new version can score the same code differently. Upgrade it in a commit of its own.
 - `hammerspoon.d.ts` is a symlink into the app bundle, so the types match the installed version. CI has no app, and takes the types from the release that `.github/workflows/ci.yml` names by version and checksum: update both when the app is updated. It declares `hs`, `console` and the `HS*` types as globals; nothing imports them.
 - `tsconfig.json` compiles `*.ts` and `src/**/*.ts` as CommonJS, in strict mode.
 - `scripts/` holds the tooling that runs in Node, in plain JavaScript.

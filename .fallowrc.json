@@ -1,0 +1,18 @@
+{
+  "$schema": "./node_modules/fallow/schema.json",
+  "entry": ["init.js", "config.ts", "scripts/*.js", "test/*.test.js"],
+  "ignorePatterns": ["hammerspoon.d.ts"],
+  // Hammerspoon 2 installs it, not npm
+  "ignoreBinaries": ["hs2"],
+  // src/nacl.ts requires this path from where it is compiled to, out/src
+  "ignoreUnresolvedImports": ["../../node_modules/tweetnacl/nacl-fast.js"],
+  "rules": {
+    "unresolved-import": "error",
+    "unlisted-binary": "error"
+  },
+  "health": {
+    // Tests would pad the score: they are many, and nearly all of their functions are tiny
+    "ignore": ["test/**"],
+    "inlineThresholdOverrides": false
+  }
+}
