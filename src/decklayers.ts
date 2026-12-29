@@ -20,8 +20,10 @@ export interface Dial extends Key {
   level?: Level
 }
 
-export type KeyNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8
-export type DialNumber = 1 | 2 | 3 | 4
+export const keyNumbers = [1, 2, 3, 4, 5, 6, 7, 8] as const
+export const dialNumbers = [1, 2, 3, 4] as const
+export type KeyNumber = (typeof keyNumbers)[number]
+export type DialNumber = (typeof dialNumbers)[number]
 
 export interface Layer {
   name: string
@@ -43,8 +45,6 @@ export type Gesture = "pressed" | "released" | "turned left" | "turned right"
 type Report = (message: string) => void
 
 const step = 5
-export const keyNumbers: KeyNumber[] = [1, 2, 3, 4, 5, 6, 7, 8]
-export const dialNumbers: DialNumber[] = [1, 2, 3, 4]
 
 export function activeLayers(layers: Layer[], state: DeckState, reportFailure: Report = reportError): Layer[] {
   return layers.filter(({ name, when }) => {
