@@ -33,28 +33,42 @@ function directive(header: string, name: string): string | undefined {
   return header.match(new RegExp(`^# *${name} *:(.*)$`, "m"))?.[1]?.trim()
 }
 
-// Reads a file as yasnippet does, but turns down what only Emacs can expand
-export function parseSnippet(path: string, content: string): Snippet | Unusable {
+// A header is optional, and the line breaks around the body are not part of it
+function splitFile(content: string): { header: string; body: string } {
   const end = content.match(headerEnd)
   const bodyAt = end ? (end.index ?? 0) + end[0].length : 0
-  const header = content.slice(0, bodyAt)
-  const body = content.slice(bodyAt).replace(/^(?:[^\S\n]*\n)+|\n+$/g, "")
+  return { header: content.slice(0, bodyAt), body: content.slice(bodyAt).replace(/^(?:[^\S\n]*\n)+|\n+$/g, "") }
+}
+
+// The text that a body expands to, cut in two where the cursor goes, or null when only Emacs can expand it
+function expandedParts(body: string): string[] | null {
+  const parts = [""]
+  const add = (text: string): void => void parts.push((parts.pop() ?? "") + text)
+
+  let read = 0
+  for (const match of body.matchAll(token)) {
+    const [found, literal] = match
+    add(body.slice(read, match.index) + (literal ?? ""))
+    read = match.index + found.length
+    if (literal !== undefined) continue
+    if (!cursor.test(found) || parts.length > 1) return null
+    parts.push("")
+  }
+  add(body.slice(read))
+  return parts
+}
+
+// Reads a file as yasnippet does, but turns down what only Emacs can expand
+export function parseSnippet(path: string, content: string): Snippet | Unusable {
+  const { header, body } = splitFile(content)
 
   const key = directive(header, "key") || (path.split("/").at(-1) ?? path)
   if (wordBreak.test(key)) return { key, problem: "its key is not one word" }
   if (!body) return { key, problem: "it has no text" }
   if (directive(header, "type") === "command") return { key, problem: "it runs Lisp, which needs Emacs" }
 
-  const parts = [""]
-  let read = 0
-  for (const match of body.matchAll(token)) {
-    parts.push((parts.pop() ?? "") + body.slice(read, match.index) + (match[1] ?? ""))
-    read = match.index + match[0].length
-    if (match[1] !== undefined) continue
-    if (!cursor.test(match[0]) || parts.length > 1) return { key, problem: "it has fields or Lisp, which needs Emacs" }
-    parts.push("")
-  }
-  parts.push((parts.pop() ?? "") + body.slice(read))
-
-  return { key, text: parts.join(""), left: parts.length > 1 ? characters(parts.at(-1) ?? "").length : 0 }
+  const parts = expandedParts(body)
+  if (!parts) return { key, problem: "it has fields or Lisp, which needs Emacs" }
+  const [, afterCursor = ""] = parts
+  return { key, text: parts.join(""), left: characters(afterCursor).length }
 }

@@ -22,12 +22,6 @@
     "failOnStaleThresholdOverride": "stale",
     "thresholdOverrides": [
       {
-        "files": ["src/snippets.ts"],
-        "functions": ["parseSnippet"],
-        "maxCognitive": 18,
-        "reason": "It was over the limit when the limit was set"
-      },
-      {
         "files": ["src/colortemp.ts"],
         "functions": ["update"],
         "maxCognitive": 16,
