@@ -3,8 +3,6 @@ import type { Dial, OwnState } from "./decklayers"
 
 export interface OwnStateKeeper {
   current: () => OwnState
-  // The dial that is turning
-  turned: () => Dial | null
   touch: (held: boolean) => void
   turn: (dial: Dial) => void
   forget: () => void
@@ -53,15 +51,13 @@ const inBlink = (blinks: number): boolean => blinks % 2 === 1
 function stateAt(
   now: number,
   { touchedAt, held, lastTurn, menu, asleep, locked, attentionAt, nudgedAt }: Past,
-): OwnState & { turned: Dial | null } {
+): OwnState {
   const since = (at: number | null): number => (at === null ? Infinity : now - at)
-  const turning = since(lastTurn?.at ?? null) < turnMs
   const blinks = attentionAt === null ? 0 : blinksSince(attentionAt, now)
 
   return {
     touched: held || since(touchedAt) < touchMs,
-    turning,
-    turned: turning && lastTurn ? lastTurn.dial : null,
+    turning: lastTurn && since(lastTurn.at) < turnMs ? lastTurn.dial : null,
     quiet: !held && since(touchedAt) >= quietAfterMs,
     dark: asleep || locked,
     blink: inBlink(blinks),
@@ -107,11 +103,7 @@ export function createOwnState(onChange: () => void, now: () => number = Date.no
   }
 
   return {
-    current: () => {
-      const { turned: _, ...state } = stateAt(now(), past)
-      return state
-    },
-    turned: () => stateAt(now(), past).turned,
+    current: () => stateAt(now(), past),
     // A menu that has closed by itself stays closed
     touch: (held) => record((time) => ({ touchedAt: time, held, menu: stateAt(time, past).menu })),
     turn: (dial) => record((time) => ({ lastTurn: { at: time, dial } })),

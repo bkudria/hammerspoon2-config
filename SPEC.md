@@ -122,7 +122,7 @@ The cloak is a black cover over one screen, the OLED, named by its `uuid`.
 ## The deck
 
 - Only a Stream Deck Plus is used. It can be connected and disconnected at any time.
-- Layers are listed from the highest down, each with an optional condition. A condition can ask about the app in front, the mode, the sessions, and the deck's own state: whether it is touched, whether a dial is turning, whether it is quiet, whether it is dark, whether it is in a blink or a slow blink, whether it is nudged, and which menu is open.
+- Layers are listed from the highest down, each with an optional condition. A condition can ask about the app in front, the mode, the sessions, and the deck's own state: whether it is touched, which dial is turning, whether it is quiet, whether it is dark, whether it is in a blink or a slow blink, whether it is nudged, and which menu is open.
 - The first active layer that lists a button or dial answers for it. A layer can also cover the buttons or the dials: those it doesn't list then answer to nothing, whatever the layers below list.
 - A layer lists its buttons, or gives a function that works them out from the state. They are worked out when the layer becomes active, and hold for as long as it stays active.
 - A button shows its label, or its tile: a picture of its own, drawn from the same state.

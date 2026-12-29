@@ -202,7 +202,6 @@ export function startDeck(listed: Layer[]): void {
     backlight: backlightOf(layers.active()),
     drawings: drawings(layers.active(), {
       style,
-      turned: state.turned(),
       time: new Date(),
       deck: layers.state(),
     }),

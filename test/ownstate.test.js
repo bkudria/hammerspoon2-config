@@ -23,7 +23,7 @@ const touchLasts = 30
 // A deck that has not been touched, with nothing going on around it
 const resting = {
   touched: false,
-  turning: false,
+  turning: null,
   quiet: true,
   dark: false,
   blink: false,
@@ -59,20 +59,17 @@ test("a deck with a control held stays touched, until 30 seconds after a touch w
 })
 
 test("the deck is turning until a second after a dial was last turned, and says which dial", () => {
-  const { turn, current, turned, pass } = ownState()
-  assert.equal(current().turning, false)
-  assert.equal(turned(), null)
+  const { turn, current, pass } = ownState()
+  assert.equal(current().turning, null)
 
   turn(volume)
   pass(0.5)
   turn(contrast)
   pass(0.75)
-  assert.equal(current().turning, true)
-  assert.equal(turned(), contrast)
+  assert.equal(current().turning, contrast)
 
   pass(0.25)
-  assert.equal(current().turning, false)
-  assert.equal(turned(), null)
+  assert.equal(current().turning, null)
 })
 
 test("a touch and a turn each end in their own time", () => {
@@ -177,12 +174,11 @@ test("each change is told once, when it happens", () => {
 })
 
 test("what is forgotten is gone at once, and nothing ends later", () => {
-  const { touch, turn, forget, current, turned, pass, changes } = ownState()
+  const { touch, turn, forget, current, pass, changes } = ownState()
   touch(true)
   turn(volume)
   forget()
   assert.deepEqual(current(), resting)
-  assert.equal(turned(), null)
 
   const told = changes()
   pass(5)

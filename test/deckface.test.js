@@ -72,7 +72,7 @@ test("a touch belongs to the dial below it", () => {
 const texts = (elements) => elements.filter(({ type }) => type === "text").map(({ text }) => text)
 const volume = { label: "Volume", level: level({ value: 40 }) }
 
-const resting = { style: "dark", turned: null }
+const resting = { style: "dark", deck: { turning: null } }
 const stripParts = (active, showing = resting) =>
   drawings(active, showing)
     .filter(({ slot }) => slot.kind === "dial")
@@ -95,7 +95,7 @@ test("the meter above a dial with an icon shows it in place of the name", () => 
 })
 
 test("the turning meter shows the icon beside the name, and says when the level is muted", () => {
-  const pictureOf = (turned) => turningMeter({ style: "dark", turned })
+  const pictureOf = (turning) => turningMeter({ style: "dark", deck: { turning } })
   assert.deepEqual(texts(pictureOf(withIcon)), ["Volume", "40"])
   assert.deepEqual(texts(pictureOf(mutedDial)), ["Volume", "Muted"])
   assert.ok(shapes(pictureOf(withIcon)).length > 0)
@@ -150,7 +150,7 @@ test("a strip's picture fills the whole strip, each part drawing its own quarter
 test("the turning meter fills the strip with the dial that is turning", () => {
   const turning = { name: "turning", strip: turningMeter }
   const base = { name: "base", dials: { 4: volume } }
-  const parts = stripParts([turning, base], { style: "dark", turned: volume })
+  const parts = stripParts([turning, base], { style: "dark", deck: { turning: volume } })
   assert.deepEqual(parts.map(texts), Array(4).fill(["Volume", "40"]))
   const lefts = parts.map((elements) => elements.find(({ type }) => type === "text").frame.x)
   assert.deepEqual(
@@ -166,14 +166,14 @@ test("the turning meter is only the background when no dial is turning", () => {
 })
 
 test("a blank strip is black all over, in either style", () => {
-  const picture = blank({ style: "light", turned: volume, time: new Date() })
+  const picture = blank({ style: "light", deck: { turning: volume }, time: new Date() })
   assert.equal(picture.length, 1)
   assert.equal(picture[0].fillColor.hex, "#000000")
   assert.equal(picture[0].frame, undefined)
 })
 
 test("the clock shows the time at the left of the strip and the full date at the right, in a font of its own", () => {
-  const picture = clock({ style: "dark", turned: volume, time: new Date(2026, 0, 5, 9, 5) })
+  const picture = clock({ style: "dark", deck: { turning: volume }, time: new Date(2026, 0, 5, 9, 5) })
   assert.deepEqual(texts(picture), ["9:05", "Monday, 5 January 2026"])
   const [time, date] = picture.filter(({ type }) => type === "text")
   assert.equal(time.textAlignment, "left")

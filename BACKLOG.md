@@ -8,7 +8,6 @@ Remove resolved items in the same commit that resolves them.
 
 The deck is to stay quiet, showing less and shining less, until it is touched or a session needs attention.
 
-- Pass the deck's state, including the dial being turned, directly to the layers and the drawing code. Remove the separate lookup of `turned()` so the picture and the active layers agree.
 - Derive one activity phase from the last touch and whether a control is held. Use `touched`, `resting` and `quiet` to supply the existing layer conditions.
 - Extract a pure `advance(past, event, now)` in `ownstate.ts` that returns what the deck remembers after one event. Give each kind of event a TypeScript type.
 - Extract a pure `sample(past, now)` that returns the deck's current state and when it will next change. Leave the single timer and change notifications in `createOwnState`.

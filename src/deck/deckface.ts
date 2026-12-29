@@ -149,7 +149,7 @@ function meterOn(dial: Dial | null, layout: Layout, style: Style): HSCanvasEleme
   return [block(palette.background), ...(view ? meter(view, layout, palette) : [])]
 }
 
-export const turningMeter: Strip = ({ turned, style }) => meterOn(turned, whole, style)
+export const turningMeter: Strip = ({ deck, style }) => meterOn(deck.turning, whole, style)
 
 export const blank: Strip = () => [block("#000000")]
 

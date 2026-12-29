@@ -10,7 +10,6 @@ const { createSessionButtons, sessionsTile } = require("../out/src/deck/sessiont
 const session = (id, status) => ({ id, name: `name of ${id}`, status, folder: `folder of ${id}` })
 const showing = (sessions, style = "dark", blink = false, slowBlink = blink) => ({
   style,
-  turned: null,
   time: new Date(),
   deck: { sessions, blink, slowBlink },
 })

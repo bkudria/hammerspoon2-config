@@ -10,8 +10,8 @@ import type { Session } from "../sessions"
 export interface OwnState {
   // While a control is held, and until 30 seconds after the last touch
   touched: boolean
-  // Until a second after a dial with a level was last turned
-  turning: boolean
+  // The dial with a level that was last turned, until a second after
+  turning: Dial | null
   // From two minutes after the last touch, and before the first
   quiet: boolean
   // While the screens are asleep or the Mac is locked
@@ -70,8 +70,6 @@ export type DialNumber = (typeof dialNumbers)[number]
 // What a picture is drawn from
 export interface Showing {
   style: Style
-  // The dial that is turning
-  turned: Dial | null
   time: Date
   deck: DeckState
 }

@@ -16,13 +16,14 @@ function interaction() {
   const clock = createTestClock()
   const state = createOwnState(() => {}, clock.now, clock.after)
   const touched = () => state.current().touched
+  const turning = () => state.current().turning
   const volume = { label: "Volume", level: { change: () => {} } }
   const base = { name: "base", buttons: { 1: { label: "Go" } }, dials: { 1: volume } }
   const handler = createGestureHandler(
     (slot) => bindingFor([base], slot),
     () => {},
   )
-  return { ...createDeckInteraction(handler, state), touched, turned: state.turned, volume, pass: clock.pass }
+  return { ...createDeckInteraction(handler, state), touched, turning, volume, pass: clock.pass }
 }
 
 test("the deck counts as touched for as long as a control is held, and 30 seconds more", () => {
@@ -61,13 +62,13 @@ test("touching the strip counts as a touch, and lets go of nothing that is held"
   assert.equal(touched(), true)
 })
 
-test("a dial shows as turned only when it is turned and has a level", () => {
-  const { gesture, turned, volume } = interaction()
+test("a dial counts as turning only when it is turned and has a level", () => {
+  const { gesture, turning, volume } = interaction()
   gesture(dial(1), "pressed")
   gesture(dial(2), "turned left")
-  assert.equal(turned(), null)
+  assert.equal(turning(), null)
   gesture(dial(1), "turned left")
-  assert.equal(turned(), volume)
+  assert.equal(turning(), volume)
 })
 
 test("what is asked for several times together runs once, and again when it is asked for later", async () => {
