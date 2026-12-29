@@ -2,7 +2,15 @@
 
 const test = require("node:test")
 const assert = require("node:assert/strict")
-const { timeText, dateText, nextFullHour, hourToShow, secondsUntilNextMinute } = require("../out/src/clock")
+const {
+  timeText,
+  dateText,
+  shortTimeText,
+  fullDateText,
+  nextFullHour,
+  hourToShow,
+  secondsUntilNextMinute,
+} = require("../out/src/clock")
 
 const at = (hours, minutes, seconds = 0, milliseconds = 0) =>
   new Date(2026, 0, 15, hours, minutes, seconds, milliseconds)
@@ -17,6 +25,18 @@ test("the time is the hours of a 24-hour clock and the minutes, two digits each"
 test("the date is the weekday over the month and a two-digit day", () => {
   assert.equal(dateText(on(2026, 12, 20)), "Sunday\nDecember 20")
   assert.equal(dateText(on(2026, 1, 5)), "Monday\nJanuary 05")
+})
+
+test("the short time has no leading zero in its hours, and still counts them to 24", () => {
+  assert.equal(shortTimeText(at(8, 14)), "8:14")
+  assert.equal(shortTimeText(at(9, 5)), "9:05")
+  assert.equal(shortTimeText(at(0, 0)), "0:00")
+  assert.equal(shortTimeText(at(20, 14)), "20:14")
+})
+
+test("the full date is the weekday, the day, the month and the year", () => {
+  assert.equal(fullDateText(on(2026, 12, 29)), "Tuesday, 29 December 2026")
+  assert.equal(fullDateText(on(2026, 1, 5)), "Monday, 5 January 2026")
 })
 
 test("the next full hour is the first one after the moment", () => {

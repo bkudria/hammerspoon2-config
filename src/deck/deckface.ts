@@ -11,7 +11,7 @@ import {
   type Strip,
   stripOf,
 } from "./decklayers"
-import { timeText } from "../clock"
+import { fullDateText, shortTimeText } from "../clock"
 import { gruvbox, type Palette, type Style } from "./gruvbox"
 import type { Reading } from "./level"
 
@@ -124,18 +124,26 @@ export const turningMeter: Strip = ({ turned, style }) => meterOn(turned, whole,
 
 export const blank: Strip = () => [block("#000000")]
 
+const clockFont = "HoeflerText-Regular"
+
 export const clock: Strip = ({ time, style }) => {
   const palette = gruvbox[style]
+  const text = { type: "text", textFont: clockFont, textColor: { hex: palette.text } } as const
   return [
     block(palette.background),
     {
-      type: "text",
-      text: timeText(time),
-      textFont,
-      textSize: 56,
-      textAlignment: "center",
-      textColor: { hex: palette.text },
-      frame: { x: 0, y: 14, w: whole.width, h: 72 },
+      ...text,
+      text: shortTimeText(time),
+      textSize: 80,
+      textAlignment: "left",
+      frame: { x: 24, y: 0, w: 230, h: 100 },
+    },
+    {
+      ...text,
+      text: fullDateText(time),
+      textSize: 34,
+      textAlignment: "right",
+      frame: { x: 264, y: 30, w: 512, h: 50 },
     },
   ]
 }

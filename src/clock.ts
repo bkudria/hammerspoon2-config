@@ -7,11 +7,19 @@ export function timeText(moment: Date): string {
   return `${twoDigits(moment.getHours())}:${twoDigits(moment.getMinutes())}`
 }
 
+export function shortTimeText(moment: Date): string {
+  return `${moment.getHours()}:${twoDigits(moment.getMinutes())}`
+}
+
 const weekday = new Intl.DateTimeFormat("en-US", { weekday: "long" })
 const month = new Intl.DateTimeFormat("en-US", { month: "long" })
 
 export function dateText(day: Date): string {
   return `${weekday.format(day)}\n${month.format(day)} ${twoDigits(day.getDate())}`
+}
+
+export function fullDateText(day: Date): string {
+  return `${weekday.format(day)}, ${day.getDate()} ${month.format(day)} ${day.getFullYear()}`
 }
 
 export function nextFullHour(after: Date): Date {

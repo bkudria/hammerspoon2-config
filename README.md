@@ -13,7 +13,7 @@ In the background, the config:
 - replaces short keys with longer text as you type, from yasnippet files;
 - shows the time on the hour;
 - gives a remote's buttons a meaning in each app;
-- gives the dials of a Stream Deck Plus the brightness and contrast of the screens and the volume, and shows them on its strip. Left alone for two minutes, the deck dims and shows only the time, and it goes dark while the screens sleep or the Mac is locked. A button shows the Claude Code sessions that iTerm has, as a circle for each in the color of its status, and opens a menu of them, where a press jumps to a session.
+- gives the dials of a Stream Deck Plus the brightness and contrast of the screens and the volume, and shows them on its strip. Left alone for two minutes, the deck dims and shows only the time and date, and it goes dark while the screens sleep or the Mac is locked. A button shows the Claude Code sessions that iTerm has, as a circle for each in the color of its status, and opens a menu of them, where a press jumps to a session.
 
 `config.ts` lists every key with a description of what it does, and starts the modules. `BACKLOG.md` says what comes next.
 
@@ -78,7 +78,7 @@ This config is made for one person's Mac. To use it on another, look at these:
 - Something else has to pass on a remote's buttons, by calling `remoteButton("<name>")` through `hs2`. `src/remote.ts` lists the names.
 - The buttons for Chrome in `src/apps/chrome.ts` type commands of the SurfingKeys extension, some of them custom mappings that are not in this repo.
 - The buttons for Zoom in `src/apps/zoom.ts` need the same shortcuts to be set as global in Zoom's settings.
-- The deck's layers are in `config.ts`, from the highest down: the first active layer that lists a button or dial answers for it, and the first that gives a backlight or a picture for the strip decides that. Brightness and contrast are set with [Lunar](https://lunar.fyi), whose command-line tool has to be at `/usr/local/bin/lunar`. Elgato's own app can't run at the same time. The deck's text is in [Iosevka](https://typeof.net/Iosevka/), and its colors are [gruvbox](https://github.com/morhetz/gruvbox)'s, light or dark as macOS is.
+- The deck's layers are in `config.ts`, from the highest down: the first active layer that lists a button or dial answers for it, and the first that gives a backlight or a picture for the strip decides that. Brightness and contrast are set with [Lunar](https://lunar.fyi), whose command-line tool has to be at `/usr/local/bin/lunar`. Elgato's own app can't run at the same time. The deck's text is in [Iosevka](https://typeof.net/Iosevka/), apart from the clock, which is in Hoefler Text, and its colors are [gruvbox](https://github.com/morhetz/gruvbox)'s, light or dark as macOS is.
 - The sessions are those that [iTerm](https://iterm2.com) keeps a status for, which takes its [Claude Code integration](https://iterm2.com/claude-code-integration.html). With iTerm not running, there are none.
 
 ### Command-line tools

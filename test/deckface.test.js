@@ -118,12 +118,15 @@ test("a blank strip is black all over, in either style", () => {
   assert.equal(picture[0].frame, undefined)
 })
 
-test("the clock shows the time alone, across the middle of the strip", () => {
-  const picture = clock({ style: "dark", turned: volume, time: new Date(2026, 0, 15, 9, 5) })
-  assert.deepEqual(texts(picture), ["09:05"])
-  const time = picture.find(({ type }) => type === "text")
-  assert.equal(time.textAlignment, "center")
-  assert.deepEqual([time.frame.x, time.frame.w], [0, 800])
+test("the clock shows the time at the left of the strip and the full date at the right, in a font of its own", () => {
+  const picture = clock({ style: "dark", turned: volume, time: new Date(2026, 0, 5, 9, 5) })
+  assert.deepEqual(texts(picture), ["9:05", "Monday, 5 January 2026"])
+  const [time, date] = picture.filter(({ type }) => type === "text")
+  assert.equal(time.textAlignment, "left")
+  assert.equal(date.textAlignment, "right")
+  assert.ok(time.frame.x + time.frame.w <= date.frame.x)
+  assert.ok(date.frame.x + date.frame.w <= 800)
+  assert.deepEqual([time.textFont, date.textFont], ["HoeflerText-Regular", "HoeflerText-Regular"])
   assert.equal(picture[0].fillColor.hex, "#32302f")
 })
 
