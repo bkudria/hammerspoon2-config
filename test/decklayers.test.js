@@ -5,10 +5,12 @@ const assert = require("node:assert/strict")
 const { setImmediate: settle } = require("node:timers/promises")
 const {
   activeLayers,
+  backlightOf,
   bindingFor,
   createGestureHandler,
   createLayers,
   dialGesture,
+  stripOf,
 } = require("../out/src/deck/decklayers")
 
 const button = (number) => ({ kind: "button", number })
@@ -51,6 +53,42 @@ test("the first layer that lists a control answers for it, and what it leaves ou
   assert.equal(bindingFor([media, base], button(2)).control.label, "Other")
   assert.equal(bindingFor([media, base], dial(4)).layer, "base")
   assert.equal(bindingFor([media, base], dial(1)), null)
+})
+
+test("a layer that covers the buttons answers for those it lists, and keeps the rest from the layers below", () => {
+  const cover = { name: "cover", covers: ["buttons"], buttons: { 2: { label: "Wake" } } }
+  assert.equal(bindingFor([cover, base], button(1)), null)
+  assert.equal(bindingFor([cover, base], button(2)).control.label, "Wake")
+  assert.equal(bindingFor([cover, base], dial(4)).layer, "base")
+  assert.equal(bindingFor([base, cover], button(1)).control.label, "Go")
+})
+
+test("a layer that covers the dials keeps them from the layers below, and lets the buttons through", () => {
+  const cover = { name: "cover", covers: ["dials"] }
+  assert.equal(bindingFor([cover, base], dial(4)), null)
+  assert.equal(bindingFor([cover, base], button(1)).control.label, "Go")
+})
+
+test("the first layer that gives a backlight gives the deck's, and one given as a function is asked each time", () => {
+  let screens = 20
+  const lit = { name: "lit", backlight: 100 }
+  const resting = { name: "resting", backlight: () => screens }
+  assert.equal(backlightOf([lit, resting]), 100)
+  assert.equal(backlightOf([base, resting]), 20)
+  screens = 30
+  assert.equal(backlightOf([base, resting]), 30)
+  assert.equal(backlightOf([{ name: "off", backlight: 0 }, lit]), 0)
+})
+
+test("the backlight is full when no layer gives one", () => {
+  assert.equal(backlightOf([media, base]), 100)
+})
+
+test("the first layer that gives a strip gives the deck's, and there is none when no layer does", () => {
+  const time = () => []
+  const meter = () => []
+  assert.equal(stripOf([base, { name: "clock", strip: time }, { name: "meter", strip: meter }]), time)
+  assert.equal(stripOf([media, base]), null)
 })
 
 function gestureHandler(find) {

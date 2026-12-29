@@ -112,11 +112,13 @@ The cloak is a black cover over one screen, the OLED, named by its `uuid`.
 ## The deck
 
 - Only a Stream Deck Plus is used. It can be connected and disconnected at any time.
-- Layers are listed from the highest down, each with an optional condition on the app in front and the mode. The first active layer that lists a button or dial answers for it.
+- Layers are listed from the highest down, each with an optional condition. A condition can ask about the app in front, the mode, and the deck's own state: whether it is touched, and whether a dial is turning.
+- The first active layer that lists a button or dial answers for it. A layer can also cover the buttons or the dials: those it doesn't list then answer to nothing, whatever the layers below list.
+- A layer can give the backlight, and the picture of the whole strip. The first active layer that gives one decides it. With no layer giving a backlight it is full, and with none giving a strip, the strip shows the level above each dial.
+- The deck is touched while a control is held, and for a second after the last touch. A dial with a level is turning for a second after it was last turned.
 - A control that is held keeps the answer it was pressed with, even if the layers change before it is released.
 - A dial turns its level by 5, from 0 to 100. Turning a muted volume up unmutes it.
-- The strip shows the level above each dial. While a dial is turned, and for a second after, its meter fills the strip.
-- The deck's backlight follows the screens' brightness and contrast, and is full while the deck is touched and for a second after.
+- As the layers are listed, the backlight follows the screens' brightness and contrast, and is full while the deck is touched. While a dial is turning, its meter fills the strip.
 
 ### Levels
 

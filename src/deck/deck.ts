@@ -1,14 +1,13 @@
 import { appForBundleID } from "../apps"
 import { backlight, buttonSize, type Drawing, drawings, segment, touchedDial } from "./deckface"
 import {
+  backlightOf,
   type Binding,
   bindingFor,
   type ButtonNumber,
-  type Control,
   createGestureHandler,
   createLayers,
   type DeckState,
-  type Dial,
   dialGesture,
   type DialNumber,
   dialNumbers,
@@ -62,23 +61,12 @@ export function soon(run: () => void, reportFailure: (error: unknown) => void): 
   }
 }
 
-const fullBacklight = 100
+// The backlight that goes with the screens
+export const followScreens = (): number => backlight(brightness.reading(), contrast.reading())
 
 interface Face {
   backlight: number
   drawings: Drawing[]
-}
-
-function faceOf(
-  controlOf: (slot: Slot) => Control | null,
-  isTouched: boolean,
-  turned: Dial | null,
-  style: Style,
-): Face {
-  return {
-    backlight: isTouched ? fullBacklight : backlight(brightness.reading(), contrast.reading()),
-    drawings: drawings(controlOf, turned, style),
-  }
 }
 
 interface Display {
@@ -182,13 +170,20 @@ function followDevice(onConnect: (device: HSStreamDeckDevice) => void, onDisconn
 // Gives a Stream Deck Plus the layers' controls, whenever one is connected
 export function startDeck(listed: Layer[]): void {
   const frontApp = appForBundleID(hs.application.frontmost()?.bundleID ?? null)
-  const layers = createLayers(listed, { app: frontApp, mode: savedMode() })
+  const state = createOwnState(() => {
+    update(state.current())
+    show()
+  })
+  const layers = createLayers(listed, { app: frontApp, mode: savedMode(), ...state.current() })
   const display = createDisplay()
   let device: HSStreamDeckDevice | null = null
   let style: Style = hs.hostinfo.interfaceStyle()
 
   const find = (slot: Slot): Binding | null => bindingFor(layers.active(), slot)
-  const face = (): Face => faceOf((slot) => find(slot)?.control ?? null, state.current().touched, state.turned(), style)
+  const face = (): Face => ({
+    backlight: backlightOf(layers.active()),
+    drawings: drawings(layers.active(), { style, turned: state.turned() }),
+  })
   const show = soon(
     () => device && display.show(device, face()),
     (error) => reportError(`Could not show the deck: ${error}`),
@@ -197,8 +192,6 @@ export function startDeck(listed: Layer[]): void {
     display.forget()
     show()
   }
-
-  const state = createOwnState(show)
 
   const update = (change: Partial<DeckState>): void => {
     if (!layers.update(change)) return

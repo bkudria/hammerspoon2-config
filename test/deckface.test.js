@@ -2,14 +2,7 @@
 
 const test = require("node:test")
 const assert = require("node:assert/strict")
-const {
-  backlight,
-  dialView,
-  drawings,
-  buttonElements,
-  stripElements,
-  touchedDial,
-} = require("../out/src/deck/deckface")
+const { backlight, dialView, drawings, buttonElements, touchedDial, turningMeter } = require("../out/src/deck/deckface")
 
 const level = (reading) => ({ reading: () => reading, change: () => {}, watch: () => {} })
 
@@ -61,19 +54,52 @@ test("a touch belongs to the dial below it", () => {
 const texts = (elements) => elements.filter(({ type }) => type === "text").map(({ text }) => text)
 const volume = { label: "Volume", level: level({ value: 40 }) }
 
-test("the strip has a part for each dial, and a dial with no control has only the background", () => {
-  const parts = stripElements([volume, null, null, { label: "Zoom" }], null, "dark")
-  assert.deepEqual(parts.map(texts), [["Volume", "40"], [], [], ["Zoom", ""]])
+const resting = { style: "dark", turned: null }
+const stripParts = (active, showing = resting) =>
+  drawings(active, showing)
+    .filter(({ slot }) => slot.kind === "dial")
+    .map(({ elements }) => elements)
+
+test("with no layer giving a strip, each dial has its meter above it, and one with no control only the background", () => {
+  const base = { name: "base", dials: { 1: volume, 4: { label: "Zoom" } } }
+  assert.deepEqual(stripParts([base]).map(texts), [["Volume", "40"], [], [], ["Zoom", ""]])
 })
 
-test("one meter fills the whole strip, each part drawing its own quarter of it", () => {
-  const parts = stripElements([null, null, null, volume], volume, "dark")
+test("a strip's picture fills the whole strip, each part drawing its own quarter of it", () => {
+  const picture = [
+    { type: "rectangle", action: "fill", fillColor: { hex: "#000000" } },
+    { type: "text", text: "12:00", frame: { x: 300, y: 10, w: 200, h: 80 } },
+  ]
+  const clock = { name: "clock", strip: () => picture }
+  const base = { name: "base", dials: { 1: volume } }
+  const parts = stripParts([clock, base])
+  assert.deepEqual(parts.map(texts), Array(4).fill(["12:00"]))
+  assert.deepEqual(
+    parts.map((elements) => elements[1].frame),
+    [300, 100, -100, -300].map((x) => ({ x, y: 10, w: 200, h: 80 })),
+  )
+  assert.deepEqual(
+    parts.map((elements) => elements[0]),
+    Array(4).fill(picture[0]),
+  )
+})
+
+test("the turning meter fills the strip with the dial that is turning", () => {
+  const turning = { name: "turning", strip: turningMeter }
+  const base = { name: "base", dials: { 4: volume } }
+  const parts = stripParts([turning, base], { style: "dark", turned: volume })
   assert.deepEqual(parts.map(texts), Array(4).fill(["Volume", "40"]))
   const lefts = parts.map((elements) => elements.find(({ type }) => type === "text").frame.x)
   assert.deepEqual(
     lefts.map((left) => lefts[0] - left),
     [0, 200, 400, 600],
   )
+})
+
+test("the turning meter is only the background when no dial is turning", () => {
+  const picture = turningMeter(resting)
+  assert.equal(picture.length, 1)
+  assert.equal(picture[0].fillColor.hex, "#32302f")
 })
 
 test("a button with a control shows its label, and one without is black in either style", () => {
@@ -89,8 +115,12 @@ test("the background follows the style, as gruvbox has it: soft when dark, and h
 })
 
 test("each slot is drawn with its own control", () => {
-  const controls = { "dial 2": { label: "Volume" }, "button 1": { label: "First" }, "button 8": { label: "Last" } }
-  const drawn = drawings(({ kind, number }) => controls[`${kind} ${number}`] ?? null, null, "dark")
+  const base = {
+    name: "base",
+    dials: { 2: { label: "Volume" } },
+    buttons: { 1: { label: "First" }, 8: { label: "Last" } },
+  }
+  const drawn = drawings([base], resting)
   assert.deepEqual(
     drawn.map(({ slot }) => `${slot.kind} ${slot.number}`),
     [1, 2, 3, 4].map((number) => `dial ${number}`).concat([1, 2, 3, 4, 5, 6, 7, 8].map((number) => `button ${number}`)),

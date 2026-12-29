@@ -1,4 +1,5 @@
 import type { App } from "../app"
+import type { Style } from "./gruvbox"
 import type { Level } from "./level"
 import type { Mode } from "../mode"
 import { reportError } from "../report"
@@ -12,7 +13,7 @@ export interface OwnState {
 }
 
 // What a layer's condition can ask about
-export interface DeckState {
+export interface DeckState extends OwnState {
   // The app in front, when it is one of the listed apps
   app: App | null
   mode: Mode | null
@@ -36,12 +37,28 @@ export const dialNumbers = [1, 2, 3, 4] as const
 export type ButtonNumber = (typeof buttonNumbers)[number]
 export type DialNumber = (typeof dialNumbers)[number]
 
+// What a strip's picture is drawn from
+export interface Showing {
+  style: Style
+  // The dial that is turning
+  turned: Dial | null
+}
+
+// Gives the picture of the whole strip, 800 by 100, with each element placed by a frame
+export type Strip = (showing: Showing) => HSCanvasElement[]
+
 export interface Layer {
   name: string
   // Always, when left out
   when?: (state: DeckState) => boolean
   buttons?: Partial<Record<ButtonNumber, Button>>
   dials?: Partial<Record<DialNumber, Dial>>
+  // From 0 to 100
+  backlight?: number | (() => number)
+  // In place of a meter above each dial
+  strip?: Strip
+  // The kinds of control that it keeps from the layers below, but for those it lists itself
+  covers?: ("buttons" | "dials")[]
 }
 
 // A place on the deck that a layer can list a control for
@@ -93,6 +110,18 @@ export function createLayers(layers: Layer[], start: DeckState): Layers {
   }
 }
 
+const fullBacklight = 100
+
+// The layers are listed from the highest down
+export function backlightOf(active: Layer[]): number {
+  const given = active.find((layer) => layer.backlight !== undefined)?.backlight ?? fullBacklight
+  return typeof given === "function" ? given() : given
+}
+
+export function stripOf(active: Layer[]): Strip | null {
+  return active.find(({ strip }) => strip)?.strip ?? null
+}
+
 function controlIn({ buttons, dials }: Layer, slot: Slot): Control | undefined {
   return slot.kind === "button" ? buttons?.[slot.number] : dials?.[slot.number]
 }
@@ -102,6 +131,7 @@ export function bindingFor(active: Layer[], slot: Slot): Binding | null {
   for (const layer of active) {
     const control = controlIn(layer, slot)
     if (control) return { layer: layer.name, control }
+    if (layer.covers?.includes(`${slot.kind}s`)) return null
   }
   return null
 }

@@ -1,4 +1,16 @@
-import { type Button, buttonNumbers, type Control, type Dial, dialNumbers, type Slot } from "./decklayers"
+import {
+  bindingFor,
+  type Button,
+  buttonNumbers,
+  type Control,
+  type Dial,
+  dialNumbers,
+  type Layer,
+  type Showing,
+  type Slot,
+  type Strip,
+  stripOf,
+} from "./decklayers"
 import { gruvbox, type Palette, type Style } from "./gruvbox"
 import type { Reading } from "./level"
 
@@ -72,14 +84,8 @@ const whole: Layout = {
   bar: { y: 66, h: 20 },
 }
 
-// Drawn from a left edge that can lie outside the canvas, so that each part of the strip can show its share of the whole
-function meter(
-  view: DialView,
-  { width, margin, label, value, bar }: Layout,
-  palette: Palette,
-  left = 0,
-): HSCanvasElement[] {
-  const x = left + margin
+function meter(view: DialView, { width, margin, label, value, bar }: Layout, palette: Palette): HSCanvasElement[] {
+  const x = margin
   const w = width - 2 * margin
   const barAcross = (across: number, hex: string): HSCanvasElement => block(hex, { x, w: across, ...bar })
 
@@ -107,20 +113,22 @@ function meter(
   ]
 }
 
-// What to draw above each dial: its own meter, or a quarter of the one that is being turned
-export function stripElements(dials: (Dial | null)[], turned: Dial | null, style: Style): HSCanvasElement[][] {
+function meterOn(dial: Dial | null, layout: Layout, style: Style): HSCanvasElement[] {
   const palette = gruvbox[style]
-  const turnedView = dialView(turned)
+  const view = dialView(dial)
+  return [block(palette.background), ...(view ? meter(view, layout, palette) : [])]
+}
 
-  return dials.map((dial, index) => {
-    const view = dialView(dial)
-    const drawn = turnedView
-      ? meter(turnedView, whole, palette, -index * segment.w)
-      : view
-        ? meter(view, quarter, palette)
-        : []
-    return [block(palette.background), ...drawn]
-  })
+export const turningMeter: Strip = ({ turned, style }) => meterOn(turned, whole, style)
+
+// Each part of the strip draws its share of the picture: the same elements, moved left by the parts before it
+function quarters(picture: HSCanvasElement[]): HSCanvasElement[][] {
+  return dialNumbers.map((_, index) =>
+    picture.map((element) => {
+      const x = element.frame?.x
+      return typeof x === "number" ? { ...element, frame: { ...element.frame, x: x - index * segment.w } } : element
+    }),
+  )
 }
 
 export const buttonSize = { w: 120, h: 120 }
@@ -148,14 +156,16 @@ export interface Drawing {
   elements: HSCanvasElement[]
 }
 
-// What to draw in every slot of the deck
-export function drawings(controlOf: (slot: Slot) => Control | null, turned: Dial | null, style: Style): Drawing[] {
+// What to draw in every slot of the deck. The layers are listed from the highest down.
+export function drawings(active: Layer[], showing: Showing): Drawing[] {
+  const controlOf = (slot: Slot): Control | null => bindingFor(active, slot)?.control ?? null
   const dials = dialNumbers.map((number): Slot => ({ kind: "dial", number }))
   const buttons = buttonNumbers.map((number): Slot => ({ kind: "button", number }))
-  const strip = stripElements(dials.map(controlOf), turned, style)
+  const strip = stripOf(active)
+  const parts = strip ? quarters(strip(showing)) : dials.map((slot) => meterOn(controlOf(slot), quarter, showing.style))
 
   return [
-    ...dials.map((slot, index) => ({ slot, elements: strip[index] ?? [] })),
-    ...buttons.map((slot) => ({ slot, elements: buttonElements(controlOf(slot), style) })),
+    ...dials.map((slot, index) => ({ slot, elements: parts[index] ?? [] })),
+    ...buttons.map((slot) => ({ slot, elements: buttonElements(controlOf(slot), showing.style) })),
   ]
 }
