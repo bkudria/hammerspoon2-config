@@ -30,9 +30,7 @@ export function nextFullHour(after: Date): Date {
 
 // A timer can fire a moment early, so the wait ends a second into the minute
 export function secondsUntilNextMinute(now: Date): number {
-  const next = new Date(now)
-  next.setMinutes(now.getMinutes() + 1, 1, 0)
-  return (next.getTime() - now.getTime()) / 1000
+  return 61 - now.getSeconds() - now.getMilliseconds() / 1000
 }
 
 const toleranceMs = 60_000

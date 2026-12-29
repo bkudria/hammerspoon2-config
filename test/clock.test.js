@@ -70,3 +70,18 @@ test("the wait for the next minute ends a second into it, so that a timer that i
   assert.equal(secondsUntilNextMinute(at(9, 5, 59, 500)), 1.5)
   assert.equal(secondsUntilNextMinute(at(23, 59, 59)), 2)
 })
+
+test("the wait for the next minute is no longer than usual while daylight saving ends", (t) => {
+  const { TZ } = process.env
+  t.after(() => {
+    if (TZ === undefined) delete process.env.TZ
+    else process.env.TZ = TZ
+  })
+  process.env.TZ = "America/New_York"
+
+  const lastMinuteBefore = new Date("2027-11-07T05:59:30Z")
+  const inRepeatedHour = new Date("2027-11-07T06:30:20Z")
+  assert.deepEqual([lastMinuteBefore, inRepeatedHour].map(timeText), ["01:59", "01:30"])
+  assert.equal(secondsUntilNextMinute(lastMinuteBefore), 31)
+  assert.equal(secondsUntilNextMinute(inRepeatedHour), 41)
+})

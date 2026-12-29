@@ -22,10 +22,6 @@ The deck is to stay quiet, showing less and shining less, until it is touched or
 - Apply the touch, dial turn and menu change from a single gesture together. Resolve the binding first, keeping a held control's original binding, then tell the layers once about the result.
 - Apply a session reading, the need for attention and any nudge together in `followSurroundings`. Give the layers the new list and the matching deck state in one update.
 
-## The clock
-
-- Compute `secondsUntilNextMinute` from the seconds and milliseconds alone. Keep the one-second allowance for early timers through both occurrences of the hour when daylight saving ends.
-
 ## Reloading
 
 - Record `hs.appinfo.pid` alongside the console sequence number in `scripts/reload.js`. When the process changes, read the new process's history from the beginning so “Relaunch on reload” works.
