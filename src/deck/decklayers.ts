@@ -1,5 +1,6 @@
 import type { App } from "../app"
 import type { Style } from "./gruvbox"
+import type { IconName } from "./icons"
 import type { Level } from "./level"
 import type { Mode } from "../mode"
 import { reportError } from "../report"
@@ -50,11 +51,13 @@ export interface Button extends Pressable {
 }
 
 export interface Dial extends Pressable {
+  // Stands in for the label above the dial, and beside it while the dial is turning
+  icon?: IconName
   // What turning the dial changes, and what the strip shows above it
   level?: Level
 }
 
-// What a slot is assigned, read as either kind: a button's control has no level, and a dial's only a label, a press and a level
+// What a slot is assigned, read as either kind: a button's control has no level, and a dial's no tile and no menu
 export type Control = Button & Dial
 
 export const buttonNumbers = [1, 2, 3, 4, 5, 6, 7, 8] as const

@@ -15,23 +15,25 @@ const {
 
 const level = (reading) => ({ reading: () => reading, change: () => {}, watch: () => {} })
 
-test("the strip shows the name, number and bar of a level", () => {
-  assert.deepEqual(dialView({ label: "Volume", level: level({ value: 37.5 }) }), {
+test("the strip shows the name, icon, number and bar of a level", () => {
+  assert.deepEqual(dialView({ label: "Volume", icon: "speaker", level: level({ value: 37.5 }) }), {
     label: "Volume",
+    icon: "speaker",
     text: "38",
     filled: 0.375,
     muted: false,
   })
 })
 
-test("the strip says that a level is muted, and keeps its bar", () => {
+test("the strip knows that a level is muted, and keeps its number and bar", () => {
   const view = dialView({ label: "Volume", level: level({ value: 40, muted: true }) })
-  assert.deepEqual(view, { label: "Volume", text: "Muted", filled: 0.4, muted: true })
+  assert.deepEqual(view, { label: "Volume", icon: null, text: "40", filled: 0.4, muted: true })
 })
 
 test("the strip shows a dash for a level with no reading", () => {
   assert.deepEqual(dialView({ label: "Volume", level: level(null) }), {
     label: "Volume",
+    icon: null,
     text: "–",
     filled: 0,
     muted: false,
@@ -39,7 +41,7 @@ test("the strip shows a dash for a level with no reading", () => {
 })
 
 test("a dial without a level shows its name alone, and no dial shows nothing", () => {
-  assert.deepEqual(dialView({ label: "Zoom" }), { label: "Zoom", text: "", filled: null, muted: false })
+  assert.deepEqual(dialView({ label: "Zoom" }), { label: "Zoom", icon: null, text: "", filled: null, muted: false })
   assert.equal(dialView(null), null)
 })
 
@@ -72,6 +74,51 @@ const stripParts = (active, showing = resting) =>
 test("with no layer giving a strip, each dial has its meter above it, and one with no control only the background", () => {
   const base = { name: "base", dials: { 1: volume, 4: { label: "Zoom" } } }
   assert.deepEqual(stripParts([base]).map(texts), [["Volume", "40"], [], [], ["Zoom", ""]])
+})
+
+const shapes = (elements) => elements.filter(({ type }) => type !== "text" && type !== "rectangle")
+const withIcon = { label: "Volume", icon: "speaker", level: level({ value: 40 }) }
+const mutedDial = { ...withIcon, level: level({ value: 40, muted: true }) }
+
+test("the meter above a dial with an icon shows it in place of the name", () => {
+  const [plain, muted] = [withIcon, mutedDial].map((dial) => stripParts([{ name: "base", dials: { 1: dial } }])[0])
+  assert.deepEqual([texts(plain), texts(muted)], [["40"], ["40"]])
+  assert.ok(shapes(plain).length > 0)
+  assert.notDeepEqual(shapes(muted), shapes(plain))
+})
+
+test("the turning meter shows the icon beside the name, and says when the level is muted", () => {
+  const pictureOf = (turned) => turningMeter({ style: "dark", turned })
+  assert.deepEqual(texts(pictureOf(withIcon)), ["Volume", "40"])
+  assert.deepEqual(texts(pictureOf(mutedDial)), ["Volume", "Muted"])
+  assert.ok(shapes(pictureOf(withIcon)).length > 0)
+  const right = Math.max(...shapes(pictureOf(withIcon)).flatMap(({ coordinates }) => coordinates.map(({ x }) => x)))
+  assert.ok(right < pictureOf(withIcon).find(({ type }) => type === "text").frame.x)
+})
+
+test("each part of the strip moves circles and lines along with the rest of the picture", () => {
+  const picture = [
+    { type: "circle", center: { x: 250, y: 50 }, radius: 10 },
+    {
+      type: "segments",
+      coordinates: [
+        { x: 250, y: 10 },
+        { x: 260, y: 20 },
+      ],
+    },
+  ]
+  const [first, second] = stripParts([{ name: "drawn", strip: () => picture }])
+  assert.deepEqual(first, picture)
+  assert.deepEqual(second, [
+    { type: "circle", center: { x: 50, y: 50 }, radius: 10 },
+    {
+      type: "segments",
+      coordinates: [
+        { x: 50, y: 10 },
+        { x: 60, y: 20 },
+      ],
+    },
+  ])
 })
 
 test("a strip's picture fills the whole strip, each part drawing its own quarter of it", () => {

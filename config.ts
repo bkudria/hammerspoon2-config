@@ -77,9 +77,9 @@ const deckLayers: Layer[] = [
     name: "base",
     backlight: followScreens,
     dials: {
-      1: { label: "Brightness", level: brightness },
-      2: { label: "Contrast", level: contrast },
-      4: { label: "Volume", level: volume },
+      1: { label: "Brightness", icon: "sun", level: brightness },
+      2: { label: "Contrast", icon: "contrast", level: contrast },
+      4: { label: "Volume", icon: "speaker", level: volume },
     },
   },
 ]
