@@ -39,13 +39,12 @@ export function createCopies({ clipboard, appInFront, now, record, paste }: Mean
       if (isPrivate(clipboard.types())) return
       const text = clipboard.readText()
       if (!text) return
-      const rich = clipboard.readRich()
+      // A pasted clip still comes from where it was first copied, with the formatting it had there
+      const rich = origin ? undefined : clipboard.readRich()
       // Something else was copied since the types were read, and may be private. It gets an event of its own.
       if (clipboard.changeCount() !== changeCount) return
 
-      // A pasted clip still comes from where it was first copied, with the formatting it had there
-      if (origin) record({ text, at: now(), ...origin })
-      else record({ text, at: now(), app: appInFront() }, rich)
+      record({ text, at: now(), ...(origin ?? { app: appInFront() }) }, rich)
     },
 
     paste: (clip, rich) => {

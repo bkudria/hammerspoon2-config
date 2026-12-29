@@ -11,7 +11,15 @@ const chosen = { text: "chosen", at: 1, app: slack, rich: { session: 1, place: 2
 // A clipboard that another app can change just before any one of the calls made to it.
 // Its changes are handled, and time passes, only when the test says so.
 function setUp() {
-  const world = { held: { types: [], text: null }, changeCount: 7, interrupt: {}, recorded: [], sent: [], skipped: 0 }
+  const world = {
+    held: { types: [], text: null },
+    changeCount: 7,
+    interrupt: {},
+    recorded: [],
+    sent: [],
+    skipped: 0,
+    richReads: 0,
+  }
   let timers = []
   const copy = (text, { types = ["public.utf8-plain-text"], rich } = {}) => {
     world.held = { types, text, rich }
@@ -28,7 +36,10 @@ function setUp() {
       changeCount: interrupted("changeCount", () => world.changeCount),
       types: interrupted("types", () => world.held.types),
       readText: interrupted("readText", () => world.held.text),
-      readRich: interrupted("readRich", () => world.held.rich),
+      readRich: interrupted("readRich", () => {
+        world.richReads += 1
+        return world.held.rich
+      }),
       write: ({ text }, rich) => {
         if (world.refuse) return false
         copy(text, { rich: rich ?? undefined })
@@ -119,6 +130,16 @@ test("a chosen clip is pasted, and recorded as coming from where it was first co
   pass()
   assert.deepEqual(world.sent, ["chosen"])
   assert.deepEqual(world.recorded, [{ ...chosen, at: 100, formatting: undefined }])
+})
+
+test("formatting is read from the clipboard for a copy, and not for a pasted clip, which refers to its own", () => {
+  const { world, copies, copy, notice } = setUp()
+  copies.paste(chosen, { html: "<b>chosen</b>" })
+  notice()
+  assert.equal(world.richReads, 0)
+  copy("copied")
+  notice()
+  assert.equal(world.richReads, 1)
 })
 
 test("a copy after a clip was chosen is not pasted, and is recorded as its own", () => {
