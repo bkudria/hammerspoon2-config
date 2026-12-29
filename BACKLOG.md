@@ -6,7 +6,7 @@ What to do next, one item at a time, small and well-defined items first. `CLAUDE
 
 The deck is to stay quiet, showing less and shining less, until it is touched or a session needs attention. These build on each other, in this order.
 
-- Settle on the deck how it looks when quiet: the backlight, which starts at 3, and the clock, which starts as the time alone in the color of the text.
+- Settle on the deck how the clock looks when quiet. It starts as the time alone, in the color of the text.
 - Make the deck dark while the screens are asleep or the Mac is locked: it shows nothing and its buttons do nothing. Dials still turn their levels. It is one more layer, above the rest, on one more state of the deck's own:
 
   ```ts
