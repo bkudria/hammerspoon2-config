@@ -19,11 +19,6 @@ The deck is to stay quiet, showing less and shining less, until it is touched or
 
 - Expand snippets with fields or Lisp through Emacs: a small frame opens on the snippet, and what it holds when the last field is left is pasted into the app that was in front. A blocking `emacsclient` on a temporary file can carry it, without emacs-everywhere: it exits with status 0 when the snippet is finished, and 1 when it is aborted with `server-edit-abort`.
 
-## Hyper menus
-
-- Match menu entries and Hyper bindings by numeric key code, accounting for aliases and keyboard layout changes.
-- Report two names for the same physical key within a menu at startup, with the path to the menu.
-
 ## Clipboard history
 
 The history holds text and its formatting. What it could do next:
@@ -35,10 +30,6 @@ The history holds text and its formatting. What it could do next:
 ## Windows
 
 - Simplify `windowMove` by handling a missing window in the caller. Remove the nullable boolean and the mixture of strings and objects used to describe a move.
-
-## Shared code
-
-- Consider sharing listener registration and the handling of a listener that throws between `createLevel` and `createSessions`. Keep the rules for deciding what changed in each module.
 
 ## Tests
 
