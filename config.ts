@@ -60,11 +60,6 @@ const hyperKeys: HyperKeys = {
 
 const deckLayers: Layer[] = [
   {
-    name: "media",
-    when: ({ mode }) => mode === "media",
-    keys: { 1: { label: "Media test", press: () => console.log("Media test key") } },
-  },
-  {
     name: "base",
     dials: {
       1: { label: "Brightness", level: brightness },

@@ -16,10 +16,6 @@ The history holds text and its formatting. What it could do next:
 - Record copied files, by path.
 - Record images, with a preview in the chooser. They need a limit on size.
 
-## Stream Deck
-
-- Remove the `Media test` placeholder from `config.ts` once it has served its purpose.
-
 ## Keys and apps
 
 - Resolve Hyper menu key names to codes when binding the keys or opening the menu. Preserve support for different names for the same key.
