@@ -2,15 +2,13 @@ export function maximize(): boolean {
   return hs.window.maximize(hs.window.focusedWindow())
 }
 
-// What moving a window to the neighboring screen takes. Null for fillsScreen means that no window has focus.
+// What moving a window to the neighboring screen takes, or null when there is no screen on that side
 export function windowMove<Screen>(
-  fillsScreen: boolean | null,
+  fillsScreen: boolean,
   neighbor: Screen | null,
-): "no window" | "stay" | { to: Screen; fill: boolean } {
-  if (fillsScreen === null) return "no window"
-  if (neighbor === null) return "stay"
+): { to: Screen; fill: boolean } | null {
   // At its own size, a window that fills one screen would not fill a screen of another shape
-  return { to: neighbor, fill: fillsScreen }
+  return neighbor && { to: neighbor, fill: fillsScreen }
 }
 
 export function moveToScreen(side: "left" | "right"): () => boolean {
@@ -18,11 +16,10 @@ export function moveToScreen(side: "left" | "right"): () => boolean {
     const window = hs.window.focusedWindow()
     const frame = window?.frame
     const screen = window?.screen
-    const neighbor = (side === "left" ? screen?.toWest() : screen?.toEast()) ?? null
+    if (!window || !frame || !screen) return false
 
-    const move = windowMove(frame && screen ? frame.equals(screen.frame) : null, neighbor)
-    if (!window || move === "no window") return false
-    if (move === "stay") return true
+    const move = windowMove(frame.equals(screen.frame), side === "left" ? screen.toWest() : screen.toEast())
+    if (!move) return true
 
     return move.fill
       ? window.moveAndResize(move.to.frame)

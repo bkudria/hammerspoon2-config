@@ -15,10 +15,6 @@ test("any other window keeps its size on the neighbor", () => {
 })
 
 test("a window stays where it is when there is no screen on that side", () => {
-  assert.equal(windowMove(true, null), "stay")
-  assert.equal(windowMove(false, null), "stay")
-})
-
-test("with no focused window there is nothing to move", () => {
-  assert.equal(windowMove(null, null), "no window")
+  assert.equal(windowMove(true, null), null)
+  assert.equal(windowMove(false, null), null)
 })
