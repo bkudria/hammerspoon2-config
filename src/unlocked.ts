@@ -4,7 +4,7 @@ import type { Reading } from "./history"
 interface Unlocked {
   // Opens the chooser, after asking for the key when the history is locked. Closes it when it is open.
   toggle: () => Promise<void>
-  // Forgets the decrypted clips, and closes the chooser that shows them
+  // Forgets the decrypted clips, closes the chooser that shows them, and gives up an unlock that waits for its key
   lock: () => void
   // Starts the time until the history locks again
   used: () => void
@@ -26,24 +26,49 @@ interface Means {
   now: () => number
 }
 
+interface Expiry {
+  restart: () => void
+  stop: () => void
+  // Whether time is left, by the clock too, since a timer can be late
+  running: () => boolean
+}
+
+function createExpiry({ seconds, after, now }: Pick<Means, "seconds" | "after" | "now">, onEnd: () => void): Expiry {
+  let current: { timer: { stop: () => void }; at: number } | null = null
+
+  const stop = (): void => {
+    current?.timer.stop()
+    current = null
+  }
+
+  return {
+    restart: () => {
+      stop()
+      current = { timer: after(seconds, onEnd), at: now() + seconds * 1000 }
+    },
+    stop,
+    running: () => current !== null && now() < current.at,
+  }
+}
+
 // The one holder of what the history shows while it is unlocked: the decrypted clips, their chooser and the time left
-export function createUnlocked({ seconds, askForKey, read, show, after, now }: Means): Unlocked {
+export function createUnlocked({ askForKey, read, show, ...time }: Means): Unlocked {
   let held: { clips: SearchableClip[]; richOf: Reading["richOf"] } | null = null
-  let expiry: { timer: { stop: () => void }; at: number } | null = null
   let chooser: { hide: () => void } | null = null
-  let unlocking = false
+  // The unlock that waits for its key. A lock drops it, and its key is then ignored.
+  let pending: symbol | null = null
 
   const lock = (): void => {
-    expiry?.timer.stop()
-    expiry = null
+    expiry.stop()
     held = null
+    pending = null
     chooser?.hide()
   }
 
+  const expiry = createExpiry(time, lock)
+
   const used = (): void => {
-    if (!held) return
-    expiry?.timer.stop()
-    expiry = { timer: after(seconds, lock), at: now() + seconds * 1000 }
+    if (held) expiry.restart()
   }
 
   const choose = (): void => {
@@ -55,24 +80,24 @@ export function createUnlocked({ seconds, askForKey, read, show, after, now }: M
   }
 
   const unlock = async (): Promise<void> => {
-    unlocking = true
+    const mine = Symbol("unlock")
+    pending = mine
     try {
       const key = await askForKey()
-      if (key === null) return
+      if (key === null || pending !== mine) return
       const { clips, richOf } = read(key)
       held = { clips: searchable(clips), richOf }
       choose()
     } finally {
-      unlocking = false
+      if (pending === mine) pending = null
     }
   }
 
   return {
     toggle: async () => {
       if (chooser) return chooser.hide()
-      if (unlocking) return
-      // The time is checked too, since a timer can be late
-      if (expiry && now() < expiry.at) return choose()
+      if (pending) return
+      if (expiry.running()) return choose()
       lock()
       await unlock()
     },

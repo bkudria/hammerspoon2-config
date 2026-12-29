@@ -144,3 +144,32 @@ test("a copy joins the clips only while the history is unlocked", async () => {
   unlocked.add({ text: "newer", at: 3 })
   assert.deepEqual(texts(), ["newer", "copied"])
 })
+
+test("a key that arrives after a lock leaves the history closed", async () => {
+  const { world, unlocked, texts, open } = setUp()
+  const toggled = unlocked.toggle()
+  unlocked.lock()
+  world.asked[0].resolve(key)
+  await toggled
+  assert.equal(world.reads, 0)
+  assert.equal(open(), 0)
+  assert.deepEqual(texts(), [])
+})
+
+test("after a lock the keychain can be asked again at once, and only its new answer opens the history", async () => {
+  const { world, unlocked, open } = setUp()
+  const before = unlocked.toggle()
+  unlocked.lock()
+  const after = unlocked.toggle()
+  assert.equal(world.asked.length, 2)
+
+  world.asked[0].resolve(key)
+  await before
+  assert.equal(open(), 0)
+  await unlocked.toggle()
+  assert.equal(world.asked.length, 2)
+
+  world.asked[1].resolve(key)
+  await after
+  assert.equal(open(), 1)
+})
