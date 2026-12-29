@@ -4,16 +4,6 @@ What to consider next, one item at a time. Each item is to be considered anew: i
 
 Remove resolved items in the same commit that resolves them.
 
-## The deck
-
-The deck is to stay quiet, showing less and shining less, until it is touched or a session needs attention.
-
-- Derive one activity phase from the last touch and whether a control is held. Use `touched`, `resting` and `quiet` to supply the existing layer conditions.
-- Extract a pure `advance(past, event, now)` in `ownstate.ts` that returns what the deck remembers after one event. Give each kind of event a TypeScript type.
-- Extract a pure `sample(past, now)` that returns the deck's current state and when it will next change. Leave the single timer and change notifications in `createOwnState`.
-- Apply the touch, dial turn and menu change from a single gesture together. Resolve the binding first, keeping a held control's original binding, then tell the layers once about the result.
-- Apply a session reading, the need for attention and any nudge together in `followSurroundings`. Give the layers the new list and the matching deck state in one update.
-
 ## Snippets
 
 - Expand snippets with fields or Lisp through Emacs: a small frame opens on the snippet, and what it holds when the last field is left is pasted into the app that was in front. A blocking `emacsclient` on a temporary file can carry it, without emacs-everywhere: it exits with status 0 when the snippet is finished, and 1 when it is aborted with `server-edit-abort`.
@@ -29,7 +19,3 @@ The history holds text and its formatting. What it could do next:
 ## Windows
 
 - Simplify `windowMove` by handling a missing window in the caller. Remove the nullable boolean and the mixture of strings and objects used to describe a move.
-
-## Tests
-
-- Replay a sequence of deck events with explicit times through `advance` and `sample`. Skip past several deadlines in one step and check the resulting state, both blink rates and the next deadline without running timers.
