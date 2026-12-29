@@ -15,9 +15,15 @@ export function mayCloak(screen: ScreenId, usage: ScreenUsage, mode: Mode | null
   return mode !== "media" && !isInUse(screen, usage)
 }
 
+// "started covered" when the config started, and the screen was covered when it last ran
 type CloakEvent =
-  // The config started, and the screen was covered when it last ran
-  "started covered" | "wait ended" | "cloak key" | "uncloak key" | "media mode" | "windows settled" | "screens changed"
+  | "started covered"
+  | "wait ended"
+  | "cloak key"
+  | "uncloak key"
+  | "media mode"
+  | "windows settled"
+  | "screens changed"
 
 // "free" when the screen may be cloaked
 type OledStatus = "free" | "kept visible" | "disconnected"

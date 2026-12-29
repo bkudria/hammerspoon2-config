@@ -28,15 +28,15 @@ function crossing(place, almanac) {
 }
 
 test("the sun crosses the horizon within a minute of the almanac sunrise and sunset", () => {
-  for (const [place, almanac] of [
-    [greenwich, "2026-06-21T03:43:00Z"],
-    [greenwich, "2026-06-21T20:21:00Z"],
-    [greenwich, "2026-12-21T08:03:00Z"],
-    [greenwich, "2026-12-21T15:53:00Z"],
-    [sydney, "2026-03-19T19:57:00Z"],
-    [sydney, "2026-03-20T08:06:00Z"],
-    [reykjavik, "2026-09-01T06:10:00Z"],
-    [reykjavik, "2026-09-01T20:43:00Z"],
+  for (const { place, almanac } of [
+    { place: greenwich, almanac: "2026-06-21T03:43:00Z" },
+    { place: greenwich, almanac: "2026-06-21T20:21:00Z" },
+    { place: greenwich, almanac: "2026-12-21T08:03:00Z" },
+    { place: greenwich, almanac: "2026-12-21T15:53:00Z" },
+    { place: sydney, almanac: "2026-03-19T19:57:00Z" },
+    { place: sydney, almanac: "2026-03-20T08:06:00Z" },
+    { place: reykjavik, almanac: "2026-09-01T06:10:00Z" },
+    { place: reykjavik, almanac: "2026-09-01T20:43:00Z" },
   ]) {
     assert.ok(minutes(crossing(place, almanac), new Date(almanac)) <= 1, `${almanac} at ${JSON.stringify(place)}`)
   }

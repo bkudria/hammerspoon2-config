@@ -9,7 +9,7 @@ test("a task starts only when the one before it has ended, and each gets its own
   const happened = []
   const task = (name) => async () => {
     happened.push(`${name} starts`)
-    await null
+    await Promise.resolve()
     happened.push(`${name} ends`)
     return name
   }

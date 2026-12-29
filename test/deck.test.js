@@ -143,7 +143,8 @@ function timers() {
     return timer
   }
   const runOut = () => {
-    for (const timer of [...running]) {
+    const due = [...running]
+    for (const timer of due) {
       running.delete(timer)
       timer.end()
     }

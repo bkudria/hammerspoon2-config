@@ -22,7 +22,7 @@ export interface Reading {
   clips: Clip[]
   unreadable: number
   // A clip's formatting, which is only decrypted when it is asked for. Null when it has none, or can't be read.
-  richOf(clip: Clip): Rich | null
+  richOf: (clip: Clip) => Rich | null
 }
 
 // What can be told without the private key. A text copied more than once is counted each time.

@@ -160,4 +160,4 @@ async function main(timeoutSeconds) {
 
 const { help, timeoutSeconds } = parse(process.argv.slice(2))
 if (help) process.stdout.write(HELP)
-else main(timeoutSeconds)
+else void main(timeoutSeconds)
