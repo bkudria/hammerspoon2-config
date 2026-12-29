@@ -1,6 +1,6 @@
 This repo is a Hammerspoon 2 configuration, written in TypeScript. Hammerspoon 2 is a rewrite of Hammerspoon: a Swift app that runs a JavaScript config in JavaScriptCore, where Hammerspoon 1 ran Lua.
 
-`SPEC.md` says how the config behaves, and `BACKLOG.md` what comes next. A change to the behavior changes the spec with it.
+`GOALS.md` says why the config exists, `SPEC.md` how it behaves, and `BACKLOG.md` what comes next. A change to the behavior changes the spec with it.
 
 ## How it loads and builds
 

@@ -107,7 +107,7 @@ Hold Hyper and press a key listed in `config.ts`. After a change, run `npm run r
 - `src/` holds the modules.
 - `test/` holds the tests. They cover the logic that needs no Mac, and run in Node against the compiled output.
 - `scripts/` holds the tooling that runs in Node.
-- `SPEC.md` says how the config behaves.
+- `GOALS.md` says why the config exists, and `SPEC.md` how it behaves.
 - `docs/hs2/` records what Hammerspoon 2's documentation doesn't say, or says unclearly or wrongly.
 - `docs/notes.md` records how other software behaves where it meets this config.
 
