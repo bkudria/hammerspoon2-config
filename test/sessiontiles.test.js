@@ -27,7 +27,13 @@ const tileOf = (status, ...shown) => buttonsFor([session("a", status)]).buttons[
 
 const labels = (buttons) => Object.values(buttons).map(({ label }) => label)
 const texts = (elements) => elements.filter(({ type }) => type === "text")
-const border = (elements) => elements.find(({ action }) => action === "stroke") ?? null
+// The block in the color of the status, which has a place of its own, as the background has not
+const fill = (elements) => elements.find(({ type, frame }) => type === "rectangle" && frame) ?? null
+
+// The tile of an idle session in a folder of this name, and the lines that it breaks the name into
+const tileNamed = (folder) =>
+  buttonsFor([{ id: "a", name: "session", status: "idle", folder }]).buttons[1].tile(showing())
+const linesOf = (folder) => texts(tileNamed(folder))[0].text.split("\n")
 
 test("each session that is not working has a button, the most urgent first", () => {
   const statuses = ["done", "working", "idle", "error", "background", "waiting"]
@@ -60,13 +66,13 @@ test("pressing a session's button jumps to that session", () => {
   assert.deepEqual(pressed, { jumps: ["b"], dismissals: 0 })
 })
 
-test("a session's tile is the name of its folder, inside a border in the color of its status", () => {
+test("a session's tile is the name of its folder, over a fill in the color of its status", () => {
   const colors = { error: "red", waiting: "blue", idle: "faint", background: "purple", done: "green" }
   for (const style of ["dark", "light"]) {
     for (const [status, color] of Object.entries(colors)) {
       const tile = tileOf(status, style)
       assert.equal(tile[0].fillColor.hex, gruvbox[style].background)
-      assert.equal(border(tile).strokeColor.hex, gruvbox[style][color], `${status} is ${color} when ${style}`)
+      assert.equal(fill(tile).fillColor.hex, gruvbox[style][color], `${status} is ${color} when ${style}`)
       assert.deepEqual(
         texts(tile).map(({ text, textColor }) => [text, textColor.hex]),
         [["folder of a", gruvbox[style].text]],
@@ -78,23 +84,53 @@ test("a session's tile is the name of its folder, inside a border in the color o
 test("each status has a color of its own", () => {
   for (const style of ["dark", "light"]) {
     const colors = ["error", "waiting", "idle", "background", "done"].map(
-      (status) => border(tileOf(status, style)).strokeColor.hex,
+      (status) => fill(tileOf(status, style)).fillColor.hex,
     )
     assert.equal(new Set(colors).size, 5)
   }
 })
 
-test("the border runs along the edge of the button, and the name is inside it", () => {
-  const tile = tileOf("idle")
-  const { frame, strokeWidth } = border(tile)
-  // A line is drawn half to each side of the frame it follows
-  const outer = { x: frame.x - strokeWidth / 2, y: frame.y - strokeWidth / 2 }
-  assert.deepEqual(outer, { x: 0, y: 0 })
-  assert.deepEqual([frame.w + strokeWidth, frame.h + strokeWidth], [120, 120])
+test("the name is at the top of the button, and the fill takes the rest of the button below it", () => {
+  for (const folder of ["dotfiles", "hammerspoon2-config", "a-very-long-name-of-a-project"]) {
+    const tile = tileNamed(folder)
+    const [name] = texts(tile)
+    const { frame } = fill(tile)
+    assert.equal(name.frame.y, 0)
+    assert.ok(frame.y >= name.frame.y + name.frame.h, `the fill is below ${folder}`)
+    assert.deepEqual([frame.x, frame.w, frame.y + frame.h], [0, 120, 120])
+  }
+})
 
-  const [name] = texts(tile)
-  assert.ok(name.frame.x >= strokeWidth && name.frame.x + name.frame.w <= 120 - strokeWidth)
-  assert.ok(name.frame.y >= strokeWidth && name.frame.y + name.frame.h <= 120 - strokeWidth)
+test("a name of more lines takes more of the button, and leaves less of it to fill", () => {
+  const tiles = ["dotfiles", "hammerspoon2-config", "a-very-long-name-of-a-project"].map(tileNamed)
+  const nameHeights = tiles.map((tile) => texts(tile)[0].frame.h)
+  const fillTops = tiles.map((tile) => fill(tile).frame.y)
+  assert.deepEqual(
+    nameHeights.map((height) => height / nameHeights[0]),
+    [1, 2, 3],
+  )
+  assert.ok(fillTops[0] < fillTops[1] && fillTops[1] < fillTops[2])
+})
+
+test("a name too long for a line breaks after the last hyphen, underscore, dot or space that the line has room for", () => {
+  assert.deepEqual(linesOf("dotfiles"), ["dotfiles"])
+  assert.deepEqual(linesOf("claude-code-plugins"), ["claude-code-", "plugins"])
+  assert.deepEqual(linesOf("my_long_project"), ["my_long_", "project"])
+  assert.deepEqual(linesOf("www.example.com"), ["www.example.", "com"])
+  assert.deepEqual(linesOf("notes about decks"), ["notes about", "decks"])
+  assert.deepEqual(linesOf("a-very-long-name-of-a-project"), ["a-very-long-", "name-of-a-", "project"])
+})
+
+test("a name with no such place in reach breaks where the line is full", () => {
+  assert.deepEqual(linesOf("hammerspoon2-config"), ["hammerspoon2", "-config"])
+  assert.deepEqual(linesOf("abcdefghijklmnopqrstuvwxyz"), ["abcdefghijkl", "mnopqrstuvwx", "yz"])
+})
+
+test("a name of more than three lines is cut to three, and ends in an ellipsis", () => {
+  const lines = linesOf("a-very-long-name-of-a-project-with-more-to-it")
+  assert.deepEqual(lines, ["a-very-long-", "name-of-a-", "project-…"])
+  assert.deepEqual(linesOf("abcdefghijklmnopqrstuvwxyzabcdefghijklm"), ["abcdefghijkl", "mnopqrstuvwx", "yzabcdefghi…"])
+  assert.ok(fill(tileNamed("a-very-long-name-of-a-project-with-more-to-it")).frame.h > 0)
 })
 
 test("a session whose folder has no name shows its own name", () => {
@@ -107,23 +143,23 @@ test("a session whose folder has no name shows its own name", () => {
   )
 })
 
-test("in a blink, the border of a session that is waiting is not drawn, and its name stays", () => {
+test("in a blink, the fill of a session that is waiting is not drawn, and its name stays", () => {
   const steady = tileOf("waiting", "dark", false, true)
   const blinked = tileOf("waiting", "dark", true, false)
-  assert.notEqual(border(steady), null)
-  assert.equal(border(blinked), null)
+  assert.notEqual(fill(steady), null)
+  assert.equal(fill(blinked), null)
   assert.deepEqual(texts(blinked), texts(steady))
   assert.equal(blinked[0].fillColor.hex, gruvbox.dark.background)
 })
 
 test("a session that is done blinks slowly", () => {
-  assert.notEqual(border(tileOf("done", "dark", true, false)), null)
-  assert.equal(border(tileOf("done", "dark", false, true)), null)
+  assert.notEqual(fill(tileOf("done", "dark", true, false)), null)
+  assert.equal(fill(tileOf("done", "dark", false, true)), null)
 })
 
 test("a session with any other status doesn't blink", () => {
   for (const status of ["error", "idle", "background"]) {
-    assert.notEqual(border(tileOf(status, "dark", true, true)), null, `${status} keeps its border`)
+    assert.notEqual(fill(tileOf(status, "dark", true, true)), null, `${status} keeps its fill`)
   }
 })
 
@@ -147,7 +183,7 @@ const nudged = (statuses, blinks = {}) => ({
   ...blinks,
 })
 
-test("a nudge lights the deck while the border of the first blinking session is drawn", () => {
+test("a nudge lights the deck while the fill of the first blinking session is drawn", () => {
   const quickFirst = ["done", "idle", "waiting"]
   assert.equal(nudgeLights(nudged(quickFirst)), true)
   assert.equal(nudgeLights(nudged(quickFirst, { blink: true })), false)
@@ -179,7 +215,7 @@ test("a deck that is not nudged is not lit, whatever its sessions", () => {
 // The tile of the one session with this status, when it is stale
 const staleTileOf = (status, ...shown) => buttonsFor([session("a", status)], true).buttons[1].tile(showing(...shown))
 
-test("stale sessions keep their buttons, with the border and the name in one gray", () => {
+test("stale sessions keep their buttons, with the fill and the name in one gray", () => {
   const statuses = ["done", "idle", "error", "waiting"]
   const { buttons } = buttonsFor(
     statuses.map((status) => session(status, status)),
@@ -195,7 +231,7 @@ test("stale sessions keep their buttons, with the border and the name in one gra
       const tile = staleTileOf(status, style)
       const { background, faint } = gruvbox[style]
       assert.equal(tile[0].fillColor.hex, background)
-      assert.equal(border(tile).strokeColor.hex, faint)
+      assert.equal(fill(tile).fillColor.hex, faint)
       assert.deepEqual(
         texts(tile).map(({ text, textColor }) => [text, textColor.hex]),
         [["folder of a", faint]],
@@ -204,9 +240,9 @@ test("stale sessions keep their buttons, with the border and the name in one gra
   }
 })
 
-test("a stale session's border doesn't blink", () => {
+test("a stale session's fill doesn't blink", () => {
   for (const status of ["waiting", "done"]) {
-    assert.notEqual(border(staleTileOf(status, "dark", true, true)), null)
+    assert.notEqual(fill(staleTileOf(status, "dark", true, true)), null)
   }
 })
 

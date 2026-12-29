@@ -13,7 +13,7 @@ In the background, the config:
 - replaces short keys with longer text as you type, from yasnippet files;
 - shows the time on the hour;
 - gives a remote's buttons a meaning in each app;
-- gives the dials of a Stream Deck Plus the brightness and contrast of the screens and the volume, and shows them on its strip. Left alone for two minutes, the deck dims and shows only the time and date, and it goes dark while the screens sleep or the Mac is locked. Each Claude Code session in iTerm that is not working has a button, the most urgent first, with the name of its project inside a border in the color of its status. A press jumps to the session. The border blinks while the session waits for an answer or has finished, and the deck lights up for a moment when that happens.
+- gives the dials of a Stream Deck Plus the brightness and contrast of the screens and the volume, and shows them on its strip. Left alone for two minutes, the deck dims and shows only the time and date, and it goes dark while the screens sleep or the Mac is locked. Each Claude Code session in iTerm that is not working has a button, the most urgent first, with the name of its project over a fill in the color of its status. A press jumps to the session. The fill blinks while the session waits for an answer or has finished, and the deck lights up for a moment when that happens.
 
 `config.ts` lists every key with a description of what it does, and starts the modules. `BACKLOG.md` says what comes next.
 

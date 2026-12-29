@@ -14,7 +14,7 @@ const colors: Record<Ranked["status"], keyof Palette> = {
 
 type Blinking = Pick<DeckState, "blink" | "slowBlink">
 
-// The blink that leaves a session's border out: a quick one while it is waiting, and a slow one while it is done
+// The blink that leaves a session's fill out: a quick one while it is waiting, and a slow one while it is done
 const blinkOf: Partial<Record<string, keyof Blinking>> = { waiting: "blink", done: "slowBlink" }
 
 function inBlink(status: string, deck: Blinking): boolean {
@@ -43,52 +43,77 @@ export function nudgeLights(deck: Reading & Pick<DeckState, "nudged"> & Blinking
   return first ? !inBlink(first.status, deck) : shown(deck).some(({ status }) => status === "error")
 }
 
-const border = { width: 6, radius: 10 }
+const nameSize = 18
+// Iosevka's letters at that size, which are all of one width
+const letter = { w: 9, h: 21 }
+const nameMargin = 6
+const lineLength = Math.floor((buttonSize.w - 2 * nameMargin) / letter.w)
+const mostLines = 3
+const breaksAfter = ["-", "_", ".", " "]
 
-const borderIn = (hex: string): HSCanvasElement => ({
-  type: "rectangle",
-  action: "stroke",
-  strokeColor: { hex },
-  strokeWidth: border.width,
-  roundedRectRadii: { xRadius: border.radius, yRadius: border.radius },
-  // A line is drawn half to each side of the frame it follows
-  frame: {
-    x: border.width / 2,
-    y: border.width / 2,
-    w: buttonSize.w - border.width,
-    h: buttonSize.h - border.width,
-  },
-})
+// Where the first line of a text ends: after the last mark that the line has room for, or where the line is full
+function lineEnd(text: string): number {
+  const line = text.slice(0, lineLength)
+  const mark = Math.max(...breaksAfter.map((kind) => line.lastIndexOf(kind)))
+  return mark > 0 ? mark + 1 : lineLength
+}
 
-const nameAt = 39
+function linesOf(text: string): string[] {
+  if (text.length <= lineLength) return [text]
+  const end = lineEnd(text)
+  return [text.slice(0, end).trimEnd(), ...linesOf(text.slice(end))]
+}
 
-const nameIn = (text: string, hex: string): HSCanvasElement => ({
-  type: "text",
-  text,
-  textFont,
-  textSize: 18,
-  textAlignment: "center",
-  textColor: { hex },
-  frame: {
-    x: border.width,
-    y: nameAt,
-    w: buttonSize.w - 2 * border.width,
-    h: buttonSize.h - nameAt - border.width,
-  },
-})
+// The lines that there is room for, the last ending in an ellipsis where the text goes on
+function shortened(lines: string[]): string[] {
+  if (lines.length <= mostLines) return lines
+  const isLast = (index: number): boolean => index === mostLines - 1
+  return lines.slice(0, mostLines).map((line, index) => (isLast(index) ? `${line.slice(0, lineLength - 1)}…` : line))
+}
+
+// Keeps the fill clear of the letters that reach below the line
+const gapBelowName = 4
+
+interface Look {
+  background: string
+  name: string
+  // Null leaves the fill out
+  fill: string | null
+}
+
+// The title at the top, broken into lines here so that the rest of the button below it can be filled
+function tileOf(title: string, look: Look): HSCanvasElement[] {
+  const lines = shortened(linesOf(title))
+  const nameHeight = lines.length * letter.h
+  const fillAt = nameHeight + gapBelowName
+  const fill = look.fill ? [block(look.fill, { x: 0, y: fillAt, w: buttonSize.w, h: buttonSize.h - fillAt })] : []
+  return [
+    block(look.background),
+    ...fill,
+    {
+      type: "text",
+      text: lines.join("\n"),
+      textFont,
+      textSize: nameSize,
+      textAlignment: "center",
+      textColor: { hex: look.name },
+      // As wide as the button, so that a full line is not broken again
+      frame: { x: 0, y: 0, w: buttonSize.w, h: nameHeight },
+    },
+  ]
+}
 
 // What a session is called on its button: by its folder, where that has a name
 const titleOf = ({ folder, name }: Session): string => folder || name
 
-// The session's name inside a border in the color of its status, which jumps to it
+// The session's name over a fill in the color of its status, which jumps to it
 function sessionButton(session: Ranked, jump: Jump): Button {
   const title = titleOf(session)
   return {
     label: title,
     tile: ({ deck, style }) => {
-      const palette = gruvbox[style]
-      const bordered = inBlink(session.status, deck) ? [] : [borderIn(palette[colors[session.status]])]
-      return [block(palette.background), ...bordered, nameIn(title, palette.text)]
+      const { background, text, [colors[session.status]]: color } = gruvbox[style]
+      return tileOf(title, { background, name: text, fill: inBlink(session.status, deck) ? null : color })
     },
     press: () => jump(session.id),
   }
@@ -101,7 +126,7 @@ function staleButton(session: Ranked, dismiss: () => void): Button {
     label: title,
     tile: ({ style }) => {
       const { background, faint } = gruvbox[style]
-      return [block(background), borderIn(faint), nameIn(title, faint)]
+      return tileOf(title, { background, name: faint, fill: faint })
     },
     press: dismiss,
   }
