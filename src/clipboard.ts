@@ -1,6 +1,6 @@
-import { type Clip, clipRow, isPrivate, type Rich, richToKeep, type SourceApp } from "./clips"
+import { type Clip, clipRow, type Rich, richToKeep, type SourceApp } from "./clips"
+import { createCopies } from "./copies"
 import { type History, openHistory, randomBytesToOpen, type Reading, statsText } from "./history"
-import { createPaste, createPastedOrigin } from "./paste"
 import { createUnlocked } from "./unlocked"
 import { drawFrom, fromHex, toHex } from "./vault"
 
@@ -14,14 +14,27 @@ const pasteDelaySeconds = 0.1
 
 let history: History | null = null
 let unlocked: ReturnType<typeof createUnlocked> | null = null
-const pastedOrigin = createPastedOrigin()
 
-const pendingPaste = createPaste({
-  seconds: pasteDelaySeconds,
-  after: (seconds, action) => hs.timer.doAfter(seconds, action),
-  changeCount: () => hs.pasteboard.changeCount,
-  send: () => hs.eventtap.keyStroke(["cmd"], "v"),
-  skip: () => console.log("Clipboard history: a clip was not pasted, as something else was copied first"),
+const copies = createCopies({
+  clipboard: {
+    changeCount: () => hs.pasteboard.changeCount,
+    types: () => hs.pasteboard.types(),
+    readText: () => hs.pasteboard.readString(),
+    readRich: () => richToKeep(hs.pasteboard.readHTML(), hs.pasteboard.readRTF(), richLimit),
+    write,
+  },
+  appInFront,
+  now: Date.now,
+  record: (clip, rich) => {
+    const recorded = history?.record(clip, rich)
+    if (recorded) unlocked?.add(recorded)
+  },
+  paste: {
+    seconds: pasteDelaySeconds,
+    after: (seconds, action) => hs.timer.doAfter(seconds, action),
+    send: () => hs.eventtap.keyStroke(["cmd"], "v"),
+    skip: () => console.log("Clipboard history: a clip was not pasted, as something else was copied first"),
+  },
 })
 
 function appInFront(): SourceApp | undefined {
@@ -33,23 +46,6 @@ function keepPrivateKey(name: string, key: Uint8Array): void {
   hs.keychain.set(keychainService, name, toHex(key), { label: "Clipboard history", requireUserPresence: true })
 }
 
-function recordCopy(changeCount: number): void {
-  const origin = pastedOrigin.take(changeCount)
-  if (isPrivate(hs.pasteboard.types())) return
-  const text = hs.pasteboard.readString()
-  if (!text) return
-  const rich = richToKeep(hs.pasteboard.readHTML(), hs.pasteboard.readRTF(), richLimit)
-  // Something else was copied since the types were read, and may be private. It gets an event of its own.
-  if (hs.pasteboard.changeCount !== changeCount) return
-  if (!history) return
-
-  // A pasted clip still comes from where it was first copied, with the formatting it had there
-  const recorded = origin
-    ? history.record({ text, at: Date.now(), ...origin })
-    : history.record({ text, at: Date.now(), app: appInFront() }, rich)
-  if (recorded) unlocked?.add(recorded)
-}
-
 async function openAndRecord(): Promise<void> {
   const { stdout } = await hs.task.runAsync("/usr/bin/openssl", ["rand", "-hex", String(randomBytesToOpen)])
   if (!hs.fs.mkdir(directory)) throw new Error(`Could not make ${directory}`)
@@ -57,7 +53,7 @@ async function openAndRecord(): Promise<void> {
 
   hs.pasteboard.on("change", (changeCount) => {
     try {
-      recordCopy(changeCount)
+      copies.changed(changeCount)
     } catch (error) {
       console.error(`Clipboard history: a copy was not recorded: ${error}`)
     }
@@ -75,7 +71,7 @@ export function startClipboardHistory({ unlockedMinutes }: { unlockedMinutes: nu
     show: showChooser,
     after: (seconds, action) => hs.timer.doAfter(seconds, action),
     now: Date.now,
-    onLock: pendingPaste.cancel,
+    onLock: copies.cancelPaste,
   })
   const { lock } = unlocked
   hs.power.on("screensDidLock", lock)
@@ -96,9 +92,7 @@ function write({ text }: Clip, rich: Rich | null): boolean {
 function paste(clip: Clip, formatted: boolean): void {
   const rich = formatted ? (unlocked?.richOf(clip) ?? null) : null
   if (formatted && clip.rich && !rich) console.error("Clipboard history: a clip's formatting could not be read")
-  if (!write(clip, rich)) throw new Error("The clip could not be put on the clipboard")
-  pastedOrigin.keep(clip, hs.pasteboard.changeCount)
-  pendingPaste.start()
+  copies.paste(clip, rich)
 }
 
 const icons = new Map<string, HSImage | null>()
