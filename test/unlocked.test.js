@@ -8,7 +8,7 @@ const key = new Uint8Array([1])
 
 // A history that takes a key to read, and a keychain that answers only when the test says so
 function setUp() {
-  const world = { time: 0, asked: [], choosers: [], timers: [], reads: 0 }
+  const world = { time: 0, asked: [], choosers: [], timers: [], reads: 0, locks: 0 }
   const unlocked = createUnlocked({
     seconds: 300,
     askForKey: () => new Promise((resolve, reject) => world.asked.push({ resolve, reject })),
@@ -31,6 +31,7 @@ function setUp() {
       return { stop: () => (timer.stopped = true) }
     },
     now: () => world.time,
+    onLock: () => (world.locks += 1),
   })
 
   const texts = () => unlocked.clips().map(({ clip }) => clip.text)
@@ -172,4 +173,19 @@ test("after a lock the keychain can be asked again at once, and only its new ans
   world.asked[1].resolve(key)
   await after
   assert.equal(open(), 1)
+})
+
+test("whatever locks the history reports it, and closing the chooser does not", async () => {
+  const { world, unlocked, pass, unlock } = setUp()
+  await unlock()
+  const before = world.locks
+  await unlocked.toggle()
+  assert.equal(world.locks, before)
+  unlocked.lock()
+  assert.equal(world.locks, before + 1)
+
+  await unlock()
+  const reopened = world.locks
+  pass(300)
+  assert.equal(world.locks, reopened + 1)
 })

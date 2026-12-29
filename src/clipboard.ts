@@ -1,6 +1,7 @@
 import { type Clip, clipRow, isPrivate, type Rich, richToKeep, search, type SourceApp } from "./clips"
 import { type History, openHistory, randomBytesToOpen, type Reading, statsText } from "./history"
 import { showBroken } from "./overlay"
+import { createPaste } from "./paste"
 import { createUnlocked } from "./unlocked"
 import { drawFrom, fromHex, toHex } from "./vault"
 
@@ -16,6 +17,12 @@ let history: History | null = null
 let unlocked: ReturnType<typeof createUnlocked> | null = null
 // The clip last pasted from the history, and the change to the clipboard that pasting it made
 let pasted: { clip: Clip; changeCount: number } | null = null
+
+const pendingPaste = createPaste({
+  seconds: pasteDelaySeconds,
+  after: (seconds, action) => hs.timer.doAfter(seconds, action),
+  send: () => hs.eventtap.keyStroke(["cmd"], "v"),
+})
 
 function appInFront(): SourceApp | undefined {
   const app = hs.application.frontmost()
@@ -67,6 +74,7 @@ export function startClipboardHistory({ unlockedMinutes }: { unlockedMinutes: nu
     show: showChooser,
     after: (seconds, action) => hs.timer.doAfter(seconds, action),
     now: Date.now,
+    onLock: pendingPaste.cancel,
   })
   const { lock } = unlocked
   hs.power.on("screensDidLock", lock)
@@ -92,7 +100,7 @@ function paste(clip: Clip, formatted: boolean): void {
   if (formatted && clip.rich && !rich) console.error("Clipboard history: a clip's formatting could not be read")
   if (!write(clip, rich)) throw new Error("The clip could not be put on the clipboard")
   pasted = { clip, changeCount: hs.pasteboard.changeCount }
-  hs.timer.doAfter(pasteDelaySeconds, () => hs.eventtap.keyStroke(["cmd"], "v"))
+  pendingPaste.start()
 }
 
 const icons = new Map<string, HSImage | null>()

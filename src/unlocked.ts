@@ -24,6 +24,7 @@ interface Means {
   show: (onHide: () => void) => { hide: () => void }
   after: (seconds: number, action: () => void) => { stop: () => void }
   now: () => number
+  onLock: () => void
 }
 
 interface Expiry {
@@ -52,13 +53,14 @@ function createExpiry({ seconds, after, now }: Pick<Means, "seconds" | "after" |
 }
 
 // The one holder of what the history shows while it is unlocked: the decrypted clips, their chooser and the time left
-export function createUnlocked({ askForKey, read, show, ...time }: Means): Unlocked {
+export function createUnlocked({ askForKey, read, show, onLock, ...time }: Means): Unlocked {
   let held: { clips: SearchableClip[]; richOf: Reading["richOf"] } | null = null
   let chooser: { hide: () => void } | null = null
   // The unlock that waits for its key. A lock drops it, and its key is then ignored.
   let pending: symbol | null = null
 
   const lock = (): void => {
+    onLock()
     expiry.stop()
     held = null
     pending = null
