@@ -98,3 +98,13 @@ test('screens changed: the cover of a disconnected screen is removed', () => {
   assert.deepEqual(cloakResponse('screens changed', true, disconnected), { cover: 'remove', restartWait: false })
   assert.deepEqual(cloakResponse('screens changed', false, disconnected), { cover: 'leave', restartWait: false })
 })
+
+test('started covered: the cover of a free screen is put back at once', () => {
+  assert.deepEqual(cloakResponse('started covered', false, free), { cover: 'put back', restartWait: false })
+})
+
+test('started covered: a screen that is kept visible or disconnected is left alone', () => {
+  const nothing = { cover: 'leave', restartWait: false }
+  assert.deepEqual(cloakResponse('started covered', false, kept), nothing)
+  assert.deepEqual(cloakResponse('started covered', false, disconnected), nothing)
+})
