@@ -1,7 +1,8 @@
-import { createDelay, doAfter } from "../delay"
+import { type After, createDelay, doAfter } from "../delay"
 import { createLevel, type Level, type Reading } from "./level"
 import { createListener } from "./listener"
 import { createQueue } from "./queue"
+import { reportError } from "../report"
 
 type Property = "brightness" | "contrast"
 
@@ -43,22 +44,74 @@ export function createOutputReader(
   }
 }
 
-// Lunar mixes up the answers to commands that overlap
-const inTurn = createQueue()
-
-async function runLunar(...args: string[]): Promise<string> {
-  const { stdout } = await inTurn(() => hs.task.runAsync(lunar, args, { timeout: answerSeconds }))
-  return stdout
+interface Means {
+  // Runs a command of Lunar's, and gives what it prints
+  run: (...args: string[]) => Promise<string>
+  // Runs the listener, which prints a line for each change
+  start: Parameters<typeof createListener>[0]["start"]
+  after?: After
+  reportFailure?: (message: string) => void
 }
 
-// Each property has one level, which gives its refresh once it is watched
-const refreshers: Partial<Record<Property, () => void>> = {}
+export function createLunar({
+  run,
+  start,
+  after = doAfter,
+  reportFailure = reportError,
+}: Means): Record<Property, Level> {
+  // Lunar mixes up the answers to commands that overlap
+  const inTurn = createQueue()
 
-const refreshLevel = (property: Property): void => refreshers[property]?.()
+  // Each property has one level, which gives its refresh once it is watched
+  const refreshers: Partial<Record<Property, () => void>> = {}
+  const refreshLevel = (property: Property): void => refreshers[property]?.()
 
-// What it prints is scaled to each screen's own range, so it only says when to read the values again.
-// It starts by printing every value, and a command run before that can be given those lines as its answer.
-const listen = createListener({
+  // What it prints is scaled to each screen's own range, so it only says when to read the values again.
+  // It starts by printing every value, and a command run before that can be given those lines as its answer.
+  const listen = createListener({
+    start,
+    reader: (onWholeLine) => createOutputReader(onWholeLine, refreshLevel),
+    inTurn,
+    after,
+    answerSeconds,
+    retrySeconds,
+    onLost: (reason) => console.error(`Lunar stopped reporting changes: ${reason}`),
+  })
+  let listening = false
+
+  const lunarLevel = (property: Property): Level => {
+    const retry = createDelay(after)
+
+    return createLevel({
+      name: property,
+      read: async (): Promise<Reading | null> => {
+        try {
+          const value = average(await inTurn(() => run("displays", "--json")), property)
+          return value === null ? null : { value }
+        } catch (error) {
+          // Nothing else would say that Lunar can answer again
+          retry.start(retrySeconds, () => refreshLevel(property))
+          throw error
+        }
+      },
+      write: async ({ value }) => {
+        await inTurn(() => run("displays", "all", property, `${Math.round(value)}`))
+      },
+      observe: (refresh) => {
+        refreshers[property] = refresh
+        if (listening) return
+        listening = true
+        listen()
+      },
+      reportFailure,
+    })
+  }
+
+  return { brightness: lunarLevel("brightness"), contrast: lunarLevel("contrast") }
+}
+
+export const { brightness, contrast } = createLunar({
+  run: async (...args) => (await hs.task.runAsync(lunar, args, { timeout: answerSeconds })).stdout,
   start: (onOutput, onExit) => {
     const onTermination = (exitCode: number, exitReason: string, error?: string): void =>
       onExit(error ?? `${exitReason} ${exitCode}`)
@@ -69,42 +122,4 @@ const listen = createListener({
     // The command is a script, and stopping it alone would leave the program that it runs
     return { stop: () => task.terminateProcessGroup() }
   },
-  reader: (onWholeLine) => createOutputReader(onWholeLine, refreshLevel),
-  inTurn,
-  after: doAfter,
-  answerSeconds,
-  retrySeconds,
-  onLost: (reason) => console.error(`Lunar stopped reporting changes: ${reason}`),
 })
-
-let listening = false
-
-function lunarLevel(property: Property): Level {
-  const retry = createDelay()
-
-  return createLevel({
-    name: property,
-    read: async (): Promise<Reading | null> => {
-      try {
-        const value = average(await runLunar("displays", "--json"), property)
-        return value === null ? null : { value }
-      } catch (error) {
-        // Nothing else would say that Lunar can answer again
-        retry.start(retrySeconds, () => refreshLevel(property))
-        throw error
-      }
-    },
-    write: async ({ value }) => {
-      await runLunar("displays", "all", property, `${Math.round(value)}`)
-    },
-    observe: (refresh) => {
-      refreshers[property] = refresh
-      if (listening) return
-      listening = true
-      listen()
-    },
-  })
-}
-
-export const brightness = lunarLevel("brightness")
-export const contrast = lunarLevel("contrast")
