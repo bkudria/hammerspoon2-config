@@ -35,21 +35,25 @@ export interface Surroundings {
 // What a layer's condition can ask about
 export type DeckState = OwnState & Surroundings
 
-export interface Button {
+// What a button and a dial have in common
+interface Pressable {
   label: string
   press?: () => void | Promise<unknown>
+}
+
+export interface Button extends Pressable {
   tile?: Tile
   // The menu that a press opens, which a layer can then ask about
   opens?: string
 }
 
-export interface Dial extends Button {
+export interface Dial extends Pressable {
   // What turning the dial changes, and what the strip shows above it
   level?: Level
 }
 
-// What a slot is assigned, whichever kind it is: a button's control has no level
-export type Control = Dial
+// What a slot is assigned, read as either kind: a button's control has no level, and a dial's no tile and no menu
+export type Control = Button & Dial
 
 export const buttonNumbers = [1, 2, 3, 4, 5, 6, 7, 8] as const
 export const dialNumbers = [1, 2, 3, 4] as const
