@@ -9,9 +9,11 @@ const path = require("node:path")
 
 // Answers as hs2 would after a reload that left the given console history, or never answers, or reports a JavaScript
 // error as hs2 does: in color, on standard output, with status 65. A later history replaces the first once that is read.
+// It can also stop answering once it has been asked a given line.
 // It records each line it is asked, so a test can tell whether Hammerspoon 2 would have been reached.
 const standInHs2 = `#!/bin/sh
 read -r asked
+grep -qF "$HS2_HANGS_AFTER" "$HS2_CALLED" 2>/dev/null && exec sleep 30
 printf '%s\\n' "$asked" >> "$HS2_CALLED"
 [ -n "$HS2_HANGS" ] && exec sleep 30
 case "$asked" in
@@ -23,7 +25,11 @@ case "$asked" in
 esac
 `
 
-function reload(t, args, { history = [], laterHistory, hangs = false, throwsAt = "nothing" } = {}) {
+function reload(
+  t,
+  args,
+  { history = [], laterHistory, hangs = false, hangsAfter = "nothing", throwsAt = "nothing" } = {},
+) {
   const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "reload-test-")))
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }))
 
@@ -43,6 +49,7 @@ function reload(t, args, { history = [], laterHistory, hangs = false, throwsAt =
       HS2_CALLED: called,
       HS2_HISTORY: historyFile,
       HS2_HANGS: hangs ? "yes" : "",
+      HS2_HANGS_AFTER: hangsAfter,
       HS2_THROWS_AT: throwsAt,
     },
     timeout: 5000,
@@ -181,5 +188,21 @@ for (const [call, throwsAt, reason] of [
     assert.match(stderr, /^Error: Deliberate failure$/m)
     assert.match(stderr, /^On standard error$/m)
     assert.doesNotMatch(stderr, /Could not reach/)
+  })
+}
+
+for (const { answer, options, detail } of [
+  {
+    answer: "an error",
+    options: { throwsAt: "consoleHistory({since" },
+    detail: "Error: Deliberate failure\nOn standard error\n",
+  },
+  { answer: "an unfinished load", options: { history: [started] }, detail: "" },
+]) {
+  test(`a last call that the timeout cuts short does not hide ${answer} from the call before it`, (t) => {
+    const { status, stderr } = reload(t, ["--timeout", "1"], { ...options, hangsAfter: "consoleHistory({since" })
+
+    assert.equal(status, 1)
+    assert.equal(stderr, `Hammerspoon 2 did not finish loading the config within 1 seconds.\n${detail}`)
   })
 }

@@ -43,7 +43,8 @@ Output:
   high.
   When a module is still starting at the timeout, its name and the errors
   logged so far, on standard error. The rest of the config is running.
-  When hs2 fails, what it wrote, on standard error and without color.
+  When hs2 fails, what it wrote, on standard error and without color. If the
+  timeout cuts the last call short, what the call before it wrote is shown.
 
 Exit status:
   0  The config loaded without errors.
@@ -128,8 +129,13 @@ async function main(timeoutSeconds) {
       encoding: "utf8",
       timeout,
     })
-    if (error?.code === "ETIMEDOUT")
-      return { ok: false, detail: `hs2 gave no answer within ${timeout / 1000} seconds.` }
+    if (error?.code === "ETIMEDOUT") {
+      return {
+        ok: false,
+        cutShort: timeout < CALL_TIMEOUT_MS,
+        detail: `hs2 gave no answer within ${timeout / 1000} seconds.`,
+      }
+    }
     if (error) return { ok: false, detail: error.message }
     if (status === 0) return { ok: true, answer: stdout }
     return {
@@ -154,7 +160,10 @@ async function main(timeoutSeconds) {
     await sleep(Math.min(POLL_MS, timeLeft()))
     if (timeLeft() <= 0) break
 
-    history = hs2(`hs.consoleHistory({since: ${since}})`)
+    const latest = hs2(`hs.consoleHistory({since: ${since}})`)
+    // The deadline ended this call, so what the one before it said still stands
+    if (latest.cutShort && history) break
+    history = latest
     if (history.ok) outcome = loadOutcome(JSON.parse(history.answer))
   }
 
