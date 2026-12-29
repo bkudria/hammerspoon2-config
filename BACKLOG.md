@@ -28,7 +28,6 @@ What to do next, one item at a time, small and well-defined items first. `CLAUDE
 
 ## Color temperature
 
-- Give updates a typed set of causes so that changing the wording of a log message cannot change the fade duration.
 - Move the solar events, curve calculations and crossings out of `colortemp.ts` into `curve.ts`.
 - Move fade timing, interpolation over time and interruptions out of `colortemp.ts` into `fade.ts`.
 

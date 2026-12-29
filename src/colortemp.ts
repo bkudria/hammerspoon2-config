@@ -164,18 +164,20 @@ export function toPlace(value: unknown): Place | null {
   return isCoordinate(latitude, 90) && isCoordinate(longitude, 180) ? { latitude, longitude } : null
 }
 
+type Cause = { event: "start" | "wake" | "location" } | { event: "mode"; mode: Mode | null }
+
 // What an update is put down to, undefined when it is only the curve's own minute.
 // The first location can come long after the start, when the curve is already far from neutral.
-export function fadeCause(cause: string | undefined, hadNoPlace: boolean): string | undefined {
-  return cause ?? (hadNoPlace ? "located" : undefined)
+export function fadeCause(cause: Cause | undefined, hadNoPlace: boolean): Cause | undefined {
+  return cause ?? (hadNoPlace ? { event: "location" } : undefined)
 }
 
 const fastFadeSeconds = 5
 
 // How long an update takes to show. A start is shown at once: a reload has just reset the screens to neutral,
 // and a fade from there would draw that out.
-export function fadeSeconds(cause: string | undefined): number {
-  return cause === undefined || cause === "started" ? 0 : fastFadeSeconds
+export function fadeSeconds(cause: Cause | undefined): number {
+  return cause === undefined || cause.event === "start" ? 0 : fastFadeSeconds
 }
 
 interface Fader {
@@ -230,7 +232,7 @@ interface Sun {
 
 interface Update {
   // Undefined for the curve's own minute
-  cause?: string | undefined
+  cause?: Cause | undefined
   kelvin: number
   sun: Sun
 }
@@ -239,6 +241,13 @@ interface Journal {
   note: (update: Update) => void
   // Has the next update pass no events, whatever the sun did before it
   forgetSun: () => void
+}
+
+const eventTexts = { start: "started", wake: "woke", location: "located" }
+
+function causeText(cause: Cause): string {
+  if (cause.event === "mode") return cause.mode ? `${cause.mode} mode` : "no mode"
+  return eventTexts[cause.event]
 }
 
 const degrees = (elevation: number): string => `${Number(elevation.toFixed(1))}°`
@@ -261,7 +270,9 @@ export function createJournal(curve: Curve, log: (message: string) => void): Jou
       if (!cause && loggedKelvin !== null && !isMajorStep(loggedKelvin, kelvin)) return
 
       const seconds = fadeSeconds(cause)
-      const shown = cause ? `${cause}: ${kelvin}K ${seconds === 0 ? "at once" : `over ${seconds} s`}` : `${kelvin}K`
+      const shown = cause
+        ? `${causeText(cause)}: ${kelvin}K ${seconds === 0 ? "at once" : `over ${seconds} s`}`
+        : `${kelvin}K`
       log(`${shown}; sun ${degrees(elevation)}, ${whereOnCurve(curve, elevation, rising)}`)
       loggedKelvin = kelvin
     },
@@ -313,16 +324,15 @@ export function startColorTemperature(temperatures: EventTemperatures): void {
   const journal = createJournal(curve, (message) => console.log(`Color temperature: ${message}`))
   let saidNoPlace = false
 
-  // The event is a start, a mode change or a wake.
-  // Without one it is the curve's own minute, too small a change to see, so it is shown at once.
-  const update = (event?: string): void => {
+  // Without a trigger it is the curve's own minute, too small a change to see, so it is shown at once
+  const update = (trigger?: Cause): void => {
     const place = currentPlace()
     if (!place) {
       if (!saidNoPlace) console.error("Color temperature: no location yet, so the screens stay neutral")
       saidNoPlace = true
       return
     }
-    const cause = fadeCause(event, saidNoPlace)
+    const cause = fadeCause(trigger, saidNoPlace)
     saidNoPlace = false
 
     const sun = sunOver(place)
@@ -332,12 +342,12 @@ export function startColorTemperature(temperatures: EventTemperatures): void {
     else fader.follow(kelvin)
   }
 
-  update("started")
+  update({ event: "start" })
   hs.timer.doEvery(tickSeconds, () => update())
-  onModeChange((mode) => update(mode ? `${mode} mode` : "no mode"))
+  onModeChange((mode) => update({ event: "mode", mode }))
   // Asleep, the sun may have set and risen again, so its last height says nothing about what it passed
   hs.power.on("systemDidWake", () => {
     journal.forgetSun()
-    update("woke")
+    update({ event: "wake" })
   })
 }

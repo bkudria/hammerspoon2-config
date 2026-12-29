@@ -193,24 +193,24 @@ test("a fade is over once its time has passed", () => {
 })
 
 test("the first location after none is a cause to fade, since the curve can be far from neutral by then", () => {
-  assert.equal(fadeCause(undefined, true), "located")
+  assert.deepEqual(fadeCause(undefined, true), { event: "location" })
 })
 
 test("the curve's own minute has no cause to fade, and any other cause stands", () => {
   assert.equal(fadeCause(undefined, false), undefined)
-  assert.equal(fadeCause("woke", false), "woke")
-  assert.equal(fadeCause("woke", true), "woke")
+  assert.deepEqual(fadeCause({ event: "wake" }, false), { event: "wake" })
+  assert.deepEqual(fadeCause({ event: "wake" }, true), { event: "wake" })
 })
 
 test("a start shows its temperature at once, so that a reload in the evening has no fade from neutral", () => {
-  assert.equal(fadeSeconds("started"), 0)
+  assert.equal(fadeSeconds({ event: "start" }), 0)
 })
 
 test("the curve's own minute is shown at once, and any other cause fades", () => {
   assert.equal(fadeSeconds(undefined), 0)
-  assert.equal(fadeSeconds("woke"), 5)
-  assert.equal(fadeSeconds("located"), 5)
-  assert.equal(fadeSeconds("media mode"), 5)
+  assert.equal(fadeSeconds({ event: "wake" }), 5)
+  assert.equal(fadeSeconds({ event: "location" }), 5)
+  assert.equal(fadeSeconds({ event: "mode", mode: "media" }), 5)
 })
 
 // A clock and a repeating timer that move only when the test says so
@@ -282,12 +282,28 @@ const evening = { elevation: -3, rising: false }
 
 test("an update with a cause is logged with how it is shown and where the sun is", () => {
   const { logged, note } = journal()
-  note({ cause: "started", kelvin: 4000, sun: evening })
-  note({ cause: "woke", kelvin: 4000, sun: evening })
+  note({ cause: { event: "start" }, kelvin: 4000, sun: evening })
+  note({ cause: { event: "wake" }, kelvin: 4000, sun: evening })
   assert.deepEqual(logged, [
     "started: 4000K at once; sun -3°, between sunset and civil dusk",
     "woke: 4000K over 5 s; sun -3°, between sunset and civil dusk",
   ])
+})
+
+test("each cause is logged in words, and a change of mode by the mode it is now", () => {
+  const { logged, note } = journal()
+  const causes = [
+    { event: "start" },
+    { event: "wake" },
+    { event: "location" },
+    { event: "mode", mode: "media" },
+    { event: "mode", mode: null },
+  ]
+  for (const cause of causes) note({ cause, kelvin: 4000, sun: evening })
+  assert.deepEqual(
+    logged.map((message) => message.split(":")[0]),
+    ["started", "woke", "located", "media mode", "no mode"],
+  )
 })
 
 test("the curve's own minutes are logged once they add up to a major step", () => {
@@ -304,7 +320,7 @@ test("the curve's own minutes are logged once they add up to a major step", () =
 test("each event that the sun reached since the last update is logged, unless its last height was forgotten", () => {
   const { logged, note, forgetSun } = journal()
   const night = { elevation: -7, rising: false }
-  note({ cause: "started", kelvin: 4000, sun: evening })
+  note({ cause: { event: "start" }, kelvin: 4000, sun: evening })
   note({ kelvin: 4000, sun: night })
   assert.deepEqual(logged.slice(1), ["sun reached civil dusk (-6°), where the curve is 3400K"])
 
