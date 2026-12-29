@@ -2,13 +2,6 @@
 
 What to do next, one item at a time, small and well-defined items first. `CLAUDE.md` says how an item is worked. Remove completed items.
 
-## Levels
-
-* Give `createLevel` in `src/level.ts` one loop to handle reads and writes. Keep the existing `reading`, `change` and `watch` interface and show a turn immediately.
-* Keep the latest turn when an earlier write fails. Test that turning from 50 to 55 to 60 still requests 60 if the write of 55 fails.
-* Prevent an old read from overwriting a newer confirmed value. Test a refresh that finishes after a turn has been written and read back.
-* Honor a refresh requested while reading back a write. Test that the level reads again without waiting for another device event.
-
 ## Snippets
 
 * Calculate the number of deletions and cursor movements when loading a snippet, leaving less work for the keyboard callback.
