@@ -10,17 +10,11 @@ The deck is to stay quiet, showing less and shining less, until it is touched or
 
 - Read the clock once in `createOwnState` for each update. Work out the current state and the next timer from that same instant, so a blink boundary cannot fall between the two calculations.
 - Pass the deck's state, including the dial being turned, directly to the layers and the drawing code. Remove the separate lookup of `turned()` so the picture and the active layers agree.
-- Settle on the deck how the clock looks when quiet. It starts as the time alone, in the color of the text.
 - Derive one activity phase from the last touch and whether a control is held. Use `touched`, `resting` and `quiet` to supply the existing layer conditions.
 - Extract a pure `advance(past, event, now)` in `ownstate.ts` that returns what the deck remembers after one event. Give each kind of event a TypeScript type.
 - Extract a pure `sample(past, now)` that returns the deck's current state and when it will next change. Leave the single timer and change notifications in `createOwnState`.
 - Apply the touch, dial turn and menu change from a single gesture together. Resolve the binding first, keeping a held control's original binding, then tell the layers once about the result.
 - Apply a session reading, the need for attention and any nudge together in `followSurroundings`. Give the layers the new list and the matching deck state in one update.
-
-## Lunar
-
-- Replace `answered` and `stopping` in `createListener` with a single phase for each run. Once the listener is stopping, only its exit can release the queue, even if a whole line arrives first.
-- Add a small state diagram beside `createListener` showing when the listener holds the queue, when it releases it and how it retries after exit.
 
 ## Snippets
 
@@ -37,17 +31,12 @@ The history holds text and its formatting. What it could do next:
 
 - Construct the clipboard components together once the database opens. Keep their references local, replace the nullable globals and `opened()` checks, and give the Hyper key a single toggle that handles startup and failure.
 - Delete a clip from the chooser, for a secret that was recorded by mistake.
-- Read and decrypt a long history in batches, newest first, giving Hammerspoon 2 time to handle other events between batches. Loading in one go holds it up for 2 to 3 seconds at 100,000 clips.
 - Search by the app that a clip was copied from. It is recorded and shown.
 
 ## App shortcuts
 
 - Give ordinary keystrokes a small action factory such as `stroke("t", "cmd", "shift")` and use it in the app mappings.
 - Give typed commands a matching `typeText(text)` action factory. Keep custom functions available for more involved actions.
-
-## Sessions
-
-- Report a failed jump when `hs.application.launchOrFocus` resolves to `false` after `it2` has selected the session's tab.
 
 ## Windows
 
@@ -59,6 +48,5 @@ The history holds text and its formatting. What it could do next:
 
 ## Tests
 
-- Exercise the Hyper bindings listed in `config.ts`, including the actions reached through its menus.
 - Test the configured deck layers together, including which layer wins when several give a backlight, a strip or a binding for the same control.
 - Replay a sequence of deck events with explicit times through `advance` and `sample`. Skip past several deadlines in one step and check the resulting state, both blink rates and the next deadline without running timers.
