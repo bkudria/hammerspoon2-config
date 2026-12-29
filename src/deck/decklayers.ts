@@ -15,7 +15,7 @@ export interface OwnState {
   quiet: boolean
   // While the screens are asleep or the Mac is locked
   dark: boolean
-  // Every other second while a session needs attention
+  // In and out, every 0.4 seconds, while a session needs attention
   blink: boolean
   // For five seconds after a session starts to need attention
   nudged: boolean

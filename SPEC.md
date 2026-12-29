@@ -126,7 +126,7 @@ The cloak is a black cover over one screen, the OLED, named by its `uuid`.
 - The deck is touched while a control is held, and for a second after the last touch. A dial with a level is turning for a second after it was last turned.
 - The deck is quiet from two minutes after the last touch, and before the first touch since the config loaded or the deck was connected. A touch ends it, and acts as it would at any other time.
 - The deck is dark while the screens are asleep or the Mac is locked.
-- While a session needs attention the deck blinks: it is in a blink every other second, from a second after the need began.
+- While a session needs attention the deck blinks: it is in a blink for 0.4 seconds and out of it for 0.4, starting out of it.
 - The deck is nudged for 5 seconds after a session starts to need attention. A nudge is not a touch: a quiet deck stays quiet under it.
 - A control that is held keeps the answer it was pressed with, even if the layers change before it is released.
 - A dial turns its level by 5, from 0 to 100. Turning a muted volume up unmutes it.

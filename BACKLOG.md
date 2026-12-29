@@ -12,7 +12,6 @@ The deck is to stay quiet, showing less and shining less, until it is touched or
   - The tile blinks while a session needs attention, and a quiet deck lights up for 5 seconds when one starts to.
   - Pressing the tile opens a menu: one session to a button, those that need attention first, eight at most. The order holds while the menu is open, so that a session can't move under a finger, and each status keeps up. The tile's button names the menu that it opens, as a Hyper entry holds keys in place of an action. The menu is a layer in the list, which works out its buttons from the deck's state. A blank tile opens nothing.
   - A session's button brings iTerm forward on its tab and closes the menu: `it2 session focus`, then `hs.application.launchOrFocus`. A button with no session closes it, and so do ten seconds without a touch. The dials keep working.
-  - Untried: whether a blink shows at the quiet backlight. How the blink looks is to be settled on the deck.
 
 ## Snippets
 

@@ -36,7 +36,7 @@ const untouched = { touchedAt: null, held: false, lastTurn: null }
 
 const lingerMs = 1000
 const quietAfterMs = 2 * 60 * 1000
-const blinkMs = 1000
+const blinkMs = 400
 const nudgeMs = 5000
 
 const blinksSince = (attentionAt: number, now: number): number => Math.floor((now - attentionAt) / blinkMs)

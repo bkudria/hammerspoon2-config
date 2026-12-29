@@ -177,18 +177,23 @@ test("what is forgotten is gone at once, and nothing ends later", () => {
   assert.equal(changes(), told)
 })
 
-test("while a session needs attention the deck blinks: every other second, from a second after", () => {
+// How long the deck is in a blink, and how long between two
+const blink = 0.4
+
+test("while a session needs attention the deck blinks: in and out every 0.4 seconds, starting out", () => {
   const { attend, current, pass, changes } = ownState()
   attend(true)
   assert.equal(current().blink, false)
   assert.equal(changes(), 0)
 
-  pass(1)
+  pass(blink - 0.1)
+  assert.equal(current().blink, false)
+  pass(0.1)
   assert.equal(current().blink, true)
   assert.equal(changes(), 1)
-  pass(1)
+  pass(blink)
   assert.equal(current().blink, false)
-  pass(1)
+  pass(blink)
   assert.equal(current().blink, true)
   assert.equal(changes(), 3)
 })
@@ -196,7 +201,7 @@ test("while a session needs attention the deck blinks: every other second, from 
 test("the blink ends at once when no session needs attention, and nothing changes later", () => {
   const { attend, current, pass, changes } = ownState()
   attend(true)
-  pass(1)
+  pass(blink)
   attend(false)
   assert.equal(current().blink, false)
 
@@ -208,21 +213,21 @@ test("the blink ends at once when no session needs attention, and nothing change
 test("hearing again that a session needs attention doesn't start the blink over", () => {
   const { attend, current, pass } = ownState()
   attend(true)
-  pass(1)
-  pass(0.5)
+  pass(blink)
+  pass(blink / 2)
   attend(true)
   assert.equal(current().blink, true)
-  pass(0.5)
+  pass(blink / 2)
   assert.equal(current().blink, false)
 })
 
 test("a deck goes on blinking when what was touched and turned is forgotten", () => {
   const { attend, forget, current, pass } = ownState()
   attend(true)
-  pass(1)
+  pass(blink)
   forget()
   assert.equal(current().blink, true)
-  pass(1)
+  pass(blink)
   assert.equal(current().blink, false)
 })
 
