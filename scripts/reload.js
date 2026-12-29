@@ -18,7 +18,7 @@ reports how the load went.
 its own, this script reloads whatever is in out/.
 
 What it does:
-  1. Notes where Hammerspoon 2's console history stands.
+  1. Notes which process Hammerspoon 2 is, and where its console history stands.
   2. Asks Hammerspoon 2 to reload. The reload starts from a timer, because a
      plain hs.reload() ends the runtime before hs2 gets its answer.
   3. Reads the console messages logged since, every ${POLL_MS / 1000} seconds, until the
@@ -59,6 +59,8 @@ Needs:
   hs2 still connects after the compiled config has failed to load.
 
 Limits:
+  With "Relaunch on reload" on, in Hammerspoon 2's advanced settings, a reload
+  starts the app anew, and has to fit in the same timeout.
   It knows a load by the wording of Hammerspoon 2's own console messages:
   "Loading user config from", "User config complete" and "User config failed
   to load", as version 2.0.1 writes them. If a later version words them

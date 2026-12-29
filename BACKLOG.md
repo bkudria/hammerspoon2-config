@@ -17,10 +17,6 @@ The deck is to stay quiet, showing less and shining less, until it is touched or
 - Apply the touch, dial turn and menu change from a single gesture together. Resolve the binding first, keeping a held control's original binding, then tell the layers once about the result.
 - Apply a session reading, the need for attention and any nudge together in `followSurroundings`. Give the layers the new list and the matching deck state in one update.
 
-## Reloading
-
-- Record `hs.appinfo.pid` alongside the console sequence number in `scripts/reload.js`. When the process changes, read the new process's history from the beginning so “Relaunch on reload” works.
-
 ## Lunar
 
 - Replace `answered` and `stopping` in `createListener` with a single phase for each run. Once the listener is stopping, only its exit can release the queue, even if a whole line arrives first.

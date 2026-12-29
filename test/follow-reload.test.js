@@ -24,10 +24,18 @@ const thrown = "Error: Deliberate failure\nOn standard error\n"
 
 // Follows a reload of a Hammerspoon 2 that evaluates the lines it is asked, on a clock that only the calls and the
 // waits move. Its console holds what an earlier load logged, and after the reload it logs each message once its
-// seconds have passed. A call that hangs is one it never answers.
-async function follow({ earlier = [started, complete], logs = [], timeoutSeconds = 10, hangs, throws }) {
+// seconds have passed. A call that hangs is one it never answers. With relaunches, a reload starts the app anew after
+// a second in which it can't be reached: its console is then empty, and counts from the start again.
+async function follow({
+  earlier = [started, complete],
+  logs = [],
+  timeoutSeconds = 10,
+  hangs,
+  throws,
+  relaunches = false,
+}) {
   const clock = createTestClock()
-  const console = []
+  let console = []
   let sequence = 0
   const log = (logged) => console.push({ ...logged, sequence: (sequence += 1) })
   earlier.forEach(log)
@@ -47,6 +55,11 @@ async function follow({ earlier = [started, complete], logs = [], timeoutSeconds
     timer: { doAfter: (seconds, action) => action() },
     reload: () => {
       reloadedAt = clock.now()
+      if (!relaunches) return
+      reloadedAt += 1000
+      hs.appinfo.pid += 1
+      console = []
+      sequence = 0
     },
   }
   let calls = 0
@@ -57,6 +70,7 @@ async function follow({ earlier = [started, complete], logs = [], timeoutSeconds
       return { ok: false, timedOut: true, detail: `no answer within ${timeoutMs} ms` }
     }
     clock.passWithTimersLate(callSeconds)
+    if (reloadedAt > clock.now()) return { ok: false, detail: "no connection" }
     catchUp()
     if (throws === calls) return { ok: false, threw: true, detail: thrown }
     return { ok: true, answer: JSON.stringify(vm.runInNewContext(line, { hs })) ?? "" }
@@ -168,4 +182,15 @@ test("a last call that the timeout cuts short does not hide an error from the ca
 test("a last call that the timeout cuts short adds nothing to an unfinished load", async () => {
   const { said } = await follow({ logs: atOnce(started), hangs: (call) => call > 3, timeoutSeconds: 1 })
   assert.equal(said, "Hammerspoon 2 did not finish loading the config within 1 seconds.")
+})
+
+test("a reload that relaunches Hammerspoon 2 is followed in its new console, however long the old one was", async () => {
+  const earlier = [started, ...Array(50).fill(message("info", "something")), complete]
+  const loaded = await follow({ relaunches: true, earlier, logs: atOnce(started, complete) })
+  assert.equal(loaded.exitCode, 0)
+  assert.ok(loaded.seconds >= 1 && loaded.seconds < 2, `it took ${loaded.seconds} seconds`)
+
+  const broken = await follow({ relaunches: true, earlier, logs: atOnce(started, exception, failed) })
+  assert.equal(broken.exitCode, 1)
+  assert.equal(broken.said, `Hammerspoon 2 failed to load the config.\n${exception.message}`)
 })

@@ -17,7 +17,7 @@ touch "$HS2_CALLED"
 [ -n "$HS2_THROWS" ] && { printf '\\033[31mError: Deliberate failure\\033[0m\\n'; echo 'On standard error' >&2; exit 65; }
 case "$asked" in
   *'consoleHistory({since'*) cat "$HS2_HISTORY" ;;
-  *'consoleHistory()'*) echo 0 ;;
+  *'consoleHistory()'*) echo '[100, 0]' ;;
 esac
 `
 

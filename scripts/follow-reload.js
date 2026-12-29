@@ -50,11 +50,13 @@ async function followReload({ ask, now, wait, timeoutSeconds }) {
     return { ...reply, cutShort: Boolean(reply.timedOut) && timeoutMs < CALL_TIMEOUT_MS }
   }
 
-  const last = call("hs.consoleHistory().at(-1)?.sequence ?? 0")
+  const last = call("[hs.appinfo.pid, hs.consoleHistory().at(-1)?.sequence ?? 0]")
   if (!last.ok) {
     return problem(1, last.threw ? "Hammerspoon 2 reported an error." : "Could not reach Hammerspoon 2.", last.detail)
   }
-  const since = Number(last.answer)
+  const [pid, sequence] = JSON.parse(last.answer)
+  // With "Relaunch on reload" on, the load is another process's, whose console starts anew
+  const since = `hs.appinfo.pid === ${pid} ? ${sequence} : 0`
 
   // hs.reload() ends the runtime before hs2 gets its answer, so a timer starts it.
   const request = call("void hs.timer.doAfter(0.1, () => hs.reload())")
