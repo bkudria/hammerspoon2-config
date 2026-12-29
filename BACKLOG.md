@@ -2,9 +2,12 @@
 
 What to do next, one item at a time, small and well-defined items first. `CLAUDE.md` says how an item is worked. Remove completed items in the same commit that completes them.
 
-## Tests
+## File layout
 
-- Share a controllable clock across the timer tests for the deck, pasting, clipboard expiry and color fades. Allow time to advance independently of callbacks.
+- Group the clipboard history, clip index, unlocked session, paste, vault and NaCl modules under `src/clipboard/`.
+- Group the deck, face, layers, levels, Lunar and volume modules under `src/deck/`.
+- Group color temperature, the curve, fades, temperatures and the sun calculation under `src/colortemp/`.
+- Group snippet parsing, typing and clipboard restoration under `src/snippets/`.
 
 ## Stream Deck and Lunar
 
@@ -16,6 +19,15 @@ What to do next, one item at a time, small and well-defined items first. `CLAUDE
 - Keep each rendered element list with its `Slot` so the display can send it without reconstructing key and dial numbers from array positions and type assertions.
 - Simplify Lunar's `refreshers` to one callback per property if `createLevel` remains the sole observer for each property.
 
+## Shared code and tooling
+
+- Extract the repeated work of scheduling, replacing and cancelling a one-shot timer into a small `createDelay` helper. Keep the rules for expiry, restoration and scheduling in their respective features.
+- Give startup and the reload script structured events for pending, successful and failed module starts so the script can recognize them independently of the console wording.
+
+## Tests
+
+- Share a controllable clock across the timer tests for the deck, pasting, clipboard expiry and color fades. Allow time to advance independently of callbacks.
+
 ## Snippets
 
 - Warn when one snippet key is a prefix of another. With `sig` and `sig2`, typing `sig` expands it before the `2` can be typed.
@@ -25,18 +37,6 @@ What to do next, one item at a time, small and well-defined items first. `CLAUDE
 
 - Match menu entries and Hyper bindings by numeric key code, accounting for aliases and keyboard layout changes.
 - Report two names for the same physical key within a menu at startup, with the path to the menu.
-
-## Shared code and tooling
-
-- Extract the repeated work of scheduling, replacing and cancelling a one-shot timer into a small `createDelay` helper. Keep the rules for expiry, restoration and scheduling in their respective features.
-- Give startup and the reload script structured events for pending, successful and failed module starts so the script can recognize them independently of the console wording.
-
-## File layout
-
-- Group the clipboard history, clip index, unlocked session, paste, vault and NaCl modules under `src/clipboard/`.
-- Group the deck, face, layers, levels, Lunar and volume modules under `src/deck/`.
-- Group color temperature, the curve, fades, temperatures and the sun calculation under `src/colortemp/`.
-- Group snippet parsing, typing and clipboard restoration under `src/snippets/`.
 
 ## Clipboard history
 
