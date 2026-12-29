@@ -51,7 +51,7 @@ const complete = message("debug", "User config complete")
 const exception = message("error", "JavaScript Exception: Error: Deliberate failure")
 const trace = message("error", "Stack trace: @file:///Users/someone/.config/Hammerspoon2/out/config.js:4:16")
 const failed = message("error", "User config failed to load")
-const brokenModule = message("error", "cloak failed to start after 13 ms: Error: Deliberate failure")
+const brokenModule = message("error", "cloak failed to start after 12804 µs: Error: Deliberate failure")
 const unboundKey = message("error", "Could not bind Hyper f25 (Open Chrome)")
 
 for (const flag of ["--help", "-h"]) {

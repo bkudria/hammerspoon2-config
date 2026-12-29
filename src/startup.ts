@@ -2,18 +2,23 @@ import { showBroken } from "./overlay"
 
 export interface ModuleStart {
   name: string
-  ms: number
+  microseconds: number
   error?: unknown
 }
 
-export function startModules(starts: Record<string, () => void>, clock: () => number = Date.now): ModuleStart[] {
+// The clock counts nanoseconds. Hammerspoon 2's only moves forward, which the time of day doesn't promise.
+export function startModules(
+  starts: Record<string, () => void>,
+  clock: () => number = () => hs.timer.absoluteTime(),
+): ModuleStart[] {
   return Object.entries(starts).map(([name, start]) => {
     const began = clock()
+    const elapsed = (): number => Math.round((clock() - began) / 1000)
     try {
       start()
-      return { name, ms: clock() - began }
+      return { name, microseconds: elapsed() }
     } catch (error) {
-      return { name, ms: clock() - began, error }
+      return { name, microseconds: elapsed(), error }
     }
   })
 }
@@ -24,14 +29,14 @@ export function startupProblems(keyProblems: string[], starts: ModuleStart[]): s
     ...keyProblems,
     ...starts
       .filter(({ error }) => error !== undefined)
-      .map(({ name, ms, error }) => `${name} failed to start after ${ms} ms: ${error}`),
+      .map(({ name, microseconds, error }) => `${name} failed to start after ${microseconds} µs: ${error}`),
   ]
 }
 
 // Logs how the start went. A start with problems also opens the console, which lists them, and says so on screen.
 export function reportStartup(keyProblems: string[], starts: ModuleStart[]): void {
-  for (const { name, ms, error } of starts) {
-    if (error === undefined) console.log(`Started ${name} in ${ms} ms`)
+  for (const { name, microseconds, error } of starts) {
+    if (error === undefined) console.log(`Started ${name} in ${microseconds} µs`)
   }
 
   const problems = startupProblems(keyProblems, starts)

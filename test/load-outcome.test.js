@@ -25,9 +25,9 @@ test("a load that threw has failed, with the errors it logged", () => {
 })
 
 test("a load that completed after logging errors has loaded with errors", () => {
-  const startedClock = message("javascript", "Started clock in 2 ms")
+  const startedClock = message("javascript", "Started clock in 213 µs")
   const unbound = message("error", "hs.hotkey.bind(): failed to enable hotkey: cmd,alt,shift,ctrl, 'f17'")
-  const brokenModule = message("error", "cloak failed to start after 13 ms: Error: Deliberate failure")
+  const brokenModule = message("error", "cloak failed to start after 12804 µs: Error: Deliberate failure")
 
   assert.deepEqual(loadOutcome([started, unbound, startedClock, brokenModule, complete]), {
     status: "loadedWithErrors",
