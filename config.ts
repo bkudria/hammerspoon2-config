@@ -5,12 +5,15 @@ import { cloak, startCloaking, uncloak } from "./src/cloak"
 import { showDate, showTime, startHourlyTime } from "./src/clock"
 import { startColorTemperature } from "./src/colortemp"
 import { toggleConsole } from "./src/console"
+import { startDeck } from "./src/deck"
 import { Hyper } from "./src/hyper"
 import { startLinks } from "./src/links"
+import { brightness, contrast } from "./src/lunar"
 import { chooseMode } from "./src/mode"
 import { reportStartup, startModules } from "./src/startup"
 import { startRemote } from "./src/remote"
 import { startTyper } from "./src/typer"
+import { volume } from "./src/volume"
 import { maximize, moveToScreen } from "./src/window"
 
 const keyProblems = Hyper({
@@ -61,6 +64,22 @@ reportStartup(
     clock: startHourlyTime,
     colortemp: () => startColorTemperature({ goldenHour: 6500, sunset: 4500, civilDusk: 3400, nauticalDusk: 3000 }),
     cloak: () => startCloaking({ uuid: "7AD41316-E066-4DC9-85A5-8BB89406EC5F" }),
+    deck: () =>
+      startDeck([
+        {
+          name: "media",
+          when: ({ mode }) => mode === "media",
+          keys: { 1: { label: "Media test", press: () => console.log("Media test key") } },
+        },
+        {
+          name: "base",
+          dials: {
+            1: { label: "Brightness", level: brightness },
+            2: { label: "Contrast", level: contrast },
+            4: { label: "Volume", level: volume },
+          },
+        },
+      ]),
     links: startLinks,
     remote: startRemote,
     typer: () => startTyper({ directory: "~/.doom.d/snippets/fundamental-mode", except: [apps.emacs] }),

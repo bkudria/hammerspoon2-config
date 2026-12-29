@@ -12,7 +12,8 @@ In the background, the config:
 - records the text you copy, encrypted, for a searchable history that Touch ID opens;
 - replaces short keys with longer text as you type, from yasnippet files;
 - shows the time on the hour;
-- gives a remote's buttons a meaning in each app.
+- gives a remote's buttons a meaning in each app;
+- gives the dials of a Stream Deck Plus the brightness and contrast of the screens and the volume, and shows them on its strip.
 
 `config.ts` lists every key with a description of what it does, and starts the modules. `BACKLOG.md` says what comes next.
 
@@ -71,6 +72,7 @@ This config is made for one person's Mac. To use it on another, look at these:
 - Something else has to pass on a remote's buttons, by calling `remoteButton("<name>")` through `hs2`. `src/remote.ts` lists the names.
 - The buttons for Chrome in `src/apps/chrome.ts` type commands of the SurfingKeys extension, some of them custom mappings that are not in this repo.
 - The buttons for Zoom in `src/apps/zoom.ts` need the same shortcuts to be set as global in Zoom's settings.
+- The deck's layers are in `config.ts`, from the highest down: the first active layer that lists a button or dial answers for it. Brightness and contrast are set with [Lunar](https://lunar.fyi), whose command-line tool has to be at `/usr/local/bin/lunar`. Elgato's own app can't run at the same time.
 
 ### Command-line tools
 
