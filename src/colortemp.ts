@@ -177,9 +177,101 @@ export function fadeSeconds(cause: string | undefined): number {
   return cause === undefined || cause === "started" ? 0 : fastFadeSeconds
 }
 
+interface Fader {
+  fadeTo: (kelvin: number, seconds: number) => void
+  // Shows the temperature at once, or leaves a fade that is under way to finish there
+  follow: (kelvin: number) => void
+}
+
+const fadeStepSeconds = 1 / 30
+
+export function createFader(
+  show: (kelvin: number) => void,
+  every: (seconds: number, step: () => void) => { stop: () => void },
+  now: () => number = Date.now,
+): Fader {
+  // Hammerspoon 2 gives the screens back their own colors as the config starts, so they begin neutral
+  let fade: Fade = { fromKelvin: neutral, toKelvin: neutral, start: 0, seconds: 0 }
+  let timer: { stop: () => void } | null = null
+
+  const stop = (): void => {
+    timer?.stop()
+    timer = null
+  }
+
+  const step = (): void => {
+    const at = now()
+    show(fadeTemperature(fade, at))
+    if (isFadeOver(fade, at)) stop()
+  }
+
+  const fadeTo = (kelvin: number, seconds: number): void => {
+    const start = now()
+    fade = { fromKelvin: fadeTemperature(fade, start), toKelvin: kelvin, start, seconds }
+    stop()
+    if (seconds === 0) show(kelvin)
+    else timer = every(fadeStepSeconds, step)
+  }
+
+  return {
+    fadeTo,
+    follow: (kelvin) => {
+      if (isFadeOver(fade, now())) fadeTo(kelvin, 0)
+      else fade = { ...fade, toKelvin: kelvin }
+    },
+  }
+}
+
+interface Sun {
+  elevation: number
+  rising: boolean
+}
+
+interface Update {
+  // Undefined for the curve's own minute
+  cause?: string | undefined
+  kelvin: number
+  sun: Sun
+}
+
+interface Journal {
+  note: (update: Update) => void
+  // Has the next update pass no events, whatever the sun did before it
+  forgetSun: () => void
+}
+
+const degrees = (elevation: number): string => `${Number(elevation.toFixed(1))}°`
+
+// Logs the events that the sun reaches, and each update that has a cause or adds up to a major step
+export function createJournal(curve: Curve, log: (message: string) => void): Journal {
+  let loggedKelvin: number | null = null
+  let lastElevation: number | null = null
+
+  const noteCrossings = (elevation: number): void => {
+    for (const crossing of crossings(curve, lastElevation ?? elevation, elevation)) {
+      log(`sun reached ${crossing.event} (${degrees(crossing.elevation)}), where the curve is ${crossing.kelvin}K`)
+    }
+    lastElevation = elevation
+  }
+
+  return {
+    note: ({ cause, kelvin, sun: { elevation, rising } }) => {
+      noteCrossings(elevation)
+      if (!cause && loggedKelvin !== null && !isMajorStep(loggedKelvin, kelvin)) return
+
+      const seconds = fadeSeconds(cause)
+      const shown = cause ? `${cause}: ${kelvin}K ${seconds === 0 ? "at once" : `over ${seconds} s`}` : `${kelvin}K`
+      log(`${shown}; sun ${degrees(elevation)}, ${whereOnCurve(curve, elevation, rising)}`)
+      loggedKelvin = kelvin
+    },
+    forgetSun: () => {
+      lastElevation = null
+    },
+  }
+}
+
 const placeSetting = "colortemp.place"
 const tickSeconds = 60
-const fadeStepSeconds = 1 / 30
 
 // Where Location Services last put the Mac, saved so that a start before the first fix still has a place
 function currentPlace(): Place | null {
@@ -190,52 +282,34 @@ function currentPlace(): Place | null {
   return place
 }
 
-// Holds the curve's white point on every screen, or neutral in media mode
-export function startColorTemperature(curve: Curve): void {
-  // Hammerspoon 2 gives the screens back their own colors as the config starts, so they begin neutral
-  let shownKelvin = neutral
-  let fade: Fade | null = null
-  let fadeTimer: HSTimer | null = null
+function sunOver(place: Place): Sun {
+  const now = new Date()
+  const elevation = sunElevation(now, place)
+  return { elevation, rising: elevation > sunElevation(new Date(now.getTime() - 60_000), place) }
+}
+
+// Gives every screen a temperature's white point. A screen that keeps refusing is reported once.
+function screenTinter(): (kelvin: number) => void {
   const refusing = new Set<string>()
 
-  let loggedKelvin: number | null = null
-  let lastElevation: number | null = null
-  let saidNoPlace = false
-
-  const log = (message: string): void => console.log(`Color temperature: ${message}`)
-  const degrees = (elevation: number): string => `${Number(elevation.toFixed(1))}°`
-
-  const show = (kelvin: number): void => {
-    shownKelvin = kelvin
+  return (kelvin) => {
     const white = whitePoint(kelvin)
     for (const screen of hs.screen.all()) {
-      const accepted = screen.setGamma(white)
-      if (!accepted && !refusing.has(screen.uuid))
-        console.error(`Color temperature: ${screen.name} refused its white point`)
-      if (accepted) refusing.delete(screen.uuid)
-      else refusing.add(screen.uuid)
-    }
-  }
-
-  const fadeTo = (kelvin: number, seconds: number): void => {
-    const now = Date.now()
-    fade = { fromKelvin: fade ? fadeTemperature(fade, now) : shownKelvin, toKelvin: kelvin, start: now, seconds }
-    fadeTimer?.stop()
-    fadeTimer = null
-    if (seconds === 0) {
-      show(kelvin)
-      return
-    }
-    fadeTimer = hs.timer.doEvery(fadeStepSeconds, () => {
-      if (!fade) return
-      const at = Date.now()
-      show(fadeTemperature(fade, at))
-      if (isFadeOver(fade, at)) {
-        fadeTimer?.stop()
-        fadeTimer = null
+      if (screen.setGamma(white)) {
+        refusing.delete(screen.uuid)
+        continue
       }
-    })
+      if (!refusing.has(screen.uuid)) console.error(`Color temperature: ${screen.name} refused its white point`)
+      refusing.add(screen.uuid)
+    }
   }
+}
+
+// Holds the curve's white point on every screen, or neutral in media mode
+export function startColorTemperature(curve: Curve): void {
+  const fader = createFader(screenTinter(), (seconds, step) => hs.timer.doEvery(seconds, step))
+  const journal = createJournal(curve, (message) => console.log(`Color temperature: ${message}`))
+  let saidNoPlace = false
 
   // The event is a start, a mode change or a wake.
   // Without one it is the curve's own minute, too small a change to see, so it is shown at once.
@@ -249,33 +323,11 @@ export function startColorTemperature(curve: Curve): void {
     const cause = fadeCause(event, saidNoPlace)
     saidNoPlace = false
 
-    const now = new Date()
-    const elevation = sunElevation(now, place)
-    const rising = elevation > sunElevation(new Date(now.getTime() - 60_000), place)
-    const kelvin = Math.round(targetTemperature(savedMode(), curve, elevation))
-
-    if (lastElevation !== null) {
-      for (const crossing of crossings(curve, lastElevation, elevation)) {
-        log(`sun reached ${crossing.event} (${degrees(crossing.elevation)}), where the curve is ${crossing.kelvin}K`)
-      }
-    }
-    lastElevation = elevation
-
-    const where = `sun ${degrees(elevation)}, ${whereOnCurve(curve, elevation, rising)}`
-    const seconds = fadeSeconds(cause)
-    if (cause) {
-      log(`${cause}: ${kelvin}K ${seconds === 0 ? "at once" : `over ${seconds} s`}; ${where}`)
-      loggedKelvin = kelvin
-    } else if (loggedKelvin === null || isMajorStep(loggedKelvin, kelvin)) {
-      log(`${kelvin}K; ${where}`)
-      loggedKelvin = kelvin
-    }
-
-    // A minute's tick during a fast fade leaves the fade to finish, aimed at the new target
-    const fading = fade !== null && !isFadeOver(fade, Date.now())
-    if (cause) fadeTo(kelvin, seconds)
-    else if (fading && fade) fade = { ...fade, toKelvin: kelvin }
-    else fadeTo(kelvin, 0)
+    const sun = sunOver(place)
+    const kelvin = Math.round(targetTemperature(savedMode(), curve, sun.elevation))
+    journal.note({ cause, kelvin, sun })
+    if (cause) fader.fadeTo(kelvin, fadeSeconds(cause))
+    else fader.follow(kelvin)
   }
 
   update("started")
@@ -283,7 +335,7 @@ export function startColorTemperature(curve: Curve): void {
   onModeChange((mode) => update(mode ? `${mode} mode` : "no mode"))
   // Asleep, the sun may have set and risen again, so its last height says nothing about what it passed
   hs.power.on("systemDidWake", () => {
-    lastElevation = null
+    journal.forgetSun()
     update("woke")
   })
 }

@@ -18,15 +18,7 @@
     // Tests would pad the score: they are many, and nearly all of their functions are tiny
     "ignore": ["test/**"],
     "inlineThresholdOverrides": false,
-    // Each is the function's exact complexity, so that it can't grow
-    "failOnStaleThresholdOverride": "stale",
-    "thresholdOverrides": [
-      {
-        "files": ["src/colortemp.ts"],
-        "functions": ["update"],
-        "maxCognitive": 16,
-        "reason": "It was over the limit when the limit was set"
-      }
-    ]
+    // An override has to go once its function no longer needs it
+    "failOnStaleThresholdOverride": "stale"
   }
 }

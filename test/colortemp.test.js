@@ -15,6 +15,8 @@ const {
   isFadeOver,
   fadeCause,
   fadeSeconds,
+  createFader,
+  createJournal,
 } = require("../out/src/colortemp")
 
 const assertNear = (actual, expected, tolerance) =>
@@ -197,4 +199,104 @@ test("the curve's own minute is shown at once, and any other cause fades", () =>
   assert.equal(fadeSeconds("woke"), 5)
   assert.equal(fadeSeconds("located"), 5)
   assert.equal(fadeSeconds("media mode"), 5)
+})
+
+// A clock and a repeating timer that move only when the test says so
+function fader() {
+  const shown = []
+  let time = 1_000_000
+  let running = null
+  const every = (_, step) => {
+    const timer = { step, stop: () => (running = running === timer ? null : running) }
+    return (running = timer)
+  }
+  const { fadeTo, follow } = createFader(
+    (kelvin) => shown.push(kelvin),
+    every,
+    () => time,
+  )
+  const pass = (seconds) => {
+    time += seconds * 1000
+    running?.step()
+  }
+  return { fadeTo, follow, shown, pass, isRunning: () => running !== null }
+}
+
+test("a fade of no length is shown at once, with no timer", () => {
+  const { fadeTo, shown, isRunning } = fader()
+  fadeTo(3000, 0)
+  assert.deepEqual(shown, [3000])
+  assert.equal(isRunning(), false)
+})
+
+test("a fade begins neutral, moves with the time, and stops when it gets there", () => {
+  const { fadeTo, shown, pass, isRunning } = fader()
+  fadeTo(3000, 5)
+  assert.deepEqual(shown, [])
+  pass(2.5)
+  assertNear(shown[0], 1_000_000 / ((mireds(neutral) + mireds(3000)) / 2), 0.5)
+  pass(2.5)
+  assert.equal(shown[1], 3000)
+  assert.equal(isRunning(), false)
+})
+
+test("a fade that interrupts another begins where that one had got to", () => {
+  const { fadeTo, shown, pass } = fader()
+  fadeTo(3000, 5)
+  pass(2.5)
+  fadeTo(neutral, 5)
+  pass(0)
+  assertNear(shown[1], shown[0], 0.001)
+})
+
+test("following a temperature leaves a fade to finish there, and otherwise shows it at once", () => {
+  const { fadeTo, follow, shown, pass, isRunning } = fader()
+  fadeTo(3000, 5)
+  follow(2900)
+  assert.deepEqual(shown, [])
+  pass(5)
+  assert.deepEqual(shown, [2900])
+  follow(2800)
+  assert.deepEqual(shown, [2900, 2800])
+  assert.equal(isRunning(), false)
+})
+
+function journal() {
+  const logged = []
+  return { logged, ...createJournal(curve, (message) => logged.push(message)) }
+}
+
+const evening = { elevation: -3, rising: false }
+
+test("an update with a cause is logged with how it is shown and where the sun is", () => {
+  const { logged, note } = journal()
+  note({ cause: "started", kelvin: 4000, sun: evening })
+  note({ cause: "woke", kelvin: 4000, sun: evening })
+  assert.deepEqual(logged, [
+    "started: 4000K at once; sun -3°, between sunset and civil dusk",
+    "woke: 4000K over 5 s; sun -3°, between sunset and civil dusk",
+  ])
+})
+
+test("the curve's own minutes are logged once they add up to a major step", () => {
+  const { logged, note } = journal()
+  note({ kelvin: 4000, sun: evening })
+  note({ kelvin: 3950, sun: evening })
+  note({ kelvin: 3800, sun: { elevation: -3.26, rising: false } })
+  assert.deepEqual(logged, [
+    "4000K; sun -3°, between sunset and civil dusk",
+    "3800K; sun -3.3°, between sunset and civil dusk",
+  ])
+})
+
+test("each event that the sun reached since the last update is logged, unless its last height was forgotten", () => {
+  const { logged, note, forgetSun } = journal()
+  const night = { elevation: -7, rising: false }
+  note({ cause: "started", kelvin: 4000, sun: evening })
+  note({ kelvin: 4000, sun: night })
+  assert.deepEqual(logged.slice(1), ["sun reached civil dusk (-6°), where the curve is 3400K"])
+
+  forgetSun()
+  note({ kelvin: 4000, sun: evening })
+  assert.equal(logged.length, 2)
 })
