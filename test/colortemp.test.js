@@ -2,7 +2,7 @@
 
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const { curveTemperature, neutral, targetTemperature, whitePoint, toPlace, crossings, whereOnCurve, isMajorStep, fadeTemperature, isFadeOver, fadeCause } = require('../out/src/colortemp')
+const { curveTemperature, neutral, targetTemperature, whitePoint, toPlace, crossings, whereOnCurve, isMajorStep, fadeTemperature, isFadeOver, fadeCause, fadeSeconds } = require('../out/src/colortemp')
 
 const assertNear = (actual, expected, tolerance) =>
   assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} is not within ${tolerance} of ${expected}`)
@@ -161,4 +161,15 @@ test("the curve's own minute has no cause to fade, and any other cause stands", 
   assert.equal(fadeCause(undefined, false), undefined)
   assert.equal(fadeCause('woke', false), 'woke')
   assert.equal(fadeCause('woke', true), 'woke')
+})
+
+test('a start shows its temperature at once, so that a reload in the evening has no fade from neutral', () => {
+  assert.equal(fadeSeconds('started'), 0)
+})
+
+test("the curve's own minute is shown at once, and any other cause fades", () => {
+  assert.equal(fadeSeconds(undefined), 0)
+  assert.equal(fadeSeconds('woke'), 5)
+  assert.equal(fadeSeconds('located'), 5)
+  assert.equal(fadeSeconds('media mode'), 5)
 })

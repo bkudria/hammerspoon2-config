@@ -163,15 +163,22 @@ export function toPlace(value: unknown): Place | null {
   return isCoordinate(latitude, 90) && isCoordinate(longitude, 180) ? { latitude, longitude } : null
 }
 
-// What an update that starts a fast fade is put down to, undefined when it is only the curve's own minute.
+// What an update is put down to, undefined when it is only the curve's own minute.
 // The first location can come long after the start, when the curve is already far from neutral.
 export function fadeCause(cause: string | undefined, hadNoPlace: boolean): string | undefined {
   return cause ?? (hadNoPlace ? "located" : undefined)
 }
 
+const fastFadeSeconds = 5
+
+// How long an update takes to show. A start is shown at once: a reload has just reset the screens to neutral,
+// and a fade from there would draw that out.
+export function fadeSeconds(cause: string | undefined): number {
+  return cause === undefined || cause === "started" ? 0 : fastFadeSeconds
+}
+
 const placeSetting = "colortemp.place"
 const tickSeconds = 60
-const modeFadeSeconds = 5
 const fadeStepSeconds = 1 / 30
 
 // Where Location Services last put the Mac, saved so that a start before the first fix still has a place
@@ -229,7 +236,7 @@ export function startColorTemperature(curve: Curve): void {
     })
   }
 
-  // A fade with a cause is a fast one, from a start, a first location, a mode change or a wake.
+  // The event is a start, a mode change or a wake.
   // Without one it is the curve's own minute, too small a change to see, so it is shown at once.
   const update = (event?: string): void => {
     const place = currentPlace()
@@ -254,8 +261,9 @@ export function startColorTemperature(curve: Curve): void {
     lastElevation = elevation
 
     const where = `sun ${degrees(elevation)}, ${whereOnCurve(curve, elevation, rising)}`
+    const seconds = fadeSeconds(cause)
     if (cause) {
-      log(`${cause}: ${kelvin}K over ${modeFadeSeconds} s; ${where}`)
+      log(`${cause}: ${kelvin}K ${seconds === 0 ? "at once" : `over ${seconds} s`}; ${where}`)
       loggedKelvin = kelvin
     } else if (loggedKelvin === null || isMajorStep(loggedKelvin, kelvin)) {
       log(`${kelvin}K; ${where}`)
@@ -264,7 +272,7 @@ export function startColorTemperature(curve: Curve): void {
 
     // A minute's tick during a fast fade leaves the fade to finish, aimed at the new target
     const fading = fade !== null && !isFadeOver(fade, Date.now())
-    if (cause) fadeTo(kelvin, modeFadeSeconds)
+    if (cause) fadeTo(kelvin, seconds)
     else if (fading && fade) fade = { ...fade, toKelvin: kelvin }
     else fadeTo(kelvin, 0)
   }
