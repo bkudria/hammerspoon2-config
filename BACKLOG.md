@@ -4,7 +4,6 @@ What to do next, one item at a time, small and well-defined items first. `CLAUDE
 
 ## Fixes
 
-- Have `createUnlocked` check the deadline before showing clips, reading formatting, accepting a selection or extending the session. Typing in the chooser or closing it after the deadline must leave the history locked even when the timer is late.
 - Keep the original clipboard and its restoration timer until a second snippet has successfully replaced the first. A failed write must leave the first restoration in place.
 - When Lunar's listener times out before its first whole line, stop it and wait for it to exit before letting queued commands run. Retry the listener separately.
 - In `startModules`, check whether a starter returned a promise. A synchronous starter that happens to return a truthy value should count as started.
@@ -12,7 +11,6 @@ What to do next, one item at a time, small and well-defined items first. `CLAUDE
 
 ## Tests
 
-- Leave the clipboard chooser open, advance the clock past the deadline without firing the timer, and check what happens on a search, a selection, a close and a reopen.
 - Test two snippets expanding before the clipboard is restored. Cover a successful second write, a failed one and a copy made by another app.
 - Test a clipboard change partway through recording a copy, including a replacement marked private.
 - Test a clipboard change between choosing a history entry and sending the paste, from writing the clip through handling the change and the delayed keystroke.

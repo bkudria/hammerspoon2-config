@@ -122,7 +122,8 @@ function showChooser(onHide: () => void): HSChooser {
   )
   shown.onQueryChange = () => unlocked?.used()
   shown.onSelect = (row) => {
-    if (row) paste(row.clip, hs.eventtap.currentModifiers().includes("shift"))
+    // The rows outlive a lock until the chooser is gone
+    if (row && unlocked?.used()) paste(row.clip, hs.eventtap.currentModifiers().includes("shift"))
   }
   shown.onHide = onHide
   shown.show()

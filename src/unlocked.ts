@@ -6,8 +6,8 @@ interface Unlocked {
   toggle: () => Promise<void>
   // Forgets the decrypted clips, closes the chooser that shows them, and gives up an unlock that waits for its key
   lock: () => void
-  // Starts the time until the history locks again
-  used: () => void
+  // Starts the time until the history locks again. False when the history is locked, or locks now as its time is up.
+  used: () => boolean
   add: (copied: Clip) => void
   // Finds nothing while the history is locked
   search: ClipIndex["search"]
@@ -27,57 +27,66 @@ interface Means {
   onLock: () => void
 }
 
-interface Expiry {
-  restart: () => void
-  stop: () => void
-  // Whether time is left, by the clock too, since a timer can be late
-  running: () => boolean
+// A value that is held until it has gone unused for a time
+interface Lease<T> {
+  hold: (value: T) => void
+  drop: () => void
+  // Null once the time is up, by the clock too, since a timer can be late
+  value: () => T | null
+  // Starts the time again. False when nothing is held, or when the time is up, which then ends it.
+  renew: () => boolean
 }
 
-function createExpiry({ seconds, after, now }: Pick<Means, "seconds" | "after" | "now">, onEnd: () => void): Expiry {
-  let current: { timer: { stop: () => void }; at: number } | null = null
+function createLease<T>(
+  { seconds, after, now }: Pick<Means, "seconds" | "after" | "now">,
+  onEnd: () => void,
+): Lease<T> {
+  let current: { value: T; timer: { stop: () => void }; at: number } | null = null
 
-  const stop = (): void => {
+  const drop = (): void => {
     current?.timer.stop()
     current = null
   }
 
+  const hold = (value: T): void => {
+    drop()
+    current = { value, timer: after(seconds, onEnd), at: now() + seconds * 1000 }
+  }
+
   return {
-    restart: () => {
-      stop()
-      current = { timer: after(seconds, onEnd), at: now() + seconds * 1000 }
+    hold,
+    drop,
+    value: () => (current && now() < current.at ? current.value : null),
+    renew: () => {
+      if (!current) return false
+      const inTime = now() < current.at
+      if (inTime) hold(current.value)
+      else onEnd()
+      return inTime
     },
-    stop,
-    running: () => current !== null && now() < current.at,
   }
 }
 
 // The one holder of what the history shows while it is unlocked: the decrypted clips, their chooser and the time left
 export function createUnlocked({ askForKey, read, show, onLock, ...time }: Means): Unlocked {
-  let held: { index: ClipIndex; richOf: Reading["richOf"] } | null = null
   let chooser: { hide: () => void } | null = null
   // The unlock that waits for its key. A lock drops it, and its key is then ignored.
   let pending: symbol | null = null
 
   const lock = (): void => {
     onLock()
-    expiry.stop()
-    held = null
+    lease.drop()
     pending = null
     chooser?.hide()
   }
 
-  const expiry = createExpiry(time, lock)
-
-  const used = (): void => {
-    if (held) expiry.restart()
-  }
+  const lease = createLease<{ index: ClipIndex; richOf: Reading["richOf"] }>(time, lock)
 
   const choose = (): void => {
-    used()
+    lease.renew()
     chooser = show(() => {
       chooser = null
-      used()
+      lease.renew()
     })
   }
 
@@ -88,7 +97,7 @@ export function createUnlocked({ askForKey, read, show, onLock, ...time }: Means
       const key = await askForKey()
       if (key === null || pending !== mine) return
       const { clips, richOf } = read(key)
-      held = { index: createClipIndex(clips), richOf }
+      lease.hold({ index: createClipIndex(clips), richOf })
       choose()
     } finally {
       if (pending === mine) pending = null
@@ -99,14 +108,14 @@ export function createUnlocked({ askForKey, read, show, onLock, ...time }: Means
     toggle: async () => {
       if (chooser) return chooser.hide()
       if (pending) return
-      if (expiry.running()) return choose()
+      if (lease.value()) return choose()
       lock()
       await unlock()
     },
     lock,
-    used,
-    add: (copied) => held?.index.add(copied),
-    search: (query, limit) => held?.index.search(query, limit) ?? [],
-    richOf: (clip) => held?.richOf(clip) ?? null,
+    used: lease.renew,
+    add: (copied) => lease.value()?.index.add(copied),
+    search: (query, limit) => lease.value()?.index.search(query, limit) ?? [],
+    richOf: (clip) => lease.value()?.richOf(clip) ?? null,
   }
 }

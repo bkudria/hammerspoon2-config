@@ -137,6 +137,45 @@ test("the time is up even when the timer is late", async () => {
   assert.equal(world.asked.length, 2)
 })
 
+// An unlocked history with its chooser open, whose time has passed without its timer firing
+async function setUpLate() {
+  const all = setUp()
+  await all.unlock()
+  all.world.time += 300_000
+  return all
+}
+
+test("an open chooser finds nothing and reads no formatting once the time is up, even when the timer is late", async () => {
+  const { unlocked, texts } = await setUpLate()
+  assert.deepEqual(texts(), [])
+  assert.equal(unlocked.richOf({ text: "copied", at: 1 }), null)
+})
+
+test("a use in time is accepted, and one after the time is up locks the history, even when the timer is late", async () => {
+  const { world, unlocked, texts, open, unlock } = setUp()
+  await unlock()
+  world.time += 299_999
+  assert.equal(unlocked.used(), true)
+  world.time += 300_000
+  const { locks } = world
+  assert.equal(unlocked.used(), false)
+  assert.equal(world.locks, locks + 1)
+  assert.equal(open(), 0)
+  assert.equal(unlocked.used(), false)
+  assert.deepEqual(texts(), [])
+})
+
+test("closing the chooser after the time is up locks the history, even when the timer is late", async () => {
+  const { world, unlocked, texts, open } = await setUpLate()
+  world.choosers[0].hide()
+  assert.equal(unlocked.used(), false)
+  assert.deepEqual(texts(), [])
+
+  void unlocked.toggle()
+  assert.equal(open(), 0)
+  assert.equal(world.asked.length, 2)
+})
+
 test("a copy joins the clips only while the history is unlocked", async () => {
   const { unlocked, texts, unlock } = setUp()
   unlocked.add({ text: "while locked", at: 2 })
