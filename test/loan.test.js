@@ -7,22 +7,33 @@ const { createTestClock } = require("./support/test-clock")
 
 // A clipboard that holds "original", and a clock that moves only when the test says so.
 // The next write can be refused, before the clipboard is touched or after it was cleared.
+// Another app can copy something right after the next read or write.
 function setUp() {
   const clock = createTestClock()
-  const world = { held: "original", changeCount: 7, refuse: null }
+  const world = { held: "original", changeCount: 7, refuse: null, afterRead: null, afterWrite: null }
   const change = (held) => {
     world.held = held
     world.changeCount += 1
+  }
+  const interrupt = (moment) => {
+    const other = world[moment]
+    world[moment] = null
+    other?.()
   }
   const loan = createLoan({
     seconds: 0.5,
     after: clock.after,
     changeCount: () => world.changeCount,
-    read: () => world.held,
+    read: () => {
+      const { held } = world
+      interrupt("afterRead")
+      return held
+    },
     write: (text) => {
       const { refuse } = world
       world.refuse = null
       if (refuse !== "untouched") change(refuse === "cleared" ? null : text)
+      interrupt("afterWrite")
       return refuse === null
     },
     putBack: change,
@@ -107,5 +118,34 @@ test("ending early leaves alone what another app copied, and a clipboard that wa
   loan.lend("first")
   copy("copied")
   loan.end()
+  assert.equal(world.held, "copied")
+})
+
+for (const moment of ["afterRead", "afterWrite"]) {
+  test(`what another app copies ${moment === "afterRead" ? "before" : "after"} the text is written stays, and the text is not lent`, () => {
+    const { world, loan, pass, copy } = setUp()
+    world[moment] = () => copy("copied")
+    assert.throws(() => loan.lend("first"), /something else was copied/)
+    assert.equal(world.held, "copied")
+    pass(0.5)
+    assert.equal(world.held, "copied")
+  })
+}
+
+test("what another app copies after a refused text stays", () => {
+  const { world, loan, pass, copy } = setUp()
+  world.refuse = "cleared"
+  world.afterWrite = () => copy("copied")
+  assert.throws(() => loan.lend("first"))
+  pass(0.5)
+  assert.equal(world.held, "copied")
+})
+
+test("a second text that another copy interrupts leaves that copy alone", () => {
+  const { world, loan, pass, copy } = setUp()
+  loan.lend("first")
+  world.afterWrite = () => copy("copied")
+  assert.throws(() => loan.lend("second"), /something else was copied/)
+  pass(0.5)
   assert.equal(world.held, "copied")
 })

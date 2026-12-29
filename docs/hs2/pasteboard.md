@@ -1,3 +1,4 @@
 # The pasteboard
 
 - **A write that returns `false` can still have emptied the pasteboard.** `writeObjects()` and `writeItems()` clear it once their argument has been checked, and only then write. When macOS refuses that write, the old contents are gone and `changeCount` has gone up. When the argument is what was wrong, the pasteboard is untouched. Compare `changeCount` from before and after to tell the two apart. _(source)_
+- **Every write raises `changeCount` by exactly one**, however many types or items it holds, since only the clearing counts. Reading leaves it as it is. A write reports only whether it worked, and nothing stops another app from copying just before or after it. So read `changeCount` before a write: if it isn't one higher afterwards, another app has changed the pasteboard too, and which of the two came last is unknown. This was measured with the same macOS calls outside Hammerspoon 2.

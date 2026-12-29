@@ -1,5 +1,6 @@
 import { type Clip, isPrivate, type Rich, type SourceApp } from "./clips"
 import { createPaste, createPastedOrigin } from "./paste"
+import { countAfterWrite } from "./writes"
 
 interface Clipboard {
   // Goes up with each change
@@ -48,9 +49,10 @@ export function createCopies({ clipboard, appInFront, now, record, paste }: Mean
     },
 
     paste: (clip, rich) => {
+      const pasted = countAfterWrite(clipboard.changeCount())
       if (!clipboard.write(clip, rich)) throw new Error("The clip could not be put on the clipboard")
-      pastedOrigin.keep(clip, clipboard.changeCount())
-      pending.start()
+      pastedOrigin.keep(clip, pasted)
+      pending.start(pasted)
     },
 
     cancelPaste: pending.cancel,

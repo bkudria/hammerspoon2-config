@@ -2,8 +2,8 @@ import { type After, createDelay } from "../delay"
 import type { Clip } from "./clips"
 
 interface Paste {
-  // Pastes what is on the clipboard now after the delay, in place of a paste that is still waiting
-  start: () => void
+  // Pastes after the delay what the change with this count put on the clipboard, in place of a paste that still waits
+  start: (chosen: number) => void
   cancel: () => void
 }
 
@@ -13,7 +13,7 @@ interface Means {
   // Goes up with each change to the clipboard
   changeCount: () => number
   send: () => void
-  // Called in place of send when the clipboard has changed during the delay
+  // Called in place of send when the clipboard holds another change by then
   skip: () => void
 }
 
@@ -22,8 +22,7 @@ export function createPaste({ seconds, after, changeCount, send, skip }: Means):
   const delay = createDelay(after)
 
   return {
-    start: () => {
-      const chosen = changeCount()
+    start: (chosen) => {
       delay.start(seconds, () => {
         if (changeCount() === chosen) send()
         else skip()

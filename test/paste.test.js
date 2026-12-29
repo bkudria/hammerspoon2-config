@@ -21,7 +21,7 @@ function setUp() {
 
 test("a paste is sent once its delay is over", () => {
   const { world, paste, pass } = setUp()
-  paste.start()
+  paste.start(world.changeCount)
   pass(0.09)
   assert.equal(world.sent, 0)
   pass(0.01)
@@ -30,33 +30,33 @@ test("a paste is sent once its delay is over", () => {
 
 test("a cancelled paste is never sent, and the next one is", () => {
   const { world, paste, pass } = setUp()
-  paste.start()
+  paste.start(world.changeCount)
   paste.cancel()
   pass(0.1)
   assert.equal(world.sent, 0)
 
-  paste.start()
+  paste.start(world.changeCount)
   pass(0.1)
   assert.equal(world.sent, 1)
 })
 
 test("a second paste takes the place of one that is still waiting", () => {
   const { world, paste, pass } = setUp()
-  paste.start()
-  paste.start()
+  paste.start(world.changeCount)
+  paste.start(world.changeCount)
   pass(0.1)
   assert.equal(world.sent, 1)
 })
 
 test("a copy made while a paste waits is not pasted in its place", () => {
   const { world, paste, pass } = setUp()
-  paste.start()
+  paste.start(world.changeCount)
   world.changeCount += 1
   pass(0.1)
   assert.equal(world.sent, 0)
   assert.equal(world.skipped, 1)
 
-  paste.start()
+  paste.start(world.changeCount)
   pass(0.1)
   assert.equal(world.sent, 1)
   assert.equal(world.skipped, 1)

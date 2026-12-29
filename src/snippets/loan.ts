@@ -1,7 +1,9 @@
+import { countAfterWrite } from "../clipboard/writes"
 import { type After, createDelay } from "../delay"
 
 interface Loan {
-  // Puts the text on the clipboard, and what it held back after the delay, unless something else was copied by then
+  // Puts the text on the clipboard, and what it held back after the delay, unless something else was copied by then.
+  // Throws when the clipboard doesn't hold the text, or when something else was copied meanwhile, and then puts nothing back.
   lend: (text: string) => void
   // Puts back now what would be put back after the delay
   end: () => void
@@ -18,6 +20,8 @@ interface Means<Contents> {
   putBack: (contents: Contents) => void
 }
 
+const refused = "the text could not be put on the clipboard"
+
 // Lends the clipboard to one text at a time
 export function createLoan<Contents>({ seconds, after, changeCount, read, write, putBack }: Means<Contents>): Loan {
   let current: { contents: Contents; changeCount: number } | null = null
@@ -32,16 +36,22 @@ export function createLoan<Contents>({ seconds, after, changeCount, read, write,
 
   return {
     lend: (text) => {
-      // A second text can come before the clipboard is back from the first
-      const contents = current?.changeCount === changeCount() ? current.contents : read()
       const before = changeCount()
-      const written = write(text)
-      // A refused write can still have cleared the clipboard
-      if (changeCount() !== before) {
-        current = { contents, changeCount: changeCount() }
-        delay.start(seconds, end)
+      const checkCount = (expected: number): void => {
+        if (changeCount() !== expected) throw new Error("something else was copied at the same time")
       }
-      if (!written) throw new Error("the text could not be put on the clipboard")
+
+      // A second text can come before the clipboard is back from the first
+      const contents = current?.changeCount === before ? current.contents : read()
+      checkCount(before)
+
+      const written = write(text)
+      // A write that was refused before it cleared the clipboard leaves nothing to put back
+      if (!written && changeCount() === before) throw new Error(refused)
+      checkCount(countAfterWrite(before))
+      current = { contents, changeCount: countAfterWrite(before) }
+      delay.start(seconds, end)
+      if (!written) throw new Error(refused)
     },
     end,
   }

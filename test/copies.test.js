@@ -9,7 +9,7 @@ const concealed = "org.nspasteboard.ConcealedType"
 const slack = { id: "com.tinyspeck.slackmacgap", name: "Slack" }
 const chosen = { text: "chosen", at: 1, app: slack, rich: { session: 1, place: 2 } }
 
-// A clipboard that another app can change just before any one of the calls made to it.
+// A clipboard that another app can change just before any one of the calls made to it, or just after a write.
 // Its changes are handled, and time passes, only when the test says so.
 function setUp() {
   const world = {
@@ -44,6 +44,7 @@ function setUp() {
       write: ({ text }, rich) => {
         if (world.refuse) return false
         copy(text, { rich: rich ?? undefined })
+        interrupted("afterWrite", () => {})()
         return true
       },
     },
@@ -171,4 +172,27 @@ test("a copy after the chosen clip's change was handled is not pasted", () => {
   assert.deepEqual(world.sent, [])
   assert.deepEqual(texts(), ["chosen", "copied"])
   assert.deepEqual(world.recorded[1].app, { id: "org.example.front", name: "Front" })
+})
+
+test("a private copy right after the chosen clip was written is neither pasted nor recorded", () => {
+  const { world, copies, copy, pass, notice, texts } = setUp()
+  world.interrupt.afterWrite = () => copy("password", { types: ["public.utf8-plain-text", concealed] })
+  copies.paste(chosen, null)
+  notice()
+  pass()
+  assert.deepEqual(world.sent, [])
+  assert.equal(world.skipped, 1)
+  assert.deepEqual(texts(), [])
+})
+
+test("an ordinary copy right after the chosen clip was written is recorded as its own, and not pasted", () => {
+  const { world, copies, copy, pass, notice } = setUp()
+  world.interrupt.afterWrite = () => copy("copied")
+  copies.paste(chosen, null)
+  notice()
+  pass()
+  assert.deepEqual(world.sent, [])
+  assert.deepEqual(world.recorded, [
+    { text: "copied", at: 100, app: { id: "org.example.front", name: "Front" }, formatting: undefined },
+  ])
 })

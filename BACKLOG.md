@@ -4,11 +4,6 @@ What to consider next, one item at a time. Each item is to be considered anew: i
 
 Remove resolved items in the same commit that resolves them.
 
-## Clipboard writes
-
-- Verify that the clipboard still holds the write made by a paste from history. Use the same verified `changeCount` for the clip's origin and the delayed paste, so another app's copy can neither take that origin nor be pasted in its place.
-- Verify which change a snippet made before scheduling restoration. Leave a later copy alone, and still restore the original after a refused write that cleared the clipboard.
-
 ## The deck
 
 The deck is to stay quiet, showing less and shining less, until it is touched or a session needs attention.
@@ -74,8 +69,6 @@ The history holds text and its formatting. What it could do next:
 
 ## Tests
 
-- Interrupt a paste from history between the write and the first `changeCount` read, and between the reads for the origin and the delayed paste. Check what is recorded and what is pasted.
-- Interrupt a snippet's clipboard write with another copy, including before the first read of the new count. Check that restoration leaves that copy alone.
 - Exercise the Hyper bindings listed in `config.ts`, including the actions reached through its menus.
 - Test the configured deck layers together, including which layer wins when several give a backlight, a strip or a binding for the same control.
 - Replay a sequence of deck events with explicit times through `advance` and `sample`. Skip past several deadlines in one step and check the resulting state, both blink rates and the next deadline without running timers.
