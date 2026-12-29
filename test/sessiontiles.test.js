@@ -35,11 +35,10 @@ test("sessions that can't be read show as a dash", () => {
 test("the tile shows Claude Code's mascot, over a circle for each session in the color of its status", () => {
   const sessions = ["working", "waiting", "done", "error", "idle"].map((status, index) => session(`${index}`, status))
   const tile = sessionsTile(showing(sessions, "light"))
-  const { accent, yellow, green, red, faint } = gruvbox.light
   assert.deepEqual(texts(tile), [])
   assert.deepEqual(
     circles(tile).map(({ fillColor }) => fillColor.hex),
-    [accent, yellow, green, red, faint],
+    ["#f56200", "#eba900", "#3aa600", "#e60012", gruvbox.light.faint],
   )
   assert.deepEqual([...new Set(mascot(tile).map(({ fillColor }) => fillColor.hex))], ["#d77757"])
   assert.equal(tile[0].fillColor.hex, gruvbox.light.background)
@@ -67,6 +66,18 @@ test("the mascot is in the middle of the button, above the circles", () => {
   assert.ok(left > 0)
   assert.equal(left, 120 - right)
   assert.ok(bottom < circle.center.y - circle.radius)
+})
+
+test("the circles are at least as wide as the mascot is tall, and get smaller when there are too many for that", () => {
+  const radii = [1, 2, 3, 6].map((count) => {
+    const sessions = Array.from({ length: count }, (_, index) => session(`${index}`, "working"))
+    return circles(sessionsTile(showing(sessions)))[0].radius
+  })
+  const frames = mascot(sessionsTile(showing([session("a", "working")]))).map(({ frame }) => frame)
+  const height = Math.max(...frames.map(({ y, h }) => y + h)) - Math.min(...frames.map(({ y }) => y))
+  assert.equal(radii[0], radii[1])
+  assert.ok(2 * radii[1] >= height)
+  assert.ok(radii[1] > radii[2] && radii[2] > radii[3])
 })
 
 test("a status that has no color of its own gets the one for idle", () => {
@@ -134,7 +145,7 @@ test("a session's button shows a circle in the color of its status over the name
   assert.deepEqual(texts(tile), ["moved"])
   assert.deepEqual(
     circles(tile).map(({ fillColor }) => fillColor.hex),
-    [gruvbox.dark.yellow],
+    ["#ffc800"],
   )
   assert.equal(tile[0].fillColor.hex, gruvbox.dark.background)
 

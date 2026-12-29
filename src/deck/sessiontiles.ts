@@ -1,17 +1,15 @@
 import { block, buttonElements, buttonSize, textFont } from "./deckface"
 import { buttonNumbers, type LayerButtons, type DeckState, type Tile } from "./decklayers"
-import { gruvbox, type Palette } from "./gruvbox"
+import { gruvbox, type Palette, type Style } from "./gruvbox"
 import { byUrgency, focusSession, needsAttention, type Session } from "../sessions"
 
-function colorOf(status: string, palette: Palette): string {
-  const colors: Record<string, string> = {
-    working: palette.accent,
-    waiting: palette.yellow,
-    done: palette.green,
-    error: palette.red,
-  }
-  return colors[status] ?? palette.faint
+// More saturated than gruvbox's, to tell apart at a glance
+const statusColors: Record<Style, Record<string, string>> = {
+  dark: { working: "#ff7300", waiting: "#ffc800", done: "#4cd100", error: "#ff1f1f" },
+  light: { working: "#f56200", waiting: "#eba900", done: "#3aa600", error: "#e60012" },
 }
+
+const colorOf = (status: string, style: Style): string => statusColors[style][status] ?? gruvbox[style].faint
 
 const circle = (hex: string, center: { x: number; y: number }, radius: number): HSCanvasElement => ({
   type: "circle",
@@ -21,18 +19,18 @@ const circle = (hex: string, center: { x: number; y: number }, radius: number): 
   radius,
 })
 
-const margin = 12
-const widestStep = 26
-const circlesAt = 90
+const margin = 6
+const widestStep = 46
+const circlesAt = 80
 
 // A circle for each session, side by side in the middle, and smaller when there are many.
 // In a blink, those of the sessions that need attention are left out.
-function circles(sessions: Session[], palette: Palette, blink: boolean): HSCanvasElement[] {
+function circles(sessions: Session[], style: Style, blink: boolean): HSCanvasElement[] {
   const step = Math.min(widestStep, (buttonSize.w - 2 * margin) / sessions.length)
   const first = (buttonSize.w - (sessions.length - 1) * step) / 2
   return sessions.flatMap(({ status }, index) => {
     if (blink && needsAttention(status)) return []
-    return circle(colorOf(status, palette), { x: first + index * step, y: circlesAt }, step * 0.4)
+    return circle(colorOf(status, style), { x: first + index * step, y: circlesAt }, step * 0.43)
   })
 }
 
@@ -45,7 +43,7 @@ const mascot = [
   "    # #    # #    ",
 ]
 const mascotColor = "#d77757"
-const mark = { w: 5, h: 10 }
+const mark = { w: 3, h: 6 }
 const mascotTop = 14
 
 function mascotBlocks(): HSCanvasElement[] {
@@ -72,7 +70,7 @@ export const sessionsTile: Tile = ({ deck: { sessions, blink }, style }) => {
   const palette = gruvbox[style]
   if (!sessions) return [block(palette.background), dash(palette)]
   if (sessions.length === 0) return buttonElements(null, style)
-  return [block(palette.background), ...(blink ? [] : mascotBlocks()), ...circles(sessions, palette, blink)]
+  return [block(palette.background), ...(blink ? [] : mascotBlocks()), ...circles(sessions, style, blink)]
 }
 
 const statusAt = { x: buttonSize.w / 2, y: 24 }
@@ -99,7 +97,7 @@ function sessionTile(id: string): Tile {
 
     const palette = gruvbox[style]
     const hidden = blink && needsAttention(session.status)
-    const status = circle(colorOf(session.status, palette), statusAt, statusRadius)
+    const status = circle(colorOf(session.status, style), statusAt, statusRadius)
     return [block(palette.background), ...(hidden ? [] : [status]), title(session, palette)]
   }
 }
