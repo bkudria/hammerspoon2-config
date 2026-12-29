@@ -75,6 +75,35 @@ function publicKeyOf(
   return publicKey
 }
 
+// Each session's key, or null for one that the private key doesn't open
+function sessionKeys(database: DatabaseSync, privateKey: Uint8Array): Map<number, Uint8Array | null> {
+  const sessions = database.prepare("select id, sealed_key from sessions").all()
+  return new Map(sessions.map(({ id, sealed_key }) => [id, openSession(sealed_key, privateKey)]))
+}
+
+function readClips(
+  database: DatabaseSync,
+  keys: Map<number, Uint8Array | null>,
+): Pick<Reading, "clips" | "unreadable"> {
+  const clips: Clip[] = []
+  let unreadable = 0
+  for (const row of database.prepare("select * from clips order by session, place").iterate()) {
+    const key = keys.get(row.session)
+    const json = key ? decrypt(key, row.place, row.box) : null
+    if (json === null) unreadable += 1
+    else clips.push(JSON.parse(json))
+  }
+  return { clips, unreadable }
+}
+
+const statsQuery = `
+  select
+    (select count(*) from clips) as clips,
+    (select count(*) from rich) as formatted,
+    (select count(*) from sessions) as sessions,
+    (select page_count * page_size from pragma_page_count, pragma_page_size) as bytes
+`
+
 export function openHistory(
   path: string,
   random: RandomBytes,
@@ -112,20 +141,7 @@ export function openHistory(
     },
 
     read(privateKey) {
-      const keys = new Map<number, Uint8Array | null>()
-      for (const { id, sealed_key } of database.prepare("select id, sealed_key from sessions").all()) {
-        keys.set(id, openSession(sealed_key, privateKey))
-      }
-
-      const clips: Clip[] = []
-      let unreadable = 0
-      for (const row of database.prepare("select * from clips order by session, place").iterate()) {
-        const sessionKey = keys.get(row.session)
-        const json = sessionKey ? decrypt(sessionKey, row.place, row.box) : null
-        if (json === null) unreadable += 1
-        else clips.push(JSON.parse(json))
-      }
-
+      const keys = sessionKeys(database, privateKey)
       const richOf = ({ rich }: Clip): Rich | null => {
         if (!rich) return null
         const richKey = rich.session === session ? key : keys.get(rich.session)
@@ -133,19 +149,11 @@ export function openHistory(
         const json = richKey && row ? decrypt(richKey, rich.place, row.box) : null
         return json === null ? null : JSON.parse(json)
       }
-      return { clips, unreadable, richOf }
+      return { ...readClips(database, keys), richOf }
     },
 
     stats() {
-      return database
-        .prepare(
-          `select
-            (select count(*) from clips) as clips,
-            (select count(*) from rich) as formatted,
-            (select count(*) from sessions) as sessions,
-            (select page_count * page_size from pragma_page_count, pragma_page_size) as bytes`,
-        )
-        .get()
+      return database.prepare(statsQuery).get()
     },
 
     close() {
