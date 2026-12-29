@@ -40,6 +40,44 @@ test("an error logged after the load completed is not one of its errors", () => 
   assert.deepEqual(loadOutcome([started, complete, later]), { status: "loaded" })
 })
 
+const stillStarting = (name) => message("javascript", `Still starting ${name}`)
+const startedLate = (name) => message("javascript", `Started ${name} in 48213 µs`)
+const failedLate = (name) => message("error", `${name} failed to start after 48213 µs: Error: Deliberate failure`)
+
+test("a load that completed with modules still starting is starting, and names them", () => {
+  const messages = [started, stillStarting("clipboard"), stillStarting("deck"), complete]
+  assert.deepEqual(loadOutcome(messages), { status: "starting", modules: ["clipboard", "deck"], errors: [] })
+  assert.deepEqual(loadOutcome([...messages, startedLate("clipboard")]), {
+    status: "starting",
+    modules: ["deck"],
+    errors: [],
+  })
+})
+
+test("a load has loaded once each module that was still starting has started", () => {
+  const messages = [started, stillStarting("clipboard"), stillStarting("deck"), complete]
+  assert.deepEqual(loadOutcome([...messages, startedLate("deck"), startedLate("clipboard")]), { status: "loaded" })
+})
+
+test("a module that fails to start after the load completed is one of its errors", () => {
+  assert.deepEqual(loadOutcome([started, stillStarting("clipboard"), complete, failedLate("clipboard")]), {
+    status: "loadedWithErrors",
+    errors: [failedLate("clipboard").message],
+  })
+})
+
+test("every error logged until the last module has finished starting counts, and none after it", () => {
+  const during = message("error", "JavaScript Exception: Error: from a timer while a module was starting")
+  const after = message("error", "JavaScript Exception: Error: from a timer after that")
+  const messages = [started, stillStarting("clipboard"), complete, during]
+
+  assert.deepEqual(loadOutcome(messages), { status: "starting", modules: ["clipboard"], errors: [during.message] })
+  assert.deepEqual(loadOutcome([...messages, startedLate("clipboard"), after]), {
+    status: "loadedWithErrors",
+    errors: [during.message],
+  })
+})
+
 test("a load that has started and not finished is still loading", () => {
   assert.deepEqual(loadOutcome([started, loadingModule]), { status: "loading" })
 })

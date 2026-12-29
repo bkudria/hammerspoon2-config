@@ -7,19 +7,23 @@ const fs = require("node:fs")
 const os = require("node:os")
 const path = require("node:path")
 
-// Answers as hs2 would after a reload that left the given console history, or never answers.
+// Answers as hs2 would after a reload that left the given console history, or never answers, or reports a JavaScript
+// error as hs2 does: in color, on standard output, with status 65. A later history replaces the first once that is read.
 // It records each line it is asked, so a test can tell whether Hammerspoon 2 would have been reached.
 const standInHs2 = `#!/bin/sh
 read -r asked
 printf '%s\\n' "$asked" >> "$HS2_CALLED"
 [ -n "$HS2_HANGS" ] && exec sleep 30
 case "$asked" in
-  *'consoleHistory({since'*) cat "$HS2_HISTORY" ;;
+  *"$HS2_THROWS_AT"*) printf '\\033[31mError: Deliberate failure\\033[0m\\n'; echo 'On standard error' >&2; exit 65 ;;
+  *'consoleHistory({since'*)
+    cat "$HS2_HISTORY"
+    if [ -f "$HS2_HISTORY.later" ]; then mv "$HS2_HISTORY.later" "$HS2_HISTORY"; fi ;;
   *'consoleHistory()'*) echo 0 ;;
 esac
 `
 
-function reload(t, args, { history = [], hangs = false } = {}) {
+function reload(t, args, { history = [], laterHistory, hangs = false, throwsAt = "nothing" } = {}) {
   const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "reload-test-")))
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }))
 
@@ -27,6 +31,7 @@ function reload(t, args, { history = [], hangs = false } = {}) {
   const historyFile = path.join(dir, "history.json")
   fs.writeFileSync(path.join(dir, "hs2"), standInHs2, { mode: 0o755 })
   fs.writeFileSync(historyFile, JSON.stringify(history))
+  if (laterHistory) fs.writeFileSync(`${historyFile}.later`, JSON.stringify(laterHistory))
 
   const script = path.join(__dirname, "..", "scripts", "reload.js")
   const began = Date.now()
@@ -38,6 +43,7 @@ function reload(t, args, { history = [], hangs = false } = {}) {
       HS2_CALLED: called,
       HS2_HISTORY: historyFile,
       HS2_HANGS: hangs ? "yes" : "",
+      HS2_THROWS_AT: throwsAt,
     },
     timeout: 5000,
   })
@@ -52,6 +58,9 @@ const exception = message("error", "JavaScript Exception: Error: Deliberate fail
 const trace = message("error", "Stack trace: @file:///Users/someone/.config/Hammerspoon2/out/config.js:4:16")
 const failed = message("error", "User config failed to load")
 const brokenModule = message("error", "cloak failed to start after 12804 µs: Error: Deliberate failure")
+const stillStarting = message("javascript", "Still starting clipboard")
+const startedLate = message("javascript", "Started clipboard in 48213 µs")
+const failedLate = message("error", "clipboard failed to start after 48213 µs: Error: Deliberate failure")
 const unboundKey = message("error", "Could not bind Hyper f25 (Open Chrome)")
 
 for (const flag of ["--help", "-h"]) {
@@ -129,3 +138,48 @@ test("an hs2 that never answers is given up on once the timeout has passed, with
   assert.match(stderr, /hs2 gave no answer/)
   assert.ok(ms < 2000, `it took ${ms} ms`)
 })
+
+test("a module that fails to start after the load completed is waited for and reported, with status 3", (t) => {
+  const history = [started, stillStarting, complete]
+  const { status, stdout, stderr } = reload(t, [], { history, laterHistory: [...history, failedLate] })
+
+  assert.equal(status, 3)
+  assert.equal(stdout, "")
+  assert.ok(stderr.includes(failedLate.message))
+})
+
+test("a module that starts after the load completed is waited for, with status 0", (t) => {
+  const history = [started, stillStarting, complete]
+  const { status, stdout } = reload(t, [], { history, laterHistory: [...history, startedLate] })
+
+  assert.equal(status, 0)
+  assert.match(stdout, /loaded the config/)
+})
+
+test("a module still starting once the timeout has passed is named, with the errors so far and status 1", (t) => {
+  const { status, stdout, stderr } = reload(t, ["--timeout", "0.5"], {
+    history: [started, unboundKey, stillStarting, complete],
+  })
+
+  assert.equal(status, 1)
+  assert.equal(stdout, "")
+  assert.match(stderr, /loaded the config, but clipboard was still starting after 0\.5 seconds/)
+  assert.match(stderr, /rest of the config is running/)
+  assert.ok(stderr.includes(unboundKey.message))
+})
+
+for (const [call, throwsAt, reason] of [
+  ["the first call", "consoleHistory()", /Hammerspoon 2 reported an error/],
+  ["the request to reload", "hs.reload()", /Could not ask Hammerspoon 2 to reload/],
+  ["reading the console", "consoleHistory({since", /did not finish loading the config/],
+]) {
+  test(`a JavaScript error from ${call} is shown without its color, with status 1`, (t) => {
+    const { status, stderr } = reload(t, ["--timeout", "0.5"], { throwsAt })
+
+    assert.equal(status, 1)
+    assert.match(stderr, reason)
+    assert.match(stderr, /^Error: Deliberate failure$/m)
+    assert.match(stderr, /^On standard error$/m)
+    assert.doesNotMatch(stderr, /Could not reach/)
+  })
+}

@@ -2,11 +2,13 @@
 
 const { spawnSync } = require("node:child_process")
 const { setTimeout: sleep } = require("node:timers/promises")
+const { stripVTControlCharacters } = require("node:util")
 const { loadOutcome } = require("./load-outcome")
 
 const DEFAULT_TIMEOUT_SECONDS = 10
 const CALL_TIMEOUT_MS = 2_000
 const POLL_MS = 200
+const JAVASCRIPT_ERROR_STATUS = 65
 
 const HELP = `Usage: npm run reload [-- --timeout <seconds>]
        node scripts/reload.js [--timeout <seconds>] [--help]
@@ -22,12 +24,13 @@ What it does:
   2. Asks Hammerspoon 2 to reload. The reload starts from a timer, because a
      plain hs.reload() ends the runtime before hs2 gets its answer.
   3. Reads the console messages logged since, every ${POLL_MS / 1000} seconds, until the
-     load has ended or the timeout has passed.
+     load has ended, and every module that was still starting then has
+     finished, or the timeout has passed.
 
 A load has one of three ends:
-  It completed, and no error was logged while it ran.
+  It completed, and no error was logged before its last module had started.
   It completed with errors: the config ran to its end, and something logged an
-  error on the way. The config reports this way a module that failed to start
+  error before the last module had finished starting. The config reports this way a module that failed to start
   and a Hyper key that it couldn't bind. The rest of the config is running.
   It failed: the config threw, and Hammerspoon 2 stopped loading it there.
 
@@ -38,11 +41,15 @@ Output:
   error: the exception and its stack trace. A stack trace gives positions in
   the compiled files under out/, and for a required file the line is one too
   high.
+  When a module is still starting at the timeout, its name and the errors
+  logged so far, on standard error. The rest of the config is running.
+  When hs2 fails, what it wrote, on standard error and without color.
 
 Exit status:
   0  The config loaded without errors.
-  1  The config failed to load, the load didn't end in time, or Hammerspoon 2
-     couldn't be reached.
+  1  The config failed to load, the load didn't end in time, a module was
+     still starting when the time was up, or Hammerspoon 2 couldn't be reached
+     or reported an error.
   2  An argument wasn't understood.
   3  The config loaded with errors.
 
@@ -57,9 +64,12 @@ Limits:
   "Loading user config from", "User config complete" and "User config failed
   to load", as version 2.0.1 writes them. If a later version words them
   differently, it waits out the timeout and says that the load didn't finish.
+  It knows a module that is still starting by the config's own messages, which
+  src/startup.ts writes: "Still starting <name>", and later "Started <name> in"
+  or "<name> failed to start after".
   It counts as an error of the load every message that the console holds at
-  the level "error" between the load's start and its end, whatever logged it.
-  An error logged after "User config complete" is not counted.
+  the level "error" from the load's start until its last module has finished
+  starting, whatever logged it. A later error is not counted.
 
 Options:
   --timeout <seconds>  How long the whole run may take, from the first call
@@ -119,42 +129,59 @@ async function main(timeoutSeconds) {
       timeout,
     })
     if (error?.code === "ETIMEDOUT")
-      return { ok: false, stderr: `hs2 gave no answer within ${timeout / 1000} seconds.` }
-    if (error) return { ok: false, stderr: error.message }
-    return { ok: status === 0, stdout, stderr }
+      return { ok: false, detail: `hs2 gave no answer within ${timeout / 1000} seconds.` }
+    if (error) return { ok: false, detail: error.message }
+    if (status === 0) return { ok: true, answer: stdout }
+    return {
+      ok: false,
+      threw: status === JAVASCRIPT_ERROR_STATUS,
+      // hs2 writes a JavaScript error to standard output
+      detail: stripVTControlCharacters(stdout + stderr),
+    }
   }
 
   const last = hs2("hs.consoleHistory().at(-1)?.sequence ?? 0")
-  if (!last.ok) giveUp("Could not reach Hammerspoon 2.", last.stderr)
-  const since = Number(last.stdout)
+  if (!last.ok) giveUp(last.threw ? "Hammerspoon 2 reported an error." : "Could not reach Hammerspoon 2.", last.detail)
+  const since = Number(last.answer)
 
   // hs.reload() ends the runtime before hs2 gets its answer, so a timer starts it.
   const request = hs2("void hs.timer.doAfter(0.1, () => hs.reload())")
-  if (!request.ok) giveUp("Could not ask Hammerspoon 2 to reload.", request.stderr)
+  if (!request.ok) giveUp("Could not ask Hammerspoon 2 to reload.", request.detail)
 
   let history
   let outcome = { status: "loading" }
-  while (outcome.status === "loading" && timeLeft() > 0) {
+  while (["loading", "starting"].includes(outcome.status) && timeLeft() > 0) {
     await sleep(Math.min(POLL_MS, timeLeft()))
     if (timeLeft() <= 0) break
 
     history = hs2(`hs.consoleHistory({since: ${since}})`)
-    if (history.ok) outcome = loadOutcome(JSON.parse(history.stdout))
+    if (history.ok) outcome = loadOutcome(JSON.parse(history.answer))
   }
 
-  if (outcome.status === "loaded") {
-    console.log("Hammerspoon 2 loaded the config.")
-  } else if (outcome.status === "loadedWithErrors") {
-    console.error("Hammerspoon 2 loaded the config with errors.")
-    console.error(outcome.errors.join("\n"))
-    process.exit(3)
-  } else if (outcome.status === "failed") {
-    giveUp("Hammerspoon 2 failed to load the config.", outcome.errors.join("\n"))
-  } else {
-    giveUp(
-      `Hammerspoon 2 did not finish loading the config within ${timeoutSeconds} seconds.`,
-      history && !history.ok ? history.stderr : "",
-    )
+  report(outcome, timeoutSeconds, history?.detail ?? "")
+}
+
+function report(outcome, timeoutSeconds, lastFailure) {
+  switch (outcome.status) {
+    case "loaded":
+      console.log("Hammerspoon 2 loaded the config.")
+      break
+    case "loadedWithErrors":
+      console.error("Hammerspoon 2 loaded the config with errors.")
+      console.error(outcome.errors.join("\n"))
+      process.exit(3)
+      break
+    case "failed":
+      giveUp("Hammerspoon 2 failed to load the config.", outcome.errors.join("\n"))
+      break
+    case "starting":
+      giveUp(
+        `Hammerspoon 2 loaded the config, but ${outcome.modules.join(", ")} was still starting after ${timeoutSeconds} seconds. The rest of the config is running.`,
+        [...outcome.errors, lastFailure].join("\n"),
+      )
+      break
+    default:
+      giveUp(`Hammerspoon 2 did not finish loading the config within ${timeoutSeconds} seconds.`, lastFailure)
   }
 }
 
