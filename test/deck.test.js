@@ -5,114 +5,98 @@ const assert = require("node:assert/strict")
 const { setImmediate: settle } = require("node:timers/promises")
 const { createDeckInteraction, createTemporaryValue, soon } = require("../out/src/deck/deck")
 const { bindingFor, createGestureHandler } = require("../out/src/deck/decklayers")
+const { createTestClock } = require("./support/test-clock")
 
 const key = (number) => ({ kind: "key", number })
 const dial = (number) => ({ kind: "dial", number })
 
-// Timers that run out only when the test says so
-function timers() {
-  const running = new Set()
-  const after = (seconds, end) => {
-    const timer = { seconds, end, stop: () => running.delete(timer) }
-    running.add(timer)
-    return timer
-  }
-  const runOut = () => {
-    const due = [...running]
-    for (const timer of due) {
-      running.delete(timer)
-      timer.end()
-    }
-  }
-  return { running, after, runOut }
-}
-
 test("a temporary value is there until a second after it was last shown", () => {
-  const { running, after, runOut } = timers()
+  const clock = createTestClock()
   let ended = 0
-  const temporary = createTemporaryValue(after, () => ended++)
+  const temporary = createTemporaryValue(clock.after, () => ended++)
   assert.equal(temporary.current(), null)
 
   temporary.show("first")
+  clock.pass(0.5)
   temporary.show("second")
+  clock.pass(0.75)
   assert.equal(temporary.current(), "second")
-  assert.deepEqual(
-    [...running].map(({ seconds }) => seconds),
-    [1],
-  )
+  assert.equal(ended, 0)
 
-  runOut()
+  clock.pass(0.25)
   assert.equal(temporary.current(), null)
   assert.equal(ended, 1)
 })
 
 test("what is kept stays past its second, until it is shown without being kept", () => {
-  const { after, runOut } = timers()
-  const temporary = createTemporaryValue(after, () => {})
+  const clock = createTestClock()
+  const temporary = createTemporaryValue(clock.after, () => {})
   temporary.show("held", true)
-  runOut()
+  clock.pass(1)
   assert.equal(temporary.current(), "held")
   temporary.show("held")
-  runOut()
+  clock.pass(1)
   assert.equal(temporary.current(), null)
 })
 
 test("what is cleared is gone at once, and does not end later", () => {
-  const { running, after } = timers()
-  const temporary = createTemporaryValue(after, () => {})
+  const clock = createTestClock()
+  let ended = 0
+  const temporary = createTemporaryValue(clock.after, () => ended++)
   temporary.show("shown")
   temporary.clear()
   assert.equal(temporary.current(), null)
-  assert.equal(running.size, 0)
+  clock.pass(1)
+  assert.equal(ended, 0)
 })
 
 // The interaction with a deck whose dial 1 has a level and whose key 1 has none
 function interaction() {
-  const { after, runOut } = timers()
-  const touched = createTemporaryValue(after, () => {})
-  const turned = createTemporaryValue(after, () => {})
+  const clock = createTestClock()
+  const touched = createTemporaryValue(clock.after, () => {})
+  const turned = createTemporaryValue(clock.after, () => {})
   const volume = { label: "Volume", level: { change: () => {} } }
   const base = { name: "base", keys: { 1: { label: "Go" } }, dials: { 1: volume } }
   const handler = createGestureHandler(
     (slot) => bindingFor([base], slot),
     () => {},
   )
-  return { ...createDeckInteraction(handler, touched, turned), touched, turned, volume, runOut }
+  return { ...createDeckInteraction(handler, touched, turned), touched, turned, volume, pass: clock.pass }
 }
 
 test("the deck counts as touched for as long as a control is held, and a second more", () => {
-  const { gesture, touched, runOut } = interaction()
+  const { gesture, touched, pass } = interaction()
   gesture(key(1), "pressed")
   gesture(dial(1), "pressed")
   gesture(dial(1), "released")
-  runOut()
+  pass(1)
   assert.equal(touched.current(), true)
   gesture(key(1), "released")
   assert.equal(touched.current(), true)
-  runOut()
+  pass(1)
   assert.equal(touched.current(), null)
 })
 
 test("a held control that no layer lists counts as a touch too", () => {
-  const { gesture, touched, runOut } = interaction()
+  const { gesture, touched, pass } = interaction()
   gesture(key(7), "pressed")
-  runOut()
+  pass(1)
   assert.equal(touched.current(), true)
   gesture(key(7), "released")
-  runOut()
+  pass(1)
   assert.equal(touched.current(), null)
 })
 
 test("touching the strip counts as a touch, and lets go of nothing that is held", () => {
-  const { gesture, touchStrip, touched, runOut } = interaction()
+  const { gesture, touchStrip, touched, pass } = interaction()
   touchStrip()
   assert.equal(touched.current(), true)
-  runOut()
+  pass(1)
   assert.equal(touched.current(), null)
 
   gesture(key(1), "pressed")
   touchStrip()
-  runOut()
+  pass(1)
   assert.equal(touched.current(), true)
 })
 

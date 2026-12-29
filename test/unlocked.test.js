@@ -3,12 +3,14 @@
 const test = require("node:test")
 const assert = require("node:assert/strict")
 const { createUnlocked } = require("../out/src/clipboard/unlocked")
+const { createTestClock } = require("./support/test-clock")
 
 const key = new Uint8Array([1])
 
 // A history that takes a key to read, and a keychain that answers only when the test says so
 function setUp() {
-  const world = { time: 0, asked: [], choosers: [], timers: [], reads: 0, locks: 0 }
+  const clock = createTestClock()
+  const world = { asked: [], choosers: [], reads: 0, locks: 0 }
   const unlocked = createUnlocked({
     seconds: 300,
     askForKey: () => new Promise((resolve, reject) => world.asked.push({ resolve, reject })),
@@ -25,31 +27,19 @@ function setUp() {
       world.choosers.push(chooser)
       return chooser
     },
-    after: (seconds, action) => {
-      const timer = { at: world.time + seconds * 1000, action, stopped: false }
-      world.timers.push(timer)
-      return { stop: () => (timer.stopped = true) }
-    },
-    now: () => world.time,
+    after: clock.after,
+    now: clock.now,
     onLock: () => (world.locks += 1),
   })
 
   const texts = () => unlocked.search("", 10).map(({ text }) => text)
   const open = () => world.choosers.filter((chooser) => chooser.open).length
-  // Moves the time on, and runs the timers that have come due
-  const pass = (seconds) => {
-    world.time += seconds * 1000
-    for (const timer of world.timers.filter(({ at, stopped }) => !stopped && at <= world.time)) {
-      timer.stopped = true
-      timer.action()
-    }
-  }
   const unlock = async () => {
     const toggled = unlocked.toggle()
     world.asked.at(-1).resolve(key)
     await toggled
   }
-  return { world, unlocked, texts, open, pass, unlock }
+  return { world, clock, unlocked, texts, open, unlock }
 }
 
 test("the history opens once the keychain gives the key", async () => {
@@ -117,22 +107,22 @@ test("a lock forgets the clips and closes the chooser", async () => {
 })
 
 test("the history locks once it has gone unused for its time, and each use starts the time again", async () => {
-  const { unlocked, texts, open, pass, unlock } = setUp()
+  const { clock, unlocked, texts, open, unlock } = setUp()
   await unlock()
-  pass(200)
+  clock.pass(200)
   unlocked.used()
-  pass(200)
+  clock.pass(200)
   assert.equal(open(), 1)
-  pass(100)
+  clock.pass(100)
   assert.equal(open(), 0)
   assert.deepEqual(texts(), [])
 })
 
 test("the time is up even when the timer is late", async () => {
-  const { world, unlocked, unlock } = setUp()
+  const { world, clock, unlocked, unlock } = setUp()
   await unlock()
   await unlocked.toggle()
-  world.time += 300_000
+  clock.passWithTimersLate(300)
   void unlocked.toggle()
   assert.equal(world.asked.length, 2)
 })
@@ -141,7 +131,7 @@ test("the time is up even when the timer is late", async () => {
 async function setUpLate() {
   const all = setUp()
   await all.unlock()
-  all.world.time += 300_000
+  all.clock.passWithTimersLate(300)
   return all
 }
 
@@ -152,11 +142,11 @@ test("an open chooser finds nothing and reads no formatting once the time is up,
 })
 
 test("a use in time is accepted, and one after the time is up locks the history, even when the timer is late", async () => {
-  const { world, unlocked, texts, open, unlock } = setUp()
+  const { world, clock, unlocked, texts, open, unlock } = setUp()
   await unlock()
-  world.time += 299_999
+  clock.passWithTimersLate(299.999)
   assert.equal(unlocked.used(), true)
-  world.time += 300_000
+  clock.passWithTimersLate(300)
   const { locks } = world
   assert.equal(unlocked.used(), false)
   assert.equal(world.locks, locks + 1)
@@ -215,7 +205,7 @@ test("after a lock the keychain can be asked again at once, and only its new ans
 })
 
 test("whatever locks the history reports it, and closing the chooser does not", async () => {
-  const { world, unlocked, pass, unlock } = setUp()
+  const { world, clock, unlocked, unlock } = setUp()
   await unlock()
   const before = world.locks
   await unlocked.toggle()
@@ -225,6 +215,6 @@ test("whatever locks the history reports it, and closing the chooser does not", 
 
   await unlock()
   const reopened = world.locks
-  pass(300)
+  clock.pass(300)
   assert.equal(world.locks, reopened + 1)
 })

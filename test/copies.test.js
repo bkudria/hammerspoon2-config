@@ -3,6 +3,7 @@
 const test = require("node:test")
 const assert = require("node:assert/strict")
 const { createCopies } = require("../out/src/clipboard/copies")
+const { createTestClock } = require("./support/test-clock")
 
 const concealed = "org.nspasteboard.ConcealedType"
 const slack = { id: "com.tinyspeck.slackmacgap", name: "Slack" }
@@ -20,7 +21,7 @@ function setUp() {
     skipped: 0,
     richReads: 0,
   }
-  let timers = []
+  const clock = createTestClock()
   const copy = (text, { types = ["public.utf8-plain-text"], rich } = {}) => {
     world.held = { types, text, rich }
     world.changeCount += 1
@@ -51,18 +52,12 @@ function setUp() {
     record: (clip, rich) => world.recorded.push({ ...clip, formatting: rich }),
     paste: {
       seconds: 0.1,
-      after: (_, action) => {
-        const timer = { action }
-        timers.push(timer)
-        return { stop: () => (timers = timers.filter((other) => other !== timer)) }
-      },
+      after: clock.after,
       send: () => world.sent.push(world.held.text),
       skip: () => (world.skipped += 1),
     },
   })
-  const pass = () => {
-    for (const { action } of timers.splice(0)) action()
-  }
+  const pass = () => clock.pass(0.1)
   // The watcher looks now and then, so it reports only the latest of several changes
   const notice = () => copies.changed(world.changeCount)
   const texts = () => world.recorded.map(({ text }) => text)

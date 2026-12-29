@@ -3,22 +3,20 @@
 const test = require("node:test")
 const assert = require("node:assert/strict")
 const { createLoan } = require("../out/src/snippets/loan")
+const { createTestClock } = require("./support/test-clock")
 
 // A clipboard that holds "original", and a clock that moves only when the test says so.
 // The next write can be refused, before the clipboard is touched or after it was cleared.
 function setUp() {
-  const world = { held: "original", changeCount: 7, time: 0, timers: [], refuse: null }
+  const clock = createTestClock()
+  const world = { held: "original", changeCount: 7, refuse: null }
   const change = (held) => {
     world.held = held
     world.changeCount += 1
   }
   const loan = createLoan({
     seconds: 0.5,
-    after: (seconds, action) => {
-      const timer = { at: world.time + seconds, action, stopped: false }
-      world.timers.push(timer)
-      return { stop: () => (timer.stopped = true) }
-    },
+    after: clock.after,
     changeCount: () => world.changeCount,
     read: () => world.held,
     write: (text) => {
@@ -29,14 +27,7 @@ function setUp() {
     },
     putBack: change,
   })
-  const pass = (seconds) => {
-    world.time += seconds
-    for (const timer of world.timers.filter(({ at, stopped }) => !stopped && at <= world.time)) {
-      timer.stopped = true
-      timer.action()
-    }
-  }
-  return { world, loan, pass, copy: change }
+  return { world, loan, pass: clock.pass, copy: change }
 }
 
 test("the clipboard holds the text until the delay is over, and then what it held before", () => {

@@ -5,12 +5,14 @@ const assert = require("node:assert/strict")
 const { createListener } = require("../out/src/deck/listener")
 const { createOutputReader } = require("../out/src/deck/lunar")
 const { createQueue } = require("../out/src/deck/queue")
+const { createTestClock } = require("./support/test-clock")
 
 const settled = () => new Promise(setImmediate)
 
 // A listener that shares a queue with commands. It prints and exits only when the test says so, and time passes likewise.
 async function setUp() {
-  const world = { time: 0, timers: [], listeners: [], changed: [], lost: [], ran: [] }
+  const clock = createTestClock()
+  const world = { listeners: [], changed: [], lost: [], ran: [] }
   const inTurn = createQueue()
   const listen = createListener({
     start: (print, exit) => {
@@ -20,21 +22,13 @@ async function setUp() {
     },
     reader: (onWholeLine) => createOutputReader(onWholeLine, (property) => world.changed.push(property)),
     inTurn,
-    after: (seconds, action) => {
-      const timer = { at: world.time + seconds, action, stopped: false }
-      world.timers.push(timer)
-      return { stop: () => (timer.stopped = true) }
-    },
+    after: clock.after,
     answerSeconds: 5,
     retrySeconds: 10,
     onLost: (reason) => world.lost.push(reason),
   })
   const pass = async (seconds) => {
-    world.time += seconds
-    for (const timer of world.timers.filter(({ at, stopped }) => !stopped && at <= world.time)) {
-      timer.stopped = true
-      timer.action()
-    }
+    clock.pass(seconds)
     await settled()
   }
   const command = async (name) => {

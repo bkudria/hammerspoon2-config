@@ -7,10 +7,6 @@ What to do next, one item at a time, small and well-defined items first. `CLAUDE
 - Extract the repeated work of scheduling, replacing and cancelling a one-shot timer into a small `createDelay` helper. Keep the rules for expiry, restoration and scheduling in their respective features.
 - Give startup and the reload script structured events for pending, successful and failed module starts so the script can recognize them independently of the console wording.
 
-## Tests
-
-- Share a controllable clock across the timer tests for the deck, pasting, clipboard expiry and color fades. Allow time to advance independently of callbacks.
-
 ## Snippets
 
 - Warn when one snippet key is a prefix of another. With `sig` and `sig2`, typing `sig` expands it before the `2` can be typed.

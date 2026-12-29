@@ -26,14 +26,14 @@
     "clean": "rm -rf out",
     "logs-tail": "echo 'hs.consoleHistory()' | hs2 --no-prompt | jq -cS '.[]'",
     "reload": "npm run build && node scripts/reload.js",
-    "test": "npm run build && node --test test/",
+    "test": "npm run build && node --test test/*.test.js",
     "watch": "tsc --watch",
     "format": "oxfmt .",
     "format:check": "oxfmt --check .",
     "lint": "oxlint",
     "prepare": "husky",
     "quality": "npm run --silent build && fallow dead-code --quiet && fallow health --complexity --quiet && fallow health --min-score 100 --summary --quiet",
-    "test:coverage": "npm run build && node --test --experimental-test-coverage --test-coverage-lines=78 --test-coverage-branches=98 --test-coverage-functions=71 test/"
+    "test:coverage": "npm run build && node --test --experimental-test-coverage --test-coverage-lines=78 --test-coverage-branches=98 --test-coverage-functions=71 test/*.test.js"
   },
   "dependencies": {
     "tweetnacl": "1.0.3"

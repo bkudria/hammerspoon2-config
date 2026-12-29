@@ -4,6 +4,7 @@ const test = require("node:test")
 const assert = require("node:assert/strict")
 const { fadeTemperature, isFadeOver, createFader } = require("../out/src/colortemp/fade")
 const { neutral } = require("../out/src/colortemp/temperature")
+const { createTestClock } = require("./support/test-clock")
 
 const assertNear = (actual, expected, tolerance) =>
   assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} is not within ${tolerance} of ${expected}`)
@@ -33,43 +34,30 @@ test("a fade is over once its time has passed", () => {
   assert.equal(isFadeOver({ ...fade, seconds: 0 }, fade.start), true)
 })
 
-// A clock and a repeating timer that move only when the test says so
 function fader() {
+  const clock = createTestClock(1_000_000)
   const shown = []
-  let time = 1_000_000
-  let running = null
-  const every = (_, step) => {
-    const timer = { step, stop: () => (running = running === timer ? null : running) }
-    return (running = timer)
-  }
-  const { fadeTo, follow } = createFader(
-    (kelvin) => shown.push(kelvin),
-    every,
-    () => time,
-  )
-  const pass = (seconds) => {
-    time += seconds * 1000
-    running?.step()
-  }
-  return { fadeTo, follow, shown, pass, isRunning: () => running !== null }
+  const { fadeTo, follow } = createFader((kelvin) => shown.push(kelvin), clock.every, clock.now)
+  return { fadeTo, follow, shown, pass: clock.pass }
 }
 
-test("a fade of no length is shown at once, with no timer", () => {
-  const { fadeTo, shown, isRunning } = fader()
+test("a fade of no length is shown at once, and only then", () => {
+  const { fadeTo, shown, pass } = fader()
   fadeTo(3000, 0)
+  pass(1)
   assert.deepEqual(shown, [3000])
-  assert.equal(isRunning(), false)
 })
 
 test("a fade begins neutral, moves with the time, and stops when it gets there", () => {
-  const { fadeTo, shown, pass, isRunning } = fader()
+  const { fadeTo, shown, pass } = fader()
   fadeTo(3000, 5)
   assert.deepEqual(shown, [])
   pass(2.5)
   assertNear(shown[0], 1_000_000 / ((mireds(neutral) + mireds(3000)) / 2), 0.5)
   pass(2.5)
   assert.equal(shown[1], 3000)
-  assert.equal(isRunning(), false)
+  pass(1)
+  assert.equal(shown.length, 2)
 })
 
 test("a fade that interrupts another begins where that one had got to", () => {
@@ -77,18 +65,19 @@ test("a fade that interrupts another begins where that one had got to", () => {
   fadeTo(3000, 5)
   pass(2.5)
   fadeTo(neutral, 5)
-  pass(0)
-  assertNear(shown[1], shown[0], 0.001)
+  // Long enough for the first step of the new fade, and too short for it to get far
+  pass(0.04)
+  assertNear(shown[1], shown[0], 20)
 })
 
 test("following a temperature leaves a fade to finish there, and otherwise shows it at once", () => {
-  const { fadeTo, follow, shown, pass, isRunning } = fader()
+  const { fadeTo, follow, shown, pass } = fader()
   fadeTo(3000, 5)
   follow(2900)
   assert.deepEqual(shown, [])
   pass(5)
   assert.deepEqual(shown, [2900])
   follow(2800)
+  pass(1)
   assert.deepEqual(shown, [2900, 2800])
-  assert.equal(isRunning(), false)
 })

@@ -3,33 +3,28 @@
 const test = require("node:test")
 const assert = require("node:assert/strict")
 const { createPaste, createPastedOrigin } = require("../out/src/clipboard/paste")
+const { createTestClock } = require("./support/test-clock")
 
-// A paste whose delay is over only when the test says so
+// A paste that waits for 0.1 seconds
 function setUp() {
-  const world = { sent: 0, skipped: 0, changeCount: 7, timers: [] }
+  const clock = createTestClock()
+  const world = { sent: 0, skipped: 0, changeCount: 7 }
   const paste = createPaste({
     seconds: 0.1,
-    after: (seconds, action) => {
-      const timer = { seconds, action, stopped: false }
-      world.timers.push(timer)
-      return { stop: () => (timer.stopped = true) }
-    },
+    after: clock.after,
     changeCount: () => world.changeCount,
     send: () => (world.sent += 1),
     skip: () => (world.skipped += 1),
   })
-  const pass = () => {
-    for (const timer of world.timers.splice(0)) if (!timer.stopped) timer.action()
-  }
-  return { world, paste, pass }
+  return { world, paste, pass: clock.pass }
 }
 
 test("a paste is sent once its delay is over", () => {
   const { world, paste, pass } = setUp()
   paste.start()
+  pass(0.09)
   assert.equal(world.sent, 0)
-  assert.equal(world.timers[0].seconds, 0.1)
-  pass()
+  pass(0.01)
   assert.equal(world.sent, 1)
 })
 
@@ -37,11 +32,11 @@ test("a cancelled paste is never sent, and the next one is", () => {
   const { world, paste, pass } = setUp()
   paste.start()
   paste.cancel()
-  pass()
+  pass(0.1)
   assert.equal(world.sent, 0)
 
   paste.start()
-  pass()
+  pass(0.1)
   assert.equal(world.sent, 1)
 })
 
@@ -49,7 +44,7 @@ test("a second paste takes the place of one that is still waiting", () => {
   const { world, paste, pass } = setUp()
   paste.start()
   paste.start()
-  pass()
+  pass(0.1)
   assert.equal(world.sent, 1)
 })
 
@@ -57,12 +52,12 @@ test("a copy made while a paste waits is not pasted in its place", () => {
   const { world, paste, pass } = setUp()
   paste.start()
   world.changeCount += 1
-  pass()
+  pass(0.1)
   assert.equal(world.sent, 0)
   assert.equal(world.skipped, 1)
 
   paste.start()
-  pass()
+  pass(0.1)
   assert.equal(world.sent, 1)
   assert.equal(world.skipped, 1)
 })
