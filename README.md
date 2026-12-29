@@ -104,7 +104,7 @@ Hold Hyper and press a key listed in `config.ts`. After a change, run `npm run r
 
 ## Layout
 
-- `init.js` is what Hammerspoon 2 loads. It is plain JavaScript: it starts IPC, loads the compiled config, and opens the console if that fails.
+- `init.js` is what Hammerspoon 2 loads. It is plain JavaScript: it starts IPC, loads the compiled config and starts it, and opens the console if that fails.
 - `config.ts` lists every Hyper key with its action, and starts the modules with their settings.
 - `src/` holds the modules.
 - `test/` holds the tests. They cover the logic that needs no Mac, and run in Node against the compiled output.

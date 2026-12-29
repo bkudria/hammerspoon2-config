@@ -20,7 +20,7 @@ import { startTyper } from "./src/snippets/typer"
 import { volume } from "./src/deck/volume"
 import { maximize, moveToScreen } from "./src/window"
 
-const hyperKeys: HyperKeys = {
+export const hyperKeys: HyperKeys = {
   ";": ["Open the emoji picker", () => hs.eventtap.keyStroke(["cmd", "ctrl"], "space")],
   "`": ["Show the time", showTime],
   "1": ["Show the date", showDate],
@@ -61,7 +61,7 @@ const hyperKeys: HyperKeys = {
   down: ["Down, as the app in front means it", arrow("down")],
 }
 
-const deckLayers: Layer[] = [
+export const deckLayers: Layer[] = [
   { name: "dark", when: (deck) => deck.dark, backlight: 0, strip: blank, covers: ["buttons"] },
   { name: "sessions menu", when: (deck) => deck.menu === "sessions", buttons: sessionButtons, covers: ["buttons"] },
   { name: "touched", when: (deck) => deck.touched, backlight: 100 },
@@ -84,17 +84,19 @@ const deckLayers: Layer[] = [
   },
 ]
 
-reportStartup(
-  startHyper(hyperKeys),
-  startModules({
-    clipboard: () => startClipboardHistory({ unlockedMinutes: 5 }),
-    clock: startHourlyTime,
-    colortemp: () => startColorTemperature({ goldenHour: 6500, sunset: 4500, civilDusk: 3400, nauticalDusk: 3000 }),
-    cloak: () => startCloaking({ uuid: "7AD41316-E066-4DC9-85A5-8BB89406EC5F" }),
-    deck: () => startDeck(deckLayers),
-    links: startLinks,
-    remote: startRemote,
-    sessions: startSessions,
-    typer: () => startTyper({ directory: "~/.doom.d/snippets/fundamental-mode", except: [apps.emacs] }),
-  }),
-)
+export function start(): void {
+  reportStartup(
+    startHyper(hyperKeys),
+    startModules({
+      clipboard: () => startClipboardHistory({ unlockedMinutes: 5 }),
+      clock: startHourlyTime,
+      colortemp: () => startColorTemperature({ goldenHour: 6500, sunset: 4500, civilDusk: 3400, nauticalDusk: 3000 }),
+      cloak: () => startCloaking({ uuid: "7AD41316-E066-4DC9-85A5-8BB89406EC5F" }),
+      deck: () => startDeck(deckLayers),
+      links: startLinks,
+      remote: startRemote,
+      sessions: startSessions,
+      typer: () => startTyper({ directory: "~/.doom.d/snippets/fundamental-mode", except: [apps.emacs] }),
+    }),
+  )
+}

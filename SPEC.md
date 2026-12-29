@@ -6,7 +6,7 @@ The keys, the settings and the texts that apps are sent are data. They live in `
 
 ## Loading and starting
 
-- Hammerspoon 2 loads `init.js`, which starts IPC before anything that can fail and then loads the compiled config.
+- Hammerspoon 2 loads `init.js`, which starts IPC before anything that can fail and then loads the compiled config and starts it.
 - If the compiled config fails to load, the console opens and `!!!` shows on screen. When the overlay itself can't be loaded, the console is the only sign.
 - `config.ts` binds the keys and then starts the modules. A module that fails to start doesn't stop the others.
 - A start with a problem, whether in a key or a module, logs each problem, opens the console and shows `!!!`. A start without one shows nothing.

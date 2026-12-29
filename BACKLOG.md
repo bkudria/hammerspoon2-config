@@ -9,11 +9,6 @@ Remove resolved items in the same commit that resolves them.
 - Verify that the clipboard still holds the write made by a paste from history. Use the same verified `changeCount` for the clip's origin and the delayed paste, so another app's copy can neither take that origin nor be pasted in its place.
 - Verify which change a snippet made before scheduling restoration. Leave a later copy alone, and still restore the original after a refused write that cleared the clipboard.
 
-## Configuration
-
-- Move startup into a `start()` function exported by `config.ts` and called by `init.js` inside its existing error handler. Loading `config.ts` alone should start nothing.
-- Export `hyperKeys` and `deckLayers` from `config.ts` so tests can use the same definitions as the running config.
-
 ## The deck
 
 The deck is to stay quiet, showing less and shining less, until it is touched or a session needs attention.
