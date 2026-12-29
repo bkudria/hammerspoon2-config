@@ -109,6 +109,13 @@ The cloak is a black cover over one screen, the OLED, named by its `uuid`.
 - Another program passes on a button by calling the global `remoteButton` with the button's name. A name that is not a button is logged as an error.
 - A running app that takes a button whichever app is in front gets it first. After it comes the app in front, and then the button's default. The default applies only in apps that this config lists.
 
+## Sessions
+
+- iTerm keeps a status for each session that runs a coding agent. Its list is read when the config starts and every 2 seconds after, but not while a reading is still under way. A session with no status is left out, and with iTerm not running there are none.
+- A session that is waiting, done or failed needs attention. It starts to when it didn't in the last reading that succeeded, or wasn't in it. Nothing starts to in the first reading.
+- A reading that fails leaves the sessions unknown until one succeeds, and is logged. The failures after it are not, until a reading has succeeded.
+- The statuses are logged when they change.
+
 ## The deck
 
 - Only a Stream Deck Plus is used. It can be connected and disconnected at any time.

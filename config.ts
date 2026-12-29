@@ -14,6 +14,7 @@ import { brightness, contrast } from "./src/deck/lunar"
 import { chooseMode } from "./src/mode"
 import { reportStartup, startModules } from "./src/startup"
 import { startRemote } from "./src/remote"
+import { startSessions } from "./src/sessions"
 import { startTyper } from "./src/snippets/typer"
 import { volume } from "./src/deck/volume"
 import { maximize, moveToScreen } from "./src/window"
@@ -85,6 +86,7 @@ reportStartup(
     deck: () => startDeck(deckLayers),
     links: startLinks,
     remote: startRemote,
+    sessions: startSessions,
     typer: () => startTyper({ directory: "~/.doom.d/snippets/fundamental-mode", except: [apps.emacs] }),
   }),
 )

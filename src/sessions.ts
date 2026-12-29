@@ -1,3 +1,6 @@
+import { iterm } from "./apps/iterm"
+import { reportError } from "./report"
+
 // A Claude Code session that iTerm keeps a status for
 interface Session {
   id: string
@@ -47,4 +50,120 @@ export function startedToNeedAttention(before: Session[] | null, after: Session[
   if (!before) return []
   const needed = new Set(before.filter(({ status }) => needsAttention(status)).map(({ id }) => id))
   return after.filter(({ id, status }) => needsAttention(status) && !needed.has(id))
+}
+
+interface Means {
+  // Gives what `it2 session list --json` prints
+  read: () => Promise<string>
+  every: (seconds: number, action: () => void) => unknown
+  reportFailure?: (message: string) => void
+}
+
+interface Keeper {
+  // Null until they are first read, and while they can't be
+  current: () => Session[] | null
+  // The listener hears of each change, with the sessions that started to need attention in it
+  watch: (listener: (started: Session[]) => void) => void
+  start: () => void
+}
+
+const readEverySeconds = 2
+
+// Keeps up with iTerm's sessions by reading the list again and again. A reading that keeps failing is reported once.
+export function createSessions({ read, every, reportFailure = reportError }: Means): Keeper {
+  let known: Session[] | null = null
+  // What a new reading is compared with, so that one that failed in between hides no session
+  let lastRead: Session[] | null = null
+  let failing = false
+  let reading = false
+  const listeners: ((started: Session[]) => void)[] = []
+
+  const tell = (started: Session[]): void => {
+    for (const listener of listeners) {
+      try {
+        listener(started)
+      } catch (error) {
+        reportFailure(`A listener of the sessions failed: ${error}`)
+      }
+    }
+  }
+
+  const take = (found: Session[] | null): void => {
+    if (JSON.stringify(found) === JSON.stringify(known)) return
+    const started = found ? startedToNeedAttention(lastRead, found) : []
+    known = found
+    lastRead = found ?? lastRead
+    tell(started)
+  }
+
+  const readList = async (): Promise<Session[] | null> => {
+    try {
+      const found = parseSessions(await read())
+      failing = false
+      return found
+    } catch (error) {
+      if (!failing) reportFailure(`Could not read iTerm's sessions: ${error}`)
+      failing = true
+      return null
+    }
+  }
+
+  // The first reading can take longer than the time between two
+  const readUnlessReading = async (): Promise<void> => {
+    if (reading) return
+    reading = true
+    const found = await readList()
+    reading = false
+    take(found)
+  }
+
+  return {
+    current: () => known,
+    watch: (listener) => {
+      listeners.push(listener)
+    },
+    start: () => {
+      every(readEverySeconds, () => void readUnlessReading())
+      void readUnlessReading()
+    },
+  }
+}
+
+const answerSeconds = 10
+
+// iTerm's command-line tool, which comes inside the app
+function it2(): string {
+  const app = hs.application.pathForBundleID(iterm.bundleID)
+  if (!app) throw new Error("iTerm is not installed")
+  return `${app.replace(/\/$/, "")}/Contents/Resources/utilities/it2`
+}
+
+async function listFromIterm(): Promise<string> {
+  // With iTerm not running there are no sessions
+  if (!hs.application.matchingBundleID(iterm.bundleID)) return "[]"
+
+  const { stdout } = await hs.task.runAsync(it2(), ["session", "list", "--json", "--format", "\\(session.status)"], {
+    timeout: answerSeconds,
+  })
+  return stdout
+}
+
+const sessions = createSessions({
+  read: listFromIterm,
+  every: (seconds, action) => hs.timer.doEvery(seconds, action),
+})
+
+function statusesOf(found: Session[] | null): string {
+  if (!found) return "unknown"
+  return found.map(({ status }) => status).join(", ") || "none"
+}
+
+export function startSessions(): void {
+  let logged: string | null = null
+  sessions.watch(() => {
+    const statuses = statusesOf(sessions.current())
+    if (statuses !== logged) console.info(`Sessions: ${statuses}`)
+    logged = statuses
+  })
+  sessions.start()
 }
