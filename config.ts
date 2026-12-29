@@ -65,6 +65,7 @@ const deckLayers: Layer[] = [
   { name: "dark", when: (deck) => deck.dark, backlight: 0, strip: blank, covers: ["buttons"] },
   { name: "touched", when: (deck) => deck.touched, backlight: 100 },
   { name: "turning", when: (deck) => deck.turning, strip: turningMeter },
+  { name: "nudged", when: (deck) => deck.nudged, backlight: followScreens },
   { name: "quiet", when: (deck) => deck.quiet, backlight: 4, strip: clock },
   {
     name: "base",

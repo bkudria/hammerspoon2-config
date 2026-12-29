@@ -18,7 +18,7 @@ function ownState() {
 const minutes = (count) => count * 60
 
 // A deck that has not been touched, with nothing going on around it
-const resting = { touched: false, turning: false, quiet: true, dark: false, blink: false }
+const resting = { touched: false, turning: false, quiet: true, dark: false, blink: false, nudged: false }
 
 test("the deck is touched until a second after its last touch", () => {
   const { touch, current, pass } = ownState()
@@ -224,4 +224,29 @@ test("a deck goes on blinking when what was touched and turned is forgotten", ()
   assert.equal(current().blink, true)
   pass(1)
   assert.equal(current().blink, false)
+})
+
+test("a nudge lasts 5 seconds, and neither touches the deck nor ends its quiet", () => {
+  const { nudge, current, pass, changes } = ownState()
+  nudge()
+  assert.deepEqual(current(), { ...resting, nudged: true })
+  assert.equal(changes(), 1)
+
+  pass(4.5)
+  assert.equal(current().nudged, true)
+  pass(0.5)
+  assert.deepEqual(current(), resting)
+  assert.equal(changes(), 2)
+})
+
+test("a nudge during a nudge makes it last 5 seconds from then", () => {
+  const { nudge, current, pass, changes } = ownState()
+  nudge()
+  pass(3)
+  nudge()
+  assert.equal(changes(), 1)
+  pass(3)
+  assert.equal(current().nudged, true)
+  pass(2)
+  assert.equal(current().nudged, false)
 })

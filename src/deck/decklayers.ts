@@ -17,6 +17,8 @@ export interface OwnState {
   dark: boolean
   // Every other second while a session needs attention
   blink: boolean
+  // For five seconds after a session starts to need attention
+  nudged: boolean
 }
 
 // What the deck follows outside itself
