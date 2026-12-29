@@ -4,6 +4,7 @@ const test = require("node:test")
 const assert = require("node:assert/strict")
 const {
   backlight,
+  quietBacklight,
   blank,
   buttonElements,
   clock,
@@ -56,6 +57,12 @@ test("the resting backlight is the brightness and the contrast of the screens mu
 test("a backlight with no contrast known goes by brightness alone, and with no brightness is the highest", () => {
   assert.equal(backlight({ value: 60 }, null), 30)
   assert.equal(backlight(null, { value: 20 }), 50)
+})
+
+test("the quiet backlight is a little below the resting one", () => {
+  const at = (brightness) => quietBacklight({ value: brightness }, { value: 80 })
+  assert.deepEqual([at(100), at(60), at(0)], [44, 24, 4])
+  assert.equal(quietBacklight(null, null), 44)
 })
 
 test("a touch belongs to the dial below it", () => {

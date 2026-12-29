@@ -1,5 +1,5 @@
 import { everyMinute } from "../clock"
-import { backlight, buttonSize, type Drawing, drawings, segment, touchedDial } from "./deckface"
+import { backlight, buttonSize, type Drawing, drawings, quietBacklight, segment, touchedDial } from "./deckface"
 import {
   backlightOf,
   type Binding,
@@ -71,6 +71,9 @@ export function soon(run: () => void, reportFailure: (error: unknown) => void): 
 
 // The backlight that goes with the screens
 export const followScreens = (): number => backlight(brightness.reading(), contrast.reading())
+
+// The same for a quiet deck, a little lower
+export const justBelowScreens = (): number => quietBacklight(brightness.reading(), contrast.reading())
 
 interface Face {
   backlight: number

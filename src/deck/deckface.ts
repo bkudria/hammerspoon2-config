@@ -48,6 +48,13 @@ export function backlight(brightness: Reading | null, contrast: Reading | null):
   return Math.min(brightest, Math.max(dimmest, Math.floor(brightest * share)))
 }
 
+const quietDrop = 6
+
+// A little below the backlight at rest, and still bright enough to read the clock by at the dimmest
+export function quietBacklight(brightness: Reading | null, contrast: Reading | null): number {
+  return backlight(brightness, contrast) - quietDrop
+}
+
 export const segment = { w: 200, h: 100 }
 
 export function touchedDial(x: number): number {

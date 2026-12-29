@@ -5,7 +5,7 @@ import { cloak, startCloaking, uncloak } from "./src/cloak"
 import { showDate, showTime, startHourlyTime } from "./src/clock"
 import { startColorTemperature } from "./src/colortemp/colortemp"
 import { toggleConsole } from "./src/console"
-import { followScreens, startDeck } from "./src/deck/deck"
+import { followScreens, justBelowScreens, startDeck } from "./src/deck/deck"
 import { blank, clock, turningMeter } from "./src/deck/deckface"
 import type { Layer } from "./src/deck/decklayers"
 import { sessionButtons, sessionsTile } from "./src/deck/sessiontiles"
@@ -67,7 +67,7 @@ const deckLayers: Layer[] = [
   { name: "touched", when: (deck) => deck.touched, backlight: 100 },
   { name: "turning", when: (deck) => deck.turning, strip: turningMeter },
   { name: "nudged", when: (deck) => deck.nudged, backlight: followScreens },
-  { name: "quiet", when: (deck) => deck.quiet, backlight: 4, strip: clock },
+  { name: "quiet", when: (deck) => deck.quiet, backlight: justBelowScreens, strip: clock },
   {
     name: "sessions",
     when: (deck) => deck.sessions === null || deck.sessions.length > 0,
