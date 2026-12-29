@@ -6,7 +6,6 @@ What to do next, one item at a time, small and well-defined items first. `CLAUDE
 
 - Test a clipboard change partway through recording a copy, including a replacement marked private.
 - Test a clipboard change between choosing a history entry and sending the paste, from writing the clip through handling the change and the delayed keystroke.
-- Feed the messages from `reportStartup` directly into `loadOutcome` and check the reload result for modules that finish or fail after the config loads.
 - Share a controllable clock across the timer tests for the deck, pasting, clipboard expiry and color fades. Allow time to advance independently of callbacks.
 
 ## Stream Deck and Lunar

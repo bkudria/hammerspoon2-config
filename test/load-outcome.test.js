@@ -2,6 +2,7 @@
 
 const test = require("node:test")
 const assert = require("node:assert/strict")
+const { reportStartup, startModules } = require("../out/src/startup")
 const { loadOutcome } = require("../scripts/load-outcome")
 
 const message = (level, text) => ({ level, message: text })
@@ -104,5 +105,58 @@ test("an error logged before the load is not one of its errors", () => {
   assert.deepEqual(loadOutcome([unrelated, started, exception, trace, failed]), {
     status: "failed",
     errors: [exception.message, trace.message],
+  })
+})
+
+// The console of a load whose config starts these modules and reports on them, as the config itself words it
+function loadWith(modules) {
+  const messages = [started]
+  const starts = startModules(modules, () => 0)
+  reportStartup([], starts, {
+    log: (text) => messages.push(message("javascript", text)),
+    error: (text) => messages.push(message("error", text)),
+    alarm: () => {},
+  })
+  messages.push(complete)
+  return { messages, finished: Promise.all(starts.map((start) => start.finished)) }
+}
+
+test("the report of a start that ends after the load is understood, whether it succeeds or fails", async () => {
+  let finishClipboard
+  let failDeck
+  const { messages, finished } = loadWith({
+    clock: () => {},
+    clipboard: () => new Promise((resolve) => (finishClipboard = resolve)),
+    deck: () => new Promise((_, reject) => (failDeck = reject)),
+  })
+  assert.deepEqual(loadOutcome(messages), { status: "starting", modules: ["clipboard", "deck"], errors: [] })
+
+  finishClipboard()
+  await new Promise(setImmediate)
+  assert.deepEqual(loadOutcome(messages), { status: "starting", modules: ["deck"], errors: [] })
+
+  failDeck(new Error("Deliberate failure"))
+  await finished
+  assert.deepEqual(loadOutcome(messages), {
+    status: "loadedWithErrors",
+    errors: ["deck failed to start after 0 µs: Error: Deliberate failure"],
+  })
+})
+
+test("the report of a start in which every module has started is understood as loaded", async () => {
+  const { messages, finished } = loadWith({ clock: () => {}, clipboard: () => Promise.resolve() })
+  await finished
+  assert.deepEqual(loadOutcome(messages), { status: "loaded" })
+})
+
+test("the report of a module that fails at once is understood as an error of the load", () => {
+  const { messages } = loadWith({
+    cloak: () => {
+      throw new Error("Deliberate failure")
+    },
+  })
+  assert.deepEqual(loadOutcome(messages), {
+    status: "loadedWithErrors",
+    errors: ["cloak failed to start after 0 µs: Error: Deliberate failure"],
   })
 })
