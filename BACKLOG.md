@@ -20,7 +20,13 @@ The deck is to stay quiet, showing less and shining less, until it is touched or
 - Pass the deck's state, including the dial being turned, directly to the layers and the drawing code. Remove the separate lookup of `turned()` so the picture and the active layers agree.
 - Refresh the deck's state before resolving a new gesture, so a late timer can't give a press to an expired menu. A held control keeps its original binding.
 - Keep a press on the dash for unknown sessions from opening a menu that stays empty after iTerm answers. Make the dash informational or wait for the first successful reading before assigning buttons.
+- If a press on the dash is remembered, give the sessions menu three states, `closed`, `waiting` and `pinned`. An empty first reading closes the menu. Once buttons are assigned, keep their places through a failed reading until the menu closes.
 - Settle on the deck how the clock looks when quiet. It starts as the time alone, in the color of the text.
+- Derive one activity phase from the last touch and whether a control is held. Use `touched`, `resting` and `quiet` to supply the existing layer conditions.
+- Extract a pure `advance(past, event, now)` in `ownstate.ts` that returns what the deck remembers after one event. Give each kind of event a TypeScript type.
+- Extract a pure `sample(past, now)` that returns the deck's current state and when it will next change. Leave the single timer and change notifications in `createOwnState`.
+- Apply the touch, dial turn and menu change from a single gesture together. Resolve the binding first, keeping a held control's original binding, then tell the layers once about the result.
+- Apply a session reading, the need for attention and any nudge together in `followSurroundings`. Give the layers the new list and the matching deck state in one update.
 
 ## The clock
 
@@ -36,6 +42,8 @@ The deck is to stay quiet, showing less and shining less, until it is touched or
 
 - Read and parse `lunar displays --json` once for brightness and contrast together.
 - Combine display readings that are waiting in the command queue. Preserve the order of writes and read again after a change that came during a read or write.
+- Replace `answered` and `stopping` in `createListener` with a single phase for each run. Once the listener is stopping, only its exit can release the queue, even if a whole line arrives first.
+- Add a small state diagram beside `createListener` showing when the listener holds the queue, when it releases it and how it retries after exit.
 
 ## Snippets
 
@@ -92,4 +100,6 @@ The history holds text and its formatting. What it could do next:
 - Test the configured deck layers together, including which layer wins when several give a backlight, a strip or a binding for the same control.
 - Open the configured sessions menu, advance the clock past a minute without firing timers and press button 1. Check that the press doesn't jump to the old session.
 - Press the sessions tile while the list is unknown, then supply a successful reading and check that the sessions can be reached.
+- Open the sessions menu, lose the session list and restore it in a different order of urgency. Check that each session keeps its original button until the menu closes.
+- Replay a sequence of deck events with explicit times through `advance` and `sample`. Skip past several deadlines in one step and check the resulting state, both blink rates and the next deadline without running timers.
 - Start Lunar with both levels watched and count display queries as the listener prints its first values. Check that the two levels share a reading.
