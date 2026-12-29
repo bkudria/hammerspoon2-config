@@ -20,7 +20,8 @@ export interface Clip {
   rich?: { session: number; place: number }
 }
 
-// Clips to search, each text once, as it was last copied
+// Clips to search, each text once, as it was last recorded. The order is that of recording and not of the times, since
+// the clock can go back.
 export interface ClipIndex {
   // Adds a clip as the newest
   add: (copied: Clip) => void
@@ -35,10 +36,10 @@ interface SearchableClip {
 
 const toSearchable = (clip: Clip): SearchableClip => ({ clip, lowercase: clip.text.toLowerCase() })
 
-// Takes the clips in the order they were recorded, which decides between those copied at the same time
+// Takes the clips in the order they were recorded
 export function createClipIndex(recorded: Clip[]): ClipIndex {
   const latest = new Map<string, Clip>()
-  for (const clip of recorded.toSorted((a, b) => a.at - b.at)) {
+  for (const clip of recorded) {
     // Setting a text again would leave it in its old place
     latest.delete(clip.text)
     latest.set(clip.text, clip)

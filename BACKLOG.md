@@ -25,7 +25,6 @@ What to do next, one item at a time, small and well-defined items first. `CLAUDE
 
 The history holds text and its formatting. What it could do next:
 
-- Use the same ordering and choice of latest copy while recording and after reopening the history, even when the clock moves backward. Keep recording order as the tie-breaker.
 - Avoid scanning the whole clip index to add a text that has never been seen.
 - Avoid splitting an entire clip into an array to count its lines for the chooser. Count line breaks directly or cache the preview metadata.
 - Delete a clip from the chooser, for a secret that was recorded by mistake.

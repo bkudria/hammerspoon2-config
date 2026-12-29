@@ -8,13 +8,13 @@ const clip = (text, at) => ({ text, at })
 const textsIn = (index, query, limit = 10) => index.search(query, limit).map(({ text }) => text)
 const found = (clips, query, limit) => textsIn(createClipIndex(clips), query, limit)
 
-test("clips come newest first, whatever order they were recorded in", () => {
-  assert.deepEqual(found([clip("old", 1), clip("new", 3), clip("middle", 2)], ""), ["new", "middle", "old"])
+test("the clip recorded last comes first, whatever the clock said", () => {
+  assert.deepEqual(found([clip("first", 1), clip("second", 3), clip("third", 2)], ""), ["third", "second", "first"])
 })
 
-test("a text copied more than once appears once, at its latest time", () => {
-  const index = createClipIndex([clip("again", 1), clip("other", 2), clip("again", 3)])
-  assert.deepEqual(index.search("", 10), [clip("again", 3), clip("other", 2)])
+test("a text copied more than once appears once, as it was last recorded", () => {
+  const index = createClipIndex([clip("again", 3), clip("other", 2), clip("again", 1)])
+  assert.deepEqual(index.search("", 10), [clip("again", 1), clip("other", 2)])
 })
 
 test("a query matches inside words and across punctuation, whatever the case", () => {
@@ -86,12 +86,13 @@ test("a text copied again moves to the top instead of appearing twice", () => {
   assert.deepEqual(index.search("", 10), [clip("again", 3), clip("other", 2)])
 })
 
-test("clips copied at the same time keep the order they were recorded in when the history is opened again", () => {
-  const recorded = [clip("again", 1), clip("first", 2), clip("second", 2), clip("again", 2)]
+test("clips keep their order when the history is opened again, even if the clock stood still or went back", () => {
+  const recorded = [clip("again", 5), clip("first", 6), clip("second", 6), clip("again", 2), clip("third", 1)]
   const whileRecording = createClipIndex([])
   for (const each of recorded) whileRecording.add(each)
-  assert.deepEqual(textsIn(whileRecording, ""), ["again", "second", "first"])
-  assert.deepEqual(found(recorded, ""), ["again", "second", "first"])
+  const expected = [clip("third", 1), clip("again", 2), clip("second", 6), clip("first", 6)]
+  assert.deepEqual(whileRecording.search("", 10), expected)
+  assert.deepEqual(createClipIndex(recorded).search("", 10), expected)
 })
 
 test("a row says when its clip has formatting", () => {

@@ -93,7 +93,7 @@ The cloak is a black cover over one screen, the OLED, named by its `uuid`.
 - A lock also gives up an unlock that is waiting for the private key: a key that arrives later opens nothing.
 - A lock cancels a paste that has not been sent yet. The chosen clip stays on the clipboard.
 - A paste is skipped, and logged, when something else was copied after the clip was chosen.
-- A search finds the clips that hold every word typed, ignoring case, newest first and at most 50. Each text is listed once, as it was last copied. Of clips copied at the same time, the one recorded last comes first.
+- A search finds the clips that hold every word typed, ignoring case, the last recorded first and at most 50. Each text is listed once, as it was last recorded. The times shown can be out of order when the clock was set back.
 - Return pastes a clip as plain text, and Shift-Return with its formatting.
 
 ## Snippets
