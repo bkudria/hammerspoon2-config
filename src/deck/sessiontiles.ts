@@ -1,15 +1,15 @@
 import { block, buttonSize, textFont } from "./deckface"
 import { type Button, buttonNumbers, type DeckState, type LayerButtons } from "./decklayers"
-import { gruvbox, type Palette } from "./gruvbox"
+import { bright, gray, gruvbox } from "./gruvbox"
 import { byUrgency, focusSession, type Ranked, type Session, sessions } from "../sessions"
 
-// As iTerm colors them, with idle in the color that it gives the text and not the dot, which is done's
-const colors: Record<Ranked["status"], keyof Palette> = {
-  error: "red",
-  waiting: "blue",
-  idle: "faint",
-  background: "purple",
-  done: "green",
+// The same in either style
+const colors: Record<Ranked["status"], string> = {
+  error: bright.orange,
+  waiting: bright.blue,
+  idle: gray,
+  background: bright.purple,
+  done: bright.aqua,
 }
 
 type Blinking = Pick<DeckState, "blink" | "slowBlink">
@@ -112,8 +112,9 @@ function sessionButton(session: Ranked, jump: Jump): Button {
   return {
     label: title,
     tile: ({ deck, style }) => {
-      const { background, text, [colors[session.status]]: color } = gruvbox[style]
-      return tileOf(title, { background, name: text, fill: inBlink(session.status, deck) ? null : color })
+      const { background, text } = gruvbox[style]
+      const fill = inBlink(session.status, deck) ? null : colors[session.status]
+      return tileOf(title, { background, name: text, fill })
     },
     press: () => jump(session.id),
   }
@@ -124,10 +125,7 @@ function staleButton(session: Ranked, dismiss: () => void): Button {
   const title = titleOf(session)
   return {
     label: title,
-    tile: ({ style }) => {
-      const { background, faint } = gruvbox[style]
-      return tileOf(title, { background, name: faint, fill: faint })
-    },
+    tile: ({ style }) => tileOf(title, { background: gruvbox[style].background, name: gray, fill: gray }),
     press: dismiss,
   }
 }

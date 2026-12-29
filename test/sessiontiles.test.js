@@ -66,27 +66,26 @@ test("pressing a session's button jumps to that session", () => {
   assert.deepEqual(pressed, { jumps: ["b"], dismissals: 0 })
 })
 
-test("a session's tile is the name of its folder, over a fill in the color of its status", () => {
-  const colors = { error: "red", waiting: "blue", idle: "faint", background: "purple", done: "green" }
+// Gruvbox's bright orange, blue, purple and aqua, and its gray
+const statusColors = {
+  error: "#fe8019",
+  waiting: "#83a598",
+  idle: "#928374",
+  background: "#d3869b",
+  done: "#8ec07c",
+}
+
+test("a session's tile is the name of its folder, over a fill in the color of its status, the same in either style", () => {
   for (const style of ["dark", "light"]) {
-    for (const [status, color] of Object.entries(colors)) {
+    for (const [status, color] of Object.entries(statusColors)) {
       const tile = tileOf(status, style)
       assert.equal(tile[0].fillColor.hex, gruvbox[style].background)
-      assert.equal(fill(tile).fillColor.hex, gruvbox[style][color], `${status} is ${color} when ${style}`)
+      assert.equal(fill(tile).fillColor.hex, color, `${status} when ${style}`)
       assert.deepEqual(
         texts(tile).map(({ text, textColor }) => [text, textColor.hex]),
         [["folder of a", gruvbox[style].text]],
       )
     }
-  }
-})
-
-test("each status has a color of its own", () => {
-  for (const style of ["dark", "light"]) {
-    const colors = ["error", "waiting", "idle", "background", "done"].map(
-      (status) => fill(tileOf(status, style)).fillColor.hex,
-    )
-    assert.equal(new Set(colors).size, 5)
   }
 })
 
