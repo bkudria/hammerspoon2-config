@@ -69,8 +69,13 @@ export const deckLayers: Layer[] = [
   { name: "nudged", when: (deck) => deck.nudged, backlight: followScreens },
   { name: "quiet", when: (deck) => deck.quiet, backlight: justBelowScreens, strip: clock },
   {
+    name: "unknown sessions",
+    when: (deck) => deck.sessions === null,
+    buttons: { 1: { label: "Sessions", tile: sessionsTile } },
+  },
+  {
     name: "sessions",
-    when: (deck) => deck.sessions === null || deck.sessions.length > 0,
+    when: (deck) => deck.sessions !== null && deck.sessions.length > 0,
     buttons: { 1: { label: "Sessions", tile: sessionsTile, opens: "sessions" } },
   },
   {
