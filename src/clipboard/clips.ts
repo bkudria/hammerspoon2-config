@@ -45,11 +45,15 @@ export function createClipIndex(recorded: Clip[]): ClipIndex {
     latest.set(clip.text, clip)
   }
   const oldestFirst = [...latest.values()].map(toSearchable)
+  const texts = new Set(latest.keys())
 
   return {
     add: (copied) => {
-      const known = oldestFirst.findLastIndex(({ clip }) => clip.text === copied.text)
-      if (known !== -1) oldestFirst.splice(known, 1)
+      if (texts.has(copied.text)) {
+        const known = oldestFirst.findLastIndex(({ clip }) => clip.text === copied.text)
+        oldestFirst.splice(known, 1)
+      }
+      texts.add(copied.text)
       oldestFirst.push(toSearchable(copied))
     },
     search: (query, limit) => {

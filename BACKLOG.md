@@ -25,7 +25,6 @@ What to do next, one item at a time, small and well-defined items first. `CLAUDE
 
 The history holds text and its formatting. What it could do next:
 
-- Avoid scanning the whole clip index to add a text that has never been seen.
 - Avoid splitting an entire clip into an array to count its lines for the chooser. Count line breaks directly or cache the preview metadata.
 - Delete a clip from the chooser, for a secret that was recorded by mistake.
 - Read and decrypt a long history in batches, newest first, giving Hammerspoon 2 time to handle other events between batches. Loading in one go holds it up for 2 to 3 seconds at 100,000 clips.
