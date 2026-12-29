@@ -1,22 +1,11 @@
+import type { App } from "./app"
 import { chrome } from "./apps/chrome"
 import { emacs } from "./apps/emacs"
 import { iterm } from "./apps/iterm"
 import { reeder } from "./apps/reeder"
 import { slack } from "./apps/slack"
 import { zoom } from "./apps/zoom"
-import type { Arrows } from "./arrows"
 import type { HyperAction } from "./hyper"
-import type { Buttons } from "./remote"
-
-export interface App {
-  bundleID: string
-  arrows?: Arrows
-  buttons?: Buttons
-  // Taken whenever the app is running, before the app in front
-  buttonsWhileRunning?: Buttons
-  // What the app's own key does while the app is in front
-  whenFrontmost?: () => void
-}
 
 export const apps = { chrome, emacs, iterm, reeder, slack, zoom } satisfies Record<string, App>
 

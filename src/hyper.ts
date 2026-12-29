@@ -1,4 +1,5 @@
-import { type App, defaultAction, isApp } from "./apps"
+import type { App } from "./app"
+import { defaultAction, isApp } from "./apps"
 import { holdOverlay, type Look } from "./overlay"
 import { reportError } from "./report"
 

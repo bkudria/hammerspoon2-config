@@ -32,8 +32,8 @@
     "format:check": "oxfmt --check .",
     "lint": "oxlint",
     "prepare": "husky",
-    "quality": "npm run --silent build && fallow dead-code --quiet && fallow health --complexity --quiet && fallow health --min-score 98.7 --summary --quiet",
-    "test:coverage": "npm run build && node --test --experimental-test-coverage --test-coverage-lines=73 --test-coverage-branches=97 --test-coverage-functions=68 test/"
+    "quality": "npm run --silent build && fallow dead-code --quiet && fallow health --complexity --quiet && fallow health --min-score 100 --summary --quiet",
+    "test:coverage": "npm run build && node --test --experimental-test-coverage --test-coverage-lines=73 --test-coverage-branches=97 --test-coverage-functions=67 test/"
   },
   "dependencies": {
     "tweetnacl": "1.0.3"

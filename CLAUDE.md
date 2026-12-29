@@ -16,7 +16,7 @@ Hammerspoon 2 loads `init.js` from its config directory, and nothing else. On th
   - When the code got worse, improve it. Don't split a function only to get under a limit: each part has to make sense on its own.
   - Quality only goes up. When the score rises, raise the floor to it, and when a function in `thresholdOverrides` gets simpler, lower its number, in the same commit. Nothing reports either one, and the summary rounds the score: `npx fallow health --score --format compact` prints it exactly.
   - Never loosen the gate without the user's yes to that case: first show what gets worse and why. A lower floor, a higher number, a new override, an ignore comment and any other exception in `.fallowrc.json` are all loosenings. Give an override the reason that the user agreed to.
-  - fallow limits a function's length only through the score: one that goes over 60 lines lowers it, which fails the check while no other is over.
+  - fallow limits a function's length only through the score: one that goes over 60 lines lowers it, which fails the check.
   - fallow is pinned to an exact version and left out of Dependabot, since a new version can score the same code differently. Upgrade it in a commit of its own.
 - `hammerspoon.d.ts` is a symlink into the app bundle, so the types match the installed version. CI has no app, and takes the types from the release that `.github/workflows/ci.yml` names by version and checksum: update both when the app is updated. It declares `hs`, `console` and the `HS*` types as globals; nothing imports them.
 - `tsconfig.json` compiles `*.ts` and `src/**/*.ts` as CommonJS, in strict mode.

@@ -1,5 +1,5 @@
 import { runAppleScript } from "../applescript"
-import type { App } from "../apps"
+import type { App } from "../app"
 import { tabArrows } from "../tabs"
 import { reportError } from "../report"
 

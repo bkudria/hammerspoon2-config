@@ -1,4 +1,4 @@
-import type { App } from "../apps"
+import type { App } from "../app"
 
 const toggleSidebar = () => hs.eventtap.keyStroke(["cmd", "shift"], "d")
 

@@ -1,4 +1,4 @@
-import type { App } from "../apps"
+import type { App } from "../app"
 import { tabArrows } from "../tabs"
 
 export const iterm = {

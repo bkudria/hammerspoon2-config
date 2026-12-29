@@ -1,4 +1,5 @@
-import { type App, apps, appForBundleID } from "./apps"
+import type { App } from "./app"
+import { apps, appForBundleID } from "./apps"
 import { reportError } from "./report"
 
 declare global {

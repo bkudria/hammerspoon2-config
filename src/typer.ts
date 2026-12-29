@@ -1,4 +1,4 @@
-import type { App } from "./apps"
+import type { App } from "./app"
 import { characters, isSnippetFile, parseSnippet, type Snippet, wordBreak } from "./snippets"
 
 interface KeyPress {

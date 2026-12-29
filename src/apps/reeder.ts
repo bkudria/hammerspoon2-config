@@ -1,4 +1,4 @@
-import type { App } from "../apps"
+import type { App } from "../app"
 
 export const reeder = {
   bundleID: "com.reederapp.5.macOS",

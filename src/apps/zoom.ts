@@ -1,4 +1,4 @@
-import type { App } from "../apps"
+import type { App } from "../app"
 
 export const zoom = {
   bundleID: "us.zoom.xos",
