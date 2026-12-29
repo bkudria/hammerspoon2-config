@@ -13,7 +13,7 @@ const dial = (number) => ({ kind: "dial", number })
 test("a temporary value is there until a second after it was last shown", () => {
   const clock = createTestClock()
   let ended = 0
-  const temporary = createTemporaryValue(clock.after, () => ended++)
+  const temporary = createTemporaryValue(() => ended++, clock.after)
   assert.equal(temporary.current(), null)
 
   temporary.show("first")
@@ -30,7 +30,7 @@ test("a temporary value is there until a second after it was last shown", () => 
 
 test("what is kept stays past its second, until it is shown without being kept", () => {
   const clock = createTestClock()
-  const temporary = createTemporaryValue(clock.after, () => {})
+  const temporary = createTemporaryValue(() => {}, clock.after)
   temporary.show("held", true)
   clock.pass(1)
   assert.equal(temporary.current(), "held")
@@ -42,7 +42,7 @@ test("what is kept stays past its second, until it is shown without being kept",
 test("what is cleared is gone at once, and does not end later", () => {
   const clock = createTestClock()
   let ended = 0
-  const temporary = createTemporaryValue(clock.after, () => ended++)
+  const temporary = createTemporaryValue(() => ended++, clock.after)
   temporary.show("shown")
   temporary.clear()
   assert.equal(temporary.current(), null)
@@ -53,8 +53,8 @@ test("what is cleared is gone at once, and does not end later", () => {
 // The interaction with a deck whose dial 1 has a level and whose key 1 has none
 function interaction() {
   const clock = createTestClock()
-  const touched = createTemporaryValue(clock.after, () => {})
-  const turned = createTemporaryValue(clock.after, () => {})
+  const touched = createTemporaryValue(() => {}, clock.after)
+  const turned = createTemporaryValue(() => {}, clock.after)
   const volume = { label: "Volume", level: { change: () => {} } }
   const base = { name: "base", keys: { 1: { label: "Go" } }, dials: { 1: volume } }
   const handler = createGestureHandler(

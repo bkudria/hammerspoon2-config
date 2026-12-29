@@ -1,3 +1,5 @@
+import type { After } from "../delay"
+
 interface Means {
   // Runs the listener. It is over once onExit is called, which happens after stop too, and never before this returns.
   start: (onOutput: (output: string) => void, onExit: (reason: string) => void) => { stop: () => void }
@@ -5,7 +7,7 @@ interface Means {
   reader: (onWholeLine: () => void) => (output: string) => void
   // Runs one task at a time, the commands that must not overlap the listener's start among them
   inTurn: (task: () => Promise<void>) => Promise<void>
-  after: (seconds: number, action: () => void) => { stop: () => void }
+  after: After
   answerSeconds: number
   retrySeconds: number
   // Called once for each time a listener that had started goes away, and not for each try while it is gone

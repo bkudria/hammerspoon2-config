@@ -1,3 +1,4 @@
+import { createDelay } from "./delay"
 import { showOverlay } from "./overlay"
 
 const twoDigits = (value: number): string => String(value).padStart(2, "0")
@@ -40,13 +41,12 @@ export function showDate(): void {
 }
 
 let lastShown: Date | null = null
-let hourlyTimer: HSTimer | null = null
+const nextDisplay = createDelay()
 
 function scheduleNextHour(): void {
-  hourlyTimer?.stop()
   const now = new Date()
   const next = nextFullHour(now)
-  hourlyTimer = hs.timer.doAfter((next.getTime() - now.getTime()) / 1000, showHourIfDue)
+  nextDisplay.start((next.getTime() - now.getTime()) / 1000, showHourIfDue)
   console.log(`Clock: next hourly display at ${timeText(next)}`)
 }
 

@@ -1,3 +1,4 @@
+import { createDelay } from "./delay"
 import { type Mode, onModeChange, savedMode } from "./mode"
 
 type ScreenId = Pick<HSScreen, "uuid">
@@ -71,8 +72,8 @@ const settleSeconds = 0.01
 
 let oledUuid: string | null = null
 let current: HSCanvas | null = null
-let waiting: HSTimer | null = null
-let settling: HSTimer | null = null
+const disuse = createDelay()
+const settling = createDelay()
 
 function findOled(): HSScreen | null {
   return hs.screen.all().find(({ uuid }) => uuid === oledUuid) ?? null
@@ -112,8 +113,7 @@ function uncover(fadeSeconds: number): void {
 }
 
 function waitForDisuse(): void {
-  waiting?.stop()
-  waiting = hs.timer.doAfter(unusedSeconds, () => {
+  disuse.start(unusedSeconds, () => {
     // First, so that a failure below doesn't end the cloaking
     waitForDisuse()
     respondTo("wait ended")
@@ -164,8 +164,7 @@ export function uncloak(): void {
 
 // One change of focus is several events, and the focused window is only right after the last of them
 function onWindowEvent(): void {
-  settling?.stop()
-  settling = hs.timer.doAfter(settleSeconds, () => respondTo("windows settled"))
+  settling.start(settleSeconds, () => respondTo("windows settled"))
 }
 
 // Takes the uuid of the OLED screen, as hs.screen gives it

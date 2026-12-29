@@ -1,3 +1,4 @@
+import { type After, createDelay } from "../delay"
 import type { Clip } from "./clips"
 
 interface Paste {
@@ -8,7 +9,7 @@ interface Paste {
 
 interface Means {
   seconds: number
-  after: (seconds: number, action: () => void) => { stop: () => void }
+  after?: After
   // Goes up with each change to the clipboard
   changeCount: () => number
   send: () => void
@@ -18,24 +19,17 @@ interface Means {
 
 // A paste that waits before it is sent, and can be cancelled until then
 export function createPaste({ seconds, after, changeCount, send, skip }: Means): Paste {
-  let waiting: { stop: () => void } | null = null
-
-  const cancel = (): void => {
-    waiting?.stop()
-    waiting = null
-  }
+  const delay = createDelay(after)
 
   return {
     start: () => {
-      cancel()
       const chosen = changeCount()
-      waiting = after(seconds, () => {
-        waiting = null
+      delay.start(seconds, () => {
         if (changeCount() === chosen) send()
         else skip()
       })
     },
-    cancel,
+    cancel: delay.cancel,
   }
 }
 

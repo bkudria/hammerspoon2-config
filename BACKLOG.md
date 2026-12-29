@@ -4,7 +4,6 @@ What to do next, one item at a time, small and well-defined items first. `CLAUDE
 
 ## Shared code and tooling
 
-- Extract the repeated work of scheduling, replacing and cancelling a one-shot timer into a small `createDelay` helper. Keep the rules for expiry, restoration and scheduling in their respective features.
 - Give startup and the reload script structured events for pending, successful and failed module starts so the script can recognize them independently of the console wording.
 
 ## Snippets

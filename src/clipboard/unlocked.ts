@@ -1,3 +1,4 @@
+import { type After, createDelay } from "../delay"
 import { type Clip, type ClipIndex, createClipIndex, type Rich } from "./clips"
 import type { Reading } from "./history"
 
@@ -22,7 +23,7 @@ interface Means {
   read: (key: Uint8Array) => Pick<Reading, "clips" | "richOf">
   // Shows a chooser, which calls onHide however it closes
   show: (onHide: () => void) => { hide: () => void }
-  after: (seconds: number, action: () => void) => { stop: () => void }
+  after?: After
   now: () => number
   onLock: () => void
 }
@@ -41,16 +42,17 @@ function createLease<T>(
   { seconds, after, now }: Pick<Means, "seconds" | "after" | "now">,
   onEnd: () => void,
 ): Lease<T> {
-  let current: { value: T; timer: { stop: () => void }; at: number } | null = null
+  let current: { value: T; at: number } | null = null
+  const delay = createDelay(after)
 
   const drop = (): void => {
-    current?.timer.stop()
+    delay.cancel()
     current = null
   }
 
   const hold = (value: T): void => {
-    drop()
-    current = { value, timer: after(seconds, onEnd), at: now() + seconds * 1000 }
+    current = { value, at: now() + seconds * 1000 }
+    delay.start(seconds, onEnd)
   }
 
   return {

@@ -1,4 +1,5 @@
 import { appForBundleID } from "../apps"
+import { type After, createDelay } from "../delay"
 import { backlight, button, type Drawing, drawings, segment, touchedDial } from "./deckface"
 import {
   type Binding,
@@ -33,16 +34,12 @@ interface TemporaryValue<T> {
 
 const shownSeconds = 1
 
-export function createTemporaryValue<T>(
-  after: (seconds: number, end: () => void) => { stop: () => void },
-  onEnd: () => void,
-): TemporaryValue<T> {
+export function createTemporaryValue<T>(onEnd: () => void, after?: After): TemporaryValue<T> {
   let current: T | null = null
-  let timer: { stop: () => void } | null = null
+  const delay = createDelay(after)
 
   const clear = (): void => {
-    timer?.stop()
-    timer = null
+    delay.cancel()
     current = null
   }
 
@@ -52,7 +49,7 @@ export function createTemporaryValue<T>(
       clear()
       current = value
       if (keep) return
-      timer = after(shownSeconds, () => {
+      delay.start(shownSeconds, () => {
         clear()
         onEnd()
       })
@@ -237,9 +234,8 @@ export function startDeck(listed: Layer[]): void {
     show()
   }
 
-  const after = (seconds: number, end: () => void): HSTimer => hs.timer.doAfter(seconds, end)
-  const touched = createTemporaryValue<true>(after, show)
-  const turned = createTemporaryValue<Dial>(after, show)
+  const touched = createTemporaryValue<true>(show)
+  const turned = createTemporaryValue<Dial>(show)
 
   const update = (change: Partial<DeckState>): void => {
     if (!layers.update(change)) return

@@ -1,3 +1,5 @@
+import { type After, createDelay } from "../delay"
+
 interface Loan {
   // Puts the text on the clipboard, and what it held back after the delay, unless something else was copied by then
   lend: (text: string) => void
@@ -5,7 +7,7 @@ interface Loan {
 
 interface Means<Contents> {
   seconds: number
-  after: (seconds: number, action: () => void) => { stop: () => void }
+  after?: After
   // Goes up with each change to the clipboard
   changeCount: () => number
   read: () => Contents
@@ -16,7 +18,8 @@ interface Means<Contents> {
 
 // Lends the clipboard to one text at a time
 export function createLoan<Contents>({ seconds, after, changeCount, read, write, putBack }: Means<Contents>): Loan {
-  let current: { contents: Contents; changeCount: number; timer: { stop: () => void } } | null = null
+  let current: { contents: Contents; changeCount: number } | null = null
+  const delay = createDelay(after)
 
   const end = (): void => {
     const ended = current
@@ -33,8 +36,8 @@ export function createLoan<Contents>({ seconds, after, changeCount, read, write,
       const written = write(text)
       // A refused write can still have cleared the clipboard
       if (changeCount() !== before) {
-        current?.timer.stop()
-        current = { contents, changeCount: changeCount(), timer: after(seconds, end) }
+        current = { contents, changeCount: changeCount() }
+        delay.start(seconds, end)
       }
       if (!written) throw new Error("the text could not be put on the clipboard")
     },

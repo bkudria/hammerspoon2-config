@@ -31,7 +31,6 @@ const copies = createCopies({
   },
   paste: {
     seconds: pasteDelaySeconds,
-    after: (seconds, action) => hs.timer.doAfter(seconds, action),
     send: () => hs.eventtap.keyStroke(["cmd"], "v"),
     skip: () => console.log("Clipboard history: a clip was not pasted, as something else was copied first"),
   },
@@ -69,7 +68,6 @@ export function startClipboardHistory({ unlockedMinutes }: { unlockedMinutes: nu
     askForKey: async () => privateKeyOf(opened()),
     read: (key) => readAll(opened(), key),
     show: showChooser,
-    after: (seconds, action) => hs.timer.doAfter(seconds, action),
     now: Date.now,
     onLock: copies.cancelPaste,
   })

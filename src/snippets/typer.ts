@@ -52,7 +52,6 @@ const transient = { "org.nspasteboard.TransientType": "" }
 
 const clipboard = createLoan({
   seconds: restoreDelaySeconds,
-  after: (seconds, action) => hs.timer.doAfter(seconds, action),
   changeCount: () => hs.pasteboard.changeCount,
   read: clipboardItems,
   write: (text) => hs.pasteboard.writeObjects({ "public.utf8-plain-text": text, ...transient }),

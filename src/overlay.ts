@@ -1,3 +1,5 @@
+import { createDelay } from "./delay"
+
 interface Size {
   w: number
   h: number
@@ -65,22 +67,22 @@ function draw(message: string, { textColor, ...font }: Look): HSCanvas | null {
     .show(fadeSeconds)
 }
 
-let current: { canvas: HSCanvas; timer: HSTimer } | null = null
+let current: HSCanvas | null = null
+const removal = createDelay()
 
 // Shows a message in a box for a moment, in place of any message still showing.
 export function showOverlay(message: string): void {
-  current?.timer.stop()
-  current?.canvas.destroy()
+  removal.cancel()
+  current?.destroy()
   current = null
 
-  const canvas = draw(message, largeRed)
-  if (!canvas) return
+  current = draw(message, largeRed)
+  if (!current) return
 
-  const timer = hs.timer.doAfter(shownSeconds, () => {
-    canvas.destroy(fadeSeconds)
-    if (current?.canvas === canvas) current = null
+  removal.start(shownSeconds, () => {
+    current?.destroy(fadeSeconds)
+    current = null
   })
-  current = { canvas, timer }
 }
 
 // The sign that the config broke as it loaded or started

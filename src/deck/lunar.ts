@@ -1,3 +1,4 @@
+import { createDelay, doAfter } from "../delay"
 import { createLevel, type Level, type Reading } from "./level"
 import { createListener } from "./listener"
 import { createQueue } from "./queue"
@@ -70,7 +71,7 @@ const listen = createListener({
   },
   reader: (onWholeLine) => createOutputReader(onWholeLine, refreshLevel),
   inTurn,
-  after: (seconds, action) => hs.timer.doAfter(seconds, action),
+  after: doAfter,
   answerSeconds,
   retrySeconds,
   onLost: (reason) => console.error(`Lunar stopped reporting changes: ${reason}`),
@@ -79,7 +80,7 @@ const listen = createListener({
 let listening = false
 
 function lunarLevel(property: Property): Level {
-  let retry: HSTimer | null = null
+  const retry = createDelay()
 
   return createLevel({
     name: property,
@@ -89,8 +90,7 @@ function lunarLevel(property: Property): Level {
         return value === null ? null : { value }
       } catch (error) {
         // Nothing else would say that Lunar can answer again
-        retry?.stop()
-        retry = hs.timer.doAfter(retrySeconds, () => refreshLevel(property))
+        retry.start(retrySeconds, () => refreshLevel(property))
         throw error
       }
     },
