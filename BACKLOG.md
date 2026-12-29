@@ -19,4 +19,3 @@ The history holds text and its formatting. What it could do next:
 ## Keys and apps
 
 - Resolve Hyper menu key names to codes when binding the keys or opening the menu. Preserve support for different names for the same key.
-- Move Chrome's tab creation, launch handling and focus logic into `src/chrome.ts` or `src/links.ts`, leaving the app and its bindings in `src/apps/chrome.ts`.
