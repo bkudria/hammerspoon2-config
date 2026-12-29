@@ -68,10 +68,6 @@ The history holds text and its formatting. What it could do next:
 
 - Report a failed jump when `hs.application.launchOrFocus` resolves to `false` after `it2` has selected the session's tab.
 
-## Color temperature
-
-- When a fade starts and ends at the same temperature, apply it once and skip the repeating timer.
-
 ## Windows
 
 - Simplify `windowMove` by handling a missing window in the caller. Remove the nullable boolean and the mixture of strings and objects used to describe a move.

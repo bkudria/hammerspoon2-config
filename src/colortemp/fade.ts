@@ -47,6 +47,7 @@ export function createFader(
     show(fadeTemperature(fade, at))
   }
 
+  // Steps through a fade to the same temperature too: after a wake, a screen that comes back late may miss the first steps
   const fadeTo = (kelvin: number, seconds: number): void => {
     const start = now()
     fade = { fromKelvin: fadeTemperature(fade, start), toKelvin: kelvin, start, seconds }
