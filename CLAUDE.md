@@ -77,3 +77,5 @@ Where code needs such a value, ask how to supply it. `~/CLAUDE.local.md` lists t
 ## Committing
 
 Commit in place on `main`: no worktree, no PR. A git hook checks each message: a Conventional Commits type, then a subject that starts with a capital. A change to the config can only be tried in the working tree that Hammerspoon 2 loads.
+
+Don't push unless the user explicitly instructs you to.
