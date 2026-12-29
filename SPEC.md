@@ -10,6 +10,7 @@ The keys, the settings and the texts that apps are sent are data. They live in `
 - If the compiled config fails to load, the console opens and `!!!` shows on screen. When the overlay itself can't be loaded, the console is the only sign.
 - `config.ts` binds the keys and then starts the modules. A module that fails to start doesn't stop the others.
 - A start with a problem, whether in a key or a module, logs each problem, opens the console and shows `!!!`. A start without one shows nothing.
+- A module can go on starting in the background, as the clipboard history does. It counts as started once it is ready, and if it fails then, that is reported in the same way.
 
 ## Keys
 

@@ -1,6 +1,5 @@
 import { type Clip, clipRow, isPrivate, type Rich, richToKeep, search, type SourceApp } from "./clips"
 import { type History, openHistory, randomBytesToOpen, type Reading, statsText } from "./history"
-import { showBroken } from "./overlay"
 import { createPaste, createPastedOrigin } from "./paste"
 import { createUnlocked } from "./unlocked"
 import { drawFrom, fromHex, toHex } from "./vault"
@@ -66,8 +65,8 @@ async function openAndRecord(): Promise<void> {
 }
 
 // Records each text that is copied, unless its app marked it as private. Once unlocked, the history stays so until it
-// has gone unused for the minutes given, or the Mac locks, sleeps or changes user.
-export function startClipboardHistory({ unlockedMinutes }: { unlockedMinutes: number }): void {
+// has gone unused for the minutes given, or the Mac locks, sleeps or changes user. Ready once it is recording.
+export function startClipboardHistory({ unlockedMinutes }: { unlockedMinutes: number }): Promise<void> {
   unlocked = createUnlocked({
     seconds: unlockedMinutes * 60,
     askForKey: async () => privateKeyOf(opened()),
@@ -81,10 +80,7 @@ export function startClipboardHistory({ unlockedMinutes }: { unlockedMinutes: nu
   hs.power.on("screensDidLock", lock)
   hs.power.on("systemWillSleep", lock)
   hs.power.on("sessionDidResignActive", lock)
-  openAndRecord().catch((error) => {
-    console.error(`Clipboard history failed to start: ${error}`)
-    showBroken()
-  })
+  return openAndRecord()
 }
 
 function write({ text }: Clip, rich: Rich | null): boolean {
