@@ -2,14 +2,6 @@
 
 What to do next, one item at a time, small and well-defined items first. `CLAUDE.md` says how an item is worked. Remove completed items.
 
-## Clipboard locking and pasting
-
-* Give the unlocked history in `src/clipboard.ts` one owner for the decrypted clips, the chooser and the expiry timer. Keep the decisions about when to lock and unlock testable without Hammerspoon.
-* Invalidate a pending unlock when the Mac locks, sleeps or changes user. Test that a successful reply from the keychain after a lock leaves the history closed.
-* Keep only the change count, original app and formatting reference needed to recognize a paste from history. Read the text from the clipboard and discard the reference once the change is handled or superseded.
-* Cancel a pending paste when the history locks. Test that the delayed callback sends no keystroke after a lock.
-* Check the clipboard's change count again just before sending Command-V. Test that a copy made between choosing a clip and the timer firing is never pasted in its place.
-
 ## Levels
 
 * Give `createLevel` in `src/level.ts` one loop to handle reads and writes. Keep the existing `reading`, `change` and `watch` interface and show a turn immediately.

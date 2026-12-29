@@ -66,7 +66,7 @@ Check the API before using it, and don't carry over what you know of Hammerspoon
 
 ## Working the backlog
 
-`BACKLOG.md` is the list of what to do next. Take one item at a time, and tick it once the user has reviewed it. Each item ends with a short review of the structure with the user.
+`BACKLOG.md` is the list of what to do next. Take one item at a time, and remove it once the user has reviewed it. Each item ends with a short review of the structure with the user.
 
 ## The repo is meant to be published
 
