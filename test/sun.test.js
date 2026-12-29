@@ -1,8 +1,8 @@
-'use strict'
+"use strict"
 
-const test = require('node:test')
-const assert = require('node:assert/strict')
-const { sunElevation } = require('../out/src/sun')
+const test = require("node:test")
+const assert = require("node:assert/strict")
+const { sunElevation } = require("../out/src/sun")
 
 const greenwich = { latitude: 51.4769, longitude: 0 }
 const sydney = { latitude: -33.86, longitude: 151.21 }
@@ -27,27 +27,27 @@ function crossing(place, almanac) {
   throw new Error(`the sun never crosses the horizon near ${almanac}`)
 }
 
-test('the sun crosses the horizon within a minute of the almanac sunrise and sunset', () => {
+test("the sun crosses the horizon within a minute of the almanac sunrise and sunset", () => {
   for (const [place, almanac] of [
-    [greenwich, '2026-06-21T03:43:00Z'],
-    [greenwich, '2026-06-21T20:21:00Z'],
-    [greenwich, '2026-12-21T08:03:00Z'],
-    [greenwich, '2026-12-21T15:53:00Z'],
-    [sydney, '2026-03-19T19:57:00Z'],
-    [sydney, '2026-03-20T08:06:00Z'],
-    [reykjavik, '2026-09-01T06:10:00Z'],
-    [reykjavik, '2026-09-01T20:43:00Z'],
+    [greenwich, "2026-06-21T03:43:00Z"],
+    [greenwich, "2026-06-21T20:21:00Z"],
+    [greenwich, "2026-12-21T08:03:00Z"],
+    [greenwich, "2026-12-21T15:53:00Z"],
+    [sydney, "2026-03-19T19:57:00Z"],
+    [sydney, "2026-03-20T08:06:00Z"],
+    [reykjavik, "2026-09-01T06:10:00Z"],
+    [reykjavik, "2026-09-01T20:43:00Z"],
   ]) {
     assert.ok(minutes(crossing(place, almanac), new Date(almanac)) <= 1, `${almanac} at ${JSON.stringify(place)}`)
   }
 })
 
-test('at noon on the solstices the sun stands as high as the tilt of the earth allows', () => {
+test("at noon on the solstices the sun stands as high as the tilt of the earth allows", () => {
   const tilt = 23.44
-  assertNear(sunElevation(new Date('2026-06-21T12:02:00Z'), greenwich), 90 - greenwich.latitude + tilt, 0.1)
-  assertNear(sunElevation(new Date('2026-12-21T11:58:00Z'), greenwich), 90 - greenwich.latitude - tilt, 0.1)
+  assertNear(sunElevation(new Date("2026-06-21T12:02:00Z"), greenwich), 90 - greenwich.latitude + tilt, 0.1)
+  assertNear(sunElevation(new Date("2026-12-21T11:58:00Z"), greenwich), 90 - greenwich.latitude - tilt, 0.1)
 })
 
-test('at midnight in winter the sun is far below the horizon', () => {
-  assert.ok(sunElevation(new Date('2026-12-21T00:00:00Z'), greenwich) < -55)
+test("at midnight in winter the sun is far below the horizon", () => {
+  assert.ok(sunElevation(new Date("2026-12-21T00:00:00Z"), greenwich) < -55)
 })

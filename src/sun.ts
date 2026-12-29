@@ -6,7 +6,8 @@ export interface Place {
 const radians = (degrees: number): number => (degrees * Math.PI) / 180
 const degrees = (radians: number): number => (radians * 180) / Math.PI
 
-const julianCenturiesSince2000 = (moment: Date): number => (moment.getTime() / 86_400_000 + 2_440_587.5 - 2_451_545) / 36_525
+const julianCenturiesSince2000 = (moment: Date): number =>
+  (moment.getTime() / 86_400_000 + 2_440_587.5 - 2_451_545) / 36_525
 
 // The sun's elevation above the horizon in degrees, by NOAA's solar position equations, without refraction
 export function sunElevation(moment: Date, place: Place): number {

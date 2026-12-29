@@ -53,7 +53,7 @@ Check the API before using it, and don't carry over what you know of Hammerspoon
 - When you find out something about Hammerspoon 2 that its documentation doesn't say, or says unclearly or wrongly, a pitfall above all, add it to `docs/hs2/`. What you find out about other software goes in `docs/notes.md`.
 - Write each note in `docs/hs2/` for someone whose config, apps and devices are different. State the behavior in general, and where it was seen only under some conditions, give the condition that matters ("with the Mac awake", "this is up to the app") and not what it was tried with. Name an app, device or key only when the note is about it, or as an example that any reader would recognize.
 - Leave out what the documentation says clearly, and the history and workings of this repo: no dates, no accounts of trials, no pointers into `src/`.
-- `docs/hs2/README.md` says which version the notes are accurate for, and what an unmarked note and one marked *(source)* mean. The other files don't repeat it: a note names a version only where it differs from the README's. Say in plain words that something is unknown.
+- `docs/hs2/README.md` says which version the notes are accurate for, and what an unmarked note and one marked _(source)_ mean. The other files don't repeat it: a note names a version only where it differs from the README's. Say in plain words that something is unknown.
 - Correct or remove what turns out to be wrong, or stops being true with a new version of Hammerspoon 2.
 - When a file moves, fix what points at it: this file, `README.md` and `BACKLOG.md`.
 

@@ -1,4 +1,15 @@
-import { type Clip, clipRow, isPrivate, type Rich, richToKeep, search, searchable, type SearchableClip, type SourceApp, withClip } from "./clips"
+import {
+  type Clip,
+  clipRow,
+  isPrivate,
+  type Rich,
+  richToKeep,
+  search,
+  searchable,
+  type SearchableClip,
+  type SourceApp,
+  withClip,
+} from "./clips"
 import { type History, openHistory, randomBytesToOpen, type Reading, statsText } from "./history"
 import { showBroken } from "./overlay"
 import { drawFrom, fromHex, toHex } from "./vault"
@@ -126,7 +137,10 @@ function choose(): void {
   shown.textSize = 18
   shown.subTextSize = 14
   shown.setChoices((query) =>
-    search(unlocked?.clips ?? [], query, rowsShown).map((clip) => ({ ...clipRow(clip), image: clip.app && iconOf(clip.app) })),
+    search(unlocked?.clips ?? [], query, rowsShown).map((clip) => ({
+      ...clipRow(clip),
+      image: clip.app && iconOf(clip.app),
+    })),
   )
   shown.onQueryChange = used
   shown.onSelect = (row) => {

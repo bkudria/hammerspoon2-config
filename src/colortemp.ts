@@ -210,7 +210,8 @@ export function startColorTemperature(curve: Curve): void {
     const white = whitePoint(kelvin)
     for (const screen of hs.screen.all()) {
       const accepted = screen.setGamma(white)
-      if (!accepted && !refusing.has(screen.uuid)) console.error(`Color temperature: ${screen.name} refused its white point`)
+      if (!accepted && !refusing.has(screen.uuid))
+        console.error(`Color temperature: ${screen.name} refused its white point`)
       if (accepted) refusing.delete(screen.uuid)
       else refusing.add(screen.uuid)
     }

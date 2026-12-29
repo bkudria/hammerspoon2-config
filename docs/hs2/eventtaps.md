@@ -1,19 +1,19 @@
 # Event taps and keystrokes
 
-- `start()` takes effect at once, and reports failure only through `isEnabled()`: without the Accessibility permission it logs an error, throws nothing, and leaves the tap off *(source)*.
+- `start()` takes effect at once, and reports failure only through `isEnabled()`: without the Accessibility permission it logs an error, throws nothing, and leaves the tap off _(source)_.
 - A tap can stop itself inside its own callback, and be started again later.
 - To match a key by name, compare the event's `keyCode` with `hs.keycodes.map[name]`; `hotkeys.md` says why not to use `hs.keycodes.names`.
 
 ## Several taps
 
-- The tap started last sees an event first, whatever app started the others, and stopping a tap and starting it again puts it first *(source)*.
+- The tap started last sees an event first, whatever app started the others, and stopping a tap and starting it again puts it first _(source)_.
 
 ## Returning events from a callback
 
-- **Events returned as `[decision, events]` skip more than the tap that returned them.** They go only to the taps after it, so a tap that was started later doesn't see them either *(source)*. `keyStroke`, `keyStrokes` and an event's `post()` without an app reach every tap, the one whose callback calls them included *(source)*.
-- With more than 1000 events, none are posted, and a warning is logged. The decision still counts *(source)*.
-- An entry that isn't an event is skipped with a warning, and the rest are posted *(source)*.
-- The decision has to be a boolean here too. With anything else in its place, the handled event passes through and the returned events are still posted *(source)*.
+- **Events returned as `[decision, events]` skip more than the tap that returned them.** They go only to the taps after it, so a tap that was started later doesn't see them either _(source)_. `keyStroke`, `keyStrokes` and an event's `post()` without an app reach every tap, the one whose callback calls them included _(source)_.
+- With more than 1000 events, none are posted, and a warning is logged. The decision still counts _(source)_.
+- An entry that isn't an event is skipped with a warning, and the rest are posted _(source)_.
+- The decision has to be a boolean here too. With anything else in its place, the handled event passes through and the returned events are still posted _(source)_.
 
 ## Taps and hotkeys
 

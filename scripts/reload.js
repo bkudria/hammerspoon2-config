@@ -1,8 +1,8 @@
-'use strict'
+"use strict"
 
-const { spawnSync } = require('node:child_process')
-const { setTimeout: sleep } = require('node:timers/promises')
-const { loadOutcome } = require('./load-outcome')
+const { spawnSync } = require("node:child_process")
+const { setTimeout: sleep } = require("node:timers/promises")
+const { loadOutcome } = require("./load-outcome")
 
 const DEFAULT_TIMEOUT_SECONDS = 10
 const CALL_TIMEOUT_MS = 2_000
@@ -71,7 +71,7 @@ Options:
 
 function usageError(problem) {
   console.error(`reload: ${problem}`)
-  console.error('Run it with --help to see how it is used.')
+  console.error("Run it with --help to see how it is used.")
   process.exit(2)
 }
 
@@ -81,13 +81,15 @@ function parse(args) {
 
   while (rest.length > 0) {
     const argument = rest.shift()
-    if (argument === '--help' || argument === '-h') {
+    if (argument === "--help" || argument === "-h") {
       options.help = true
-    } else if (argument === '--timeout') {
+    } else if (argument === "--timeout") {
       const given = rest.shift()
       const seconds = Number(given)
       if (given === undefined || !Number.isFinite(seconds) || seconds <= 0) {
-        usageError(`--timeout needs a number of seconds above 0, and got ${given === undefined ? 'nothing' : `"${given}"`}`)
+        usageError(
+          `--timeout needs a number of seconds above 0, and got ${given === undefined ? "nothing" : `"${given}"`}`,
+        )
       }
       options.timeoutSeconds = seconds
     } else {
@@ -111,27 +113,28 @@ async function main(timeoutSeconds) {
   function hs2(javascript) {
     // spawnSync takes a timeout of 0 to mean no timeout at all
     const timeout = Math.max(1, Math.ceil(Math.min(CALL_TIMEOUT_MS, timeLeft())))
-    const { status, stdout, stderr, error } = spawnSync('hs2', ['--no-prompt'], {
+    const { status, stdout, stderr, error } = spawnSync("hs2", ["--no-prompt"], {
       input: `${javascript}\n`,
-      encoding: 'utf8',
+      encoding: "utf8",
       timeout,
     })
-    if (error?.code === 'ETIMEDOUT') return { ok: false, stderr: `hs2 gave no answer within ${timeout / 1000} seconds.` }
+    if (error?.code === "ETIMEDOUT")
+      return { ok: false, stderr: `hs2 gave no answer within ${timeout / 1000} seconds.` }
     if (error) return { ok: false, stderr: error.message }
     return { ok: status === 0, stdout, stderr }
   }
 
-  const last = hs2('hs.consoleHistory().at(-1)?.sequence ?? 0')
-  if (!last.ok) giveUp('Could not reach Hammerspoon 2.', last.stderr)
+  const last = hs2("hs.consoleHistory().at(-1)?.sequence ?? 0")
+  if (!last.ok) giveUp("Could not reach Hammerspoon 2.", last.stderr)
   const since = Number(last.stdout)
 
   // hs.reload() ends the runtime before hs2 gets its answer, so a timer starts it.
-  const request = hs2('void hs.timer.doAfter(0.1, () => hs.reload())')
-  if (!request.ok) giveUp('Could not ask Hammerspoon 2 to reload.', request.stderr)
+  const request = hs2("void hs.timer.doAfter(0.1, () => hs.reload())")
+  if (!request.ok) giveUp("Could not ask Hammerspoon 2 to reload.", request.stderr)
 
   let history
-  let outcome = { status: 'loading' }
-  while (outcome.status === 'loading' && timeLeft() > 0) {
+  let outcome = { status: "loading" }
+  while (outcome.status === "loading" && timeLeft() > 0) {
     await sleep(Math.min(POLL_MS, timeLeft()))
     if (timeLeft() <= 0) break
 
@@ -139,18 +142,18 @@ async function main(timeoutSeconds) {
     if (history.ok) outcome = loadOutcome(JSON.parse(history.stdout))
   }
 
-  if (outcome.status === 'loaded') {
-    console.log('Hammerspoon 2 loaded the config.')
-  } else if (outcome.status === 'loadedWithErrors') {
-    console.error('Hammerspoon 2 loaded the config with errors.')
-    console.error(outcome.errors.join('\n'))
+  if (outcome.status === "loaded") {
+    console.log("Hammerspoon 2 loaded the config.")
+  } else if (outcome.status === "loadedWithErrors") {
+    console.error("Hammerspoon 2 loaded the config with errors.")
+    console.error(outcome.errors.join("\n"))
     process.exit(3)
-  } else if (outcome.status === 'failed') {
-    giveUp('Hammerspoon 2 failed to load the config.', outcome.errors.join('\n'))
+  } else if (outcome.status === "failed") {
+    giveUp("Hammerspoon 2 failed to load the config.", outcome.errors.join("\n"))
   } else {
     giveUp(
       `Hammerspoon 2 did not finish loading the config within ${timeoutSeconds} seconds.`,
-      history && !history.ok ? history.stderr : '',
+      history && !history.ok ? history.stderr : "",
     )
   }
 }

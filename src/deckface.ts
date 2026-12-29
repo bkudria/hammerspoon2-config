@@ -73,7 +73,12 @@ const whole: Layout = {
 }
 
 // Drawn from a left edge that can lie outside the canvas, so that each part of the strip can show its share of the whole
-function meter(view: DialView, { width, margin, label, value, bar }: Layout, palette: Palette, left = 0): HSCanvasElement[] {
+function meter(
+  view: DialView,
+  { width, margin, label, value, bar }: Layout,
+  palette: Palette,
+  left = 0,
+): HSCanvasElement[] {
   const x = left + margin
   const w = width - 2 * margin
   const barAcross = (across: number, hex: string): HSCanvasElement => block(hex, { x, w: across, ...bar })

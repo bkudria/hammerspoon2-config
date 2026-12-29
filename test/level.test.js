@@ -1,17 +1,17 @@
-'use strict'
+"use strict"
 
-const test = require('node:test')
-const assert = require('node:assert/strict')
-const { setImmediate: settle } = require('node:timers/promises')
-const { createLevel, turned } = require('../out/src/level')
+const test = require("node:test")
+const assert = require("node:assert/strict")
+const { setImmediate: settle } = require("node:timers/promises")
+const { createLevel, turned } = require("../out/src/level")
 
-test('turning moves the value, and stops at 0 and 100', () => {
+test("turning moves the value, and stops at 0 and 100", () => {
   assert.deepEqual(turned({ value: 50 }, 5), { value: 55 })
   assert.deepEqual(turned({ value: 98 }, 5), { value: 100 })
   assert.deepEqual(turned({ value: 3 }, -5), { value: 0 })
 })
 
-test('turning up unmutes, and turning down leaves it muted', () => {
+test("turning up unmutes, and turning down leaves it muted", () => {
   assert.deepEqual(turned({ value: 40, muted: true }, 5), { value: 45, muted: false })
   assert.deepEqual(turned({ value: 40, muted: true }, -5), { value: 35, muted: true })
 })
@@ -33,30 +33,30 @@ function slowDevice(value) {
 }
 
 async function watched(device, options = {}) {
-  const level = createLevel({ name: 'Test', read: device.read, write: device.write, observe: () => {}, ...options })
+  const level = createLevel({ name: "Test", read: device.read, write: device.write, observe: () => {}, ...options })
   const shown = []
   level.watch(() => shown.push(level.reading()?.value ?? null))
   await settle()
   return { level, shown }
 }
 
-test('a level has no reading until it is watched, and then the one its device gives', async () => {
+test("a level has no reading until it is watched, and then the one its device gives", async () => {
   const device = slowDevice(80)
-  const level = createLevel({ name: 'Test', read: device.read, write: device.write, observe: () => {} })
+  const level = createLevel({ name: "Test", read: device.read, write: device.write, observe: () => {} })
   assert.equal(level.reading(), null)
   level.watch(() => {})
   await settle()
   assert.deepEqual(level.reading(), { value: 80 })
 })
 
-test('a level starts observing its device once, with its first listener', async () => {
+test("a level starts observing its device once, with its first listener", async () => {
   let observed = 0
   const { level } = await watched(slowDevice(80), { observe: () => observed++ })
   level.watch(() => {})
   assert.equal(observed, 1)
 })
 
-test('quick turns show at once, and are written as the first and then the last', async () => {
+test("quick turns show at once, and are written as the first and then the last", async () => {
   const device = slowDevice(80)
   const { level, shown } = await watched(device)
   level.change(-5)
@@ -74,7 +74,7 @@ test('quick turns show at once, and are written as the first and then the last',
   assert.deepEqual(shown, [80, 75, 70, 65])
 })
 
-test('after a write, the level shows what the device kept', async () => {
+test("after a write, the level shows what the device kept", async () => {
   const device = slowDevice(80)
   const { level } = await watched(device)
   level.change(5)
@@ -84,7 +84,7 @@ test('after a write, the level shows what the device kept', async () => {
   assert.deepEqual(level.reading(), { value: 80 })
 })
 
-test('a change made elsewhere is shown, and one that changes nothing tells nobody', async () => {
+test("a change made elsewhere is shown, and one that changes nothing tells nobody", async () => {
   const device = slowDevice(80)
   let changed
   const { shown } = await watched(device, { observe: (refresh) => (changed = refresh) })
@@ -96,7 +96,7 @@ test('a change made elsewhere is shown, and one that changes nothing tells nobod
   assert.deepEqual(shown, [80, 30])
 })
 
-test('a change made elsewhere does not move a value that is being turned', async () => {
+test("a change made elsewhere does not move a value that is being turned", async () => {
   const device = slowDevice(80)
   let changed
   const { level } = await watched(device, { observe: (refresh) => (changed = refresh) })
@@ -106,42 +106,42 @@ test('a change made elsewhere does not move a value that is being turned', async
   assert.deepEqual(level.reading(), { value: 75 })
 })
 
-test('a write that fails is reported, and the level goes back to what the device has', async () => {
+test("a write that fails is reported, and the level goes back to what the device has", async () => {
   const device = slowDevice(80)
   const failures = []
   const { level } = await watched(device, { reportFailure: (message) => failures.push(message) })
   level.change(-5)
-  device.finish[0](new Error('no answer'))
+  device.finish[0](new Error("no answer"))
   await settle()
   assert.deepEqual(level.reading(), { value: 80 })
-  assert.deepEqual(failures, ['Could not set Test: Error: no answer'])
+  assert.deepEqual(failures, ["Could not set Test: Error: no answer"])
 
   level.change(-5)
   assert.deepEqual(device.written, [75, 75])
 })
 
-test('a read that fails is reported, and leaves no reading', async () => {
+test("a read that fails is reported, and leaves no reading", async () => {
   const failures = []
   const device = slowDevice(80)
   device.read = async () => {
-    throw new Error('gone')
+    throw new Error("gone")
   }
   const { level } = await watched(device, { reportFailure: (message) => failures.push(message) })
   assert.equal(level.reading(), null)
-  assert.deepEqual(failures, ['Could not read Test: Error: gone'])
+  assert.deepEqual(failures, ["Could not read Test: Error: gone"])
 })
 
-test('turning a device without the value writes nothing', async () => {
+test("turning a device without the value writes nothing", async () => {
   const device = slowDevice(null)
   const { level } = await watched(device)
   level.change(5)
   assert.deepEqual(device.written, [])
 })
 
-test('a listener that throws does not keep the others from hearing', async () => {
+test("a listener that throws does not keep the others from hearing", async () => {
   const device = slowDevice(80)
   const level = createLevel({
-    name: 'Test',
+    name: "Test",
     read: device.read,
     write: device.write,
     observe: () => {},
@@ -149,14 +149,14 @@ test('a listener that throws does not keep the others from hearing', async () =>
   })
   let heard = 0
   level.watch(() => {
-    throw new Error('listener')
+    throw new Error("listener")
   })
   level.watch(() => heard++)
   await settle()
   assert.equal(heard, 1)
 })
 
-test('a read that keeps failing is reported once, and again only after one that worked', async () => {
+test("a read that keeps failing is reported once, and again only after one that worked", async () => {
   const failures = []
   const device = slowDevice(80)
   let works = false
@@ -164,7 +164,7 @@ test('a read that keeps failing is reported once, and again only after one that 
   const { level } = await watched(
     {
       read: async () => {
-        if (!works) throw new Error('gone')
+        if (!works) throw new Error("gone")
         return device.read()
       },
       write: device.write,

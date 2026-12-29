@@ -3,9 +3,7 @@
     // Target modern JavaScript
     "target": "ES2025",
     "module": "commonjs",
-    "lib": [
-      "ES2025"
-    ],
+    "lib": ["ES2025"],
     // Output directory for compiled JavaScript
     "outDir": "./out",
     // init.js requires the compiled files as they stand, so a failed build must leave them alone
@@ -27,13 +25,7 @@
     "types": []
   },
   // The first pattern takes in config.ts and the hammerspoon.d.ts symlinked next to it
-  "include": [
-    "*.ts",
-    "src/**/*.ts"
-  ],
+  "include": ["*.ts", "src/**/*.ts"],
   // Exclude output and dependencies
-  "exclude": [
-    "node_modules",
-    "out"
-  ]
+  "exclude": ["node_modules", "out"]
 }

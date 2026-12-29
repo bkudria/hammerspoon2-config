@@ -159,7 +159,10 @@ export function startDeck(layers: Layer[]): void {
   let shownBacklight: number | null = null
   const shown = new Map<Slot, string>()
 
-  const canvases = { key: hs.canvas.create({ x: 0, y: 0, ...button }), dial: hs.canvas.create({ x: 0, y: 0, ...segment }) }
+  const canvases = {
+    key: hs.canvas.create({ x: 0, y: 0, ...button }),
+    dial: hs.canvas.create({ x: 0, y: 0, ...segment }),
+  }
   const find = (slot: Slot): Answer | null => answerFor(active, slot)
   const controlOf = (slot: Slot): Dial | null => find(slot)?.control ?? null
   const logLayers = (): void => log(`layers ${active.map(({ name }) => name).join(", ") || "none"}`)
@@ -254,7 +257,9 @@ export function startDeck(layers: Layer[]): void {
 
     connected
       .onButton((_, key, isDown) => handle(`key ${key as KeyNumber}`, isDown ? "pressed" : "released"))
-      .onEncoder((_, dial, isDown, left, right) => handle(`dial ${dial as DialNumber}`, dialGesture(isDown, left, right)))
+      .onEncoder((_, dial, isDown, left, right) =>
+        handle(`dial ${dial as DialNumber}`, dialGesture(isDown, left, right)),
+      )
       .onScreen((_, touch, x) => {
         log(`strip ${touch} above dial ${touchedDial(x)}`)
         touched.show(true, held.size > 0)

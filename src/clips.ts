@@ -93,7 +93,10 @@ export function clipRow(clip: Clip): { text: string; subText: string; clip: Clip
   const lines = trimmed.split("\n").length
   return {
     // Cut before the spaces are collapsed too, as a clip can be very long
-    text: trimmed.slice(0, 10 * rowLength).replace(/\s+/g, " ").slice(0, rowLength),
+    text: trimmed
+      .slice(0, 10 * rowLength)
+      .replace(/\s+/g, " ")
+      .slice(0, rowLength),
     subText: [
       ...(clip.app ? [clip.app.name] : []),
       copiedAt.format(clip.at),

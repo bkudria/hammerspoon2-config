@@ -11,9 +11,9 @@
 
 - When `bind` returns `null`, the console has the reason. "Failed to register hotkey (error -9878)" means that Hammerspoon 2 has already bound the combination.
 - A reload releases every key before the new config runs.
-- `hs.hotkey.createModal` does nothing about keys that aren't its own: they reach the app in front, and don't close the modal *(source)*. Catching them takes an event tap.
+- `hs.hotkey.createModal` does nothing about keys that aren't its own: they reach the app in front, and don't close the modal _(source)_. Catching them takes an event tap.
 
 ## Key names
 
-- `hs.keycodes.names` can't tell whether a key is the one a config names. It gives one name for each code, and a key can have several: `map` has both `` "`" `` and `"grave"` for code 50, and `names[50]` is `` "`" ``. Look the config's name up in `map` instead, and compare codes.
-- The two can also disagree by layout. On AZERTY, `map["1"]` is the key in the US position of `1`, and `names` gives the character that key types *(source)*.
+- `hs.keycodes.names` can't tell whether a key is the one a config names. It gives one name for each code, and a key can have several: `map` has both ``"`"`` and `"grave"` for code 50, and `names[50]` is ``"`"``. Look the config's name up in `map` instead, and compare codes.
+- The two can also disagree by layout. On AZERTY, `map["1"]` is the key in the US position of `1`, and `names` gives the character that key types _(source)_.

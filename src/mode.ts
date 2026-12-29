@@ -9,9 +9,12 @@ const modes = {
 export type Mode = keyof typeof modes
 
 export function dimmingScript(mode: Mode): string {
-  return ['tell application "HazeOver"', "set enabled to true", `set intensity to ${modes[mode].dimming}`, "end tell"].join(
-    "\n",
-  )
+  return [
+    'tell application "HazeOver"',
+    "set enabled to true",
+    `set intensity to ${modes[mode].dimming}`,
+    "end tell",
+  ].join("\n")
 }
 
 const setting = "mode"

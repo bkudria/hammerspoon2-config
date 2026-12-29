@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "description": "A Hammerspoon 2 configuration, written in TypeScript.",
+  "keywords": [],
+  "license": "MIT",
+  "author": "Benjamin Kudria",
   "scripts": {
     "build": "tsc",
     "clean": "rm -rf out",
@@ -11,13 +14,10 @@
     "test": "npm run build && node --test test/",
     "watch": "tsc --watch"
   },
-  "keywords": [],
-  "author": "Benjamin Kudria",
-  "license": "MIT",
-  "devDependencies": {
-    "typescript": "^7.1.2"
-  },
   "dependencies": {
     "tweetnacl": "1.0.3"
+  },
+  "devDependencies": {
+    "typescript": "^7.1.2"
   }
 }

@@ -80,14 +80,14 @@ This config is made for one person's Mac. To use it on another, look at these:
 
 ## Commands
 
-| Command | What it does |
-| --- | --- |
-| `npm run build` | Compiles the TypeScript into `out/`. A build that fails type-checking writes nothing. |
-| `npm run reload` | Builds, reloads Hammerspoon 2, and reports a config that failed to load, or that loaded with errors. |
-| `npm test` | Builds, then runs the tests. |
-| `npm run watch` | Recompiles on save. |
-| `npm run logs-tail` | Prints the history of Hammerspoon 2's console, one JSON object to a line. |
-| `npm run clean` | Removes `out/`. |
+| Command             | What it does                                                                                         |
+| ------------------- | ---------------------------------------------------------------------------------------------------- |
+| `npm run build`     | Compiles the TypeScript into `out/`. A build that fails type-checking writes nothing.                |
+| `npm run reload`    | Builds, reloads Hammerspoon 2, and reports a config that failed to load, or that loaded with errors. |
+| `npm test`          | Builds, then runs the tests.                                                                         |
+| `npm run watch`     | Recompiles on save.                                                                                  |
+| `npm run logs-tail` | Prints the history of Hammerspoon 2's console, one JSON object to a line.                            |
+| `npm run clean`     | Removes `out/`.                                                                                      |
 
 ## Layout
 
