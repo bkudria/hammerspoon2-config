@@ -1,4 +1,3 @@
-import { appForBundleID } from "../apps"
 import { everyMinute } from "../clock"
 import { backlight, buttonSize, type Drawing, drawings, segment, touchedDial } from "./deckface"
 import {
@@ -21,9 +20,9 @@ import {
 import type { Style } from "./gruvbox"
 import type { Level } from "./level"
 import { brightness, contrast } from "./lunar"
-import { onModeChange, savedMode } from "../mode"
 import { createOwnState, type OwnStateKeeper } from "./ownstate"
 import { reportError } from "../report"
+import { followSurroundings, surroundings } from "./surroundings"
 
 interface DeckInteraction {
   gesture: (slot: Slot, gesture: Gesture) => void
@@ -179,12 +178,11 @@ function followPower(state: OwnStateKeeper): void {
 
 // Gives a Stream Deck Plus the layers' controls, whenever one is connected
 export function startDeck(listed: Layer[]): void {
-  const frontApp = appForBundleID(hs.application.frontmost()?.bundleID ?? null)
   const state = createOwnState(() => {
     update(state.current())
     show()
   })
-  const layers = createLayers(listed, { app: frontApp, mode: savedMode(), ...state.current() })
+  const layers = createLayers(listed, { ...surroundings(), ...state.current() })
   const display = createDisplay()
   let device: HSStreamDeckDevice | null = null
   let style: Style = hs.hostinfo.interfaceStyle()
@@ -208,8 +206,7 @@ export function startDeck(listed: Layer[]): void {
     logLayers(layers.active())
     show()
   }
-  hs.application.on("didActivate", (app) => update({ app: appForBundleID(app?.bundleID ?? null) }))
-  onModeChange((mode) => update({ mode }))
+  followSurroundings(update)
   hs.hostinfo.on("interfaceStyle", () => {
     style = hs.hostinfo.interfaceStyle()
     show()

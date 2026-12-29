@@ -16,12 +16,15 @@ export interface OwnState {
   dark: boolean
 }
 
-// What a layer's condition can ask about
-export interface DeckState extends OwnState {
+// What the deck follows outside itself
+export interface Surroundings {
   // The app in front, when it is one of the listed apps
   app: App | null
   mode: Mode | null
 }
+
+// What a layer's condition can ask about
+export type DeckState = OwnState & Surroundings
 
 export interface Button {
   label: string
