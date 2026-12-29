@@ -1,4 +1,5 @@
 import { createLevel, type Level, type Reading } from "./level"
+import { createListener } from "./listener"
 import { createQueue } from "./queue"
 
 type Property = "brightness" | "contrast"
@@ -57,32 +58,24 @@ function refreshAll(property: Property): void {
 
 // What it prints is scaled to each screen's own range, so it only says when to read the values again.
 // It starts by printing every value, and a command run before that can be given those lines as its answer.
-function listen(): void {
-  void inTurn(
-    () =>
-      new Promise<void>((started) => {
-        let printed = false
-        const read = createOutputReader(() => {
-          printed = true
-          started()
-        }, refreshAll)
-
-        const onOutput = (stream: string, data: string): void => {
-          if (stream === "stdout") read(data)
-        }
-
-        const onTermination = (exitCode: number, exitReason: string, error?: string): void => {
-          started()
-          // Once for each time Lunar goes away, and not for each try while it is gone
-          if (printed) console.error(`Lunar stopped reporting changes: ${error ?? `${exitReason} ${exitCode}`}`)
-          hs.timer.doAfter(retrySeconds, listen)
-        }
-
-        hs.task.create(lunar, ["listen", "--json"], onTermination, null, onOutput).start()
-        hs.timer.doAfter(answerSeconds, () => started())
-      }),
-  )
-}
+const listen = createListener({
+  start: (onOutput, onExit) => {
+    const onTermination = (exitCode: number, exitReason: string, error?: string): void =>
+      onExit(error ?? `${exitReason} ${exitCode}`)
+    const task = hs.task.create(lunar, ["listen", "--json"], onTermination, null, (stream, data) => {
+      if (stream === "stdout") onOutput(data)
+    })
+    task.start()
+    // The command is a script, and stopping it alone would leave the program that it runs
+    return { stop: () => task.terminateProcessGroup() }
+  },
+  reader: (onWholeLine) => createOutputReader(onWholeLine, refreshAll),
+  inTurn,
+  after: (seconds, action) => hs.timer.doAfter(seconds, action),
+  answerSeconds,
+  retrySeconds,
+  onLost: (reason) => console.error(`Lunar stopped reporting changes: ${reason}`),
+})
 
 let listening = false
 

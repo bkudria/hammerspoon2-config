@@ -4,7 +4,6 @@ What to do next, one item at a time, small and well-defined items first. `CLAUDE
 
 ## Fixes
 
-- When Lunar's listener times out before its first whole line, stop it and wait for it to exit before letting queued commands run. Retry the listener separately.
 - In `startModules`, check whether a starter returned a promise. A synchronous starter that happens to return a truthy value should count as started.
 - Give a failed module start a distinct result type. Throwing or rejecting with `undefined` must still count as a failure.
 
@@ -12,7 +11,6 @@ What to do next, one item at a time, small and well-defined items first. `CLAUDE
 
 - Test a clipboard change partway through recording a copy, including a replacement marked private.
 - Test a clipboard change between choosing a history entry and sending the paste, from writing the clip through handling the change and the delayed keystroke.
-- Test Lunar's listener and command queue together through startup, a partial first line, timeout, termination and recovery.
 - Strengthen the startup order test to check each module's result. Its two successful callbacks return the numbers from `Array.push`, and the test currently misses their failures.
 - Test both a synchronous throw and a rejected promise with `undefined` as the reason.
 - Feed the messages from `reportStartup` directly into `loadOutcome` and check the reload result for modules that finish or fail after the config loads.
