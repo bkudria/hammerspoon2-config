@@ -2,10 +2,6 @@
 
 What to do next, one item at a time, small and well-defined items first. `CLAUDE.md` says how an item is worked. Remove completed items in the same commit that completes them.
 
-## Shared code and tooling
-
-- Give startup and the reload script structured events for pending, successful and failed module starts so the script can recognize them independently of the console wording.
-
 ## Snippets
 
 - Warn when one snippet key is a prefix of another. With `sig` and `sig2`, typing `sig` expands it before the `2` can be typed.
