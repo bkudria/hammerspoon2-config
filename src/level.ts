@@ -30,11 +30,34 @@ export function turned(reading: Reading, by: number): Reading {
 
 const same = (a: Reading | null, b: Reading | null): boolean => a?.value === b?.value && a?.muted === b?.muted
 
-function callListener(name: string, listener: () => void, reportFailure: (message: string) => void): void {
-  try {
-    listener()
-  } catch (error) {
-    reportFailure(`A listener of ${name} failed: ${error}`)
+interface Audience {
+  // Answers whether it is the first
+  add: (listener: () => void) => boolean
+  // Calls the listeners when the reading is not the one they were last told of
+  tell: () => void
+}
+
+function createAudience(
+  name: string,
+  reading: () => Reading | null,
+  reportFailure: (message: string) => void,
+): Audience {
+  const listeners: (() => void)[] = []
+  let told: Reading | null = null
+
+  return {
+    add: (listener) => listeners.push(listener) === 1,
+    tell: () => {
+      if (same(told, reading())) return
+      told = reading()
+      for (const listener of listeners) {
+        try {
+          listener()
+        } catch (error) {
+          reportFailure(`A listener of ${name} failed: ${error}`)
+        }
+      }
+    },
   }
 }
 
@@ -77,21 +100,14 @@ function reportingDevice({ name, read, write }: Source, reportFailure: (message:
 export function createLevel(source: Source): Level {
   const { name, observe, reportFailure = reportError } = source
   const device = reportingDevice(source, reportFailure)
-  const listeners: (() => void)[] = []
   let actual: Reading | null = null
   let target: Reading | null = null
-  let told: Reading | null = null
   let writing = false
   let refreshing = false
   let refreshAgain = false
 
   const reading = (): Reading | null => target ?? actual
-
-  const tell = (): void => {
-    if (same(told, reading())) return
-    told = reading()
-    for (const listener of listeners) callListener(name, listener, reportFailure)
-  }
+  const { add, tell } = createAudience(name, reading, reportFailure)
 
   const refresh = async (): Promise<void> => {
     refreshAgain = true
@@ -135,8 +151,7 @@ export function createLevel(source: Source): Level {
       void writeTarget()
     },
     watch: (listener) => {
-      listeners.push(listener)
-      if (listeners.length > 1) return
+      if (!add(listener)) return
       observe(() => void refresh())
       void refresh()
     },

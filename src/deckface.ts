@@ -1,4 +1,4 @@
-import type { Dial, Key } from "./deck"
+import type { Dial, Key } from "./decklayers"
 import { gruvbox, type Palette, type Style } from "./gruvbox"
 import type { Reading } from "./level"
 
