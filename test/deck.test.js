@@ -4,7 +4,7 @@ const test = require("node:test")
 const assert = require("node:assert/strict")
 const { setImmediate: settle } = require("node:timers/promises")
 const { createDeckInteraction, soon } = require("../out/src/deck/deck")
-const { bindingFor, createGestureHandler } = require("../out/src/deck/decklayers")
+const { bindingFor, createGestureHandler, createLayers } = require("../out/src/deck/decklayers")
 const { createOwnState } = require("../out/src/deck/ownstate")
 const { createTestClock } = require("./support/test-clock")
 
@@ -101,10 +101,11 @@ test("a run that throws is reported, and does not keep the next from running", a
   assert.deepEqual(failures, ["oops", "oops"])
 })
 
-// The interaction with a deck whose button 1 opens a menu, which lists buttons 1 and 2 and covers the rest
+// The interaction with a deck whose button 1 opens a menu, which lists buttons 1 and 2 and covers the rest.
+// As on the real deck, the layers learn of a change only when the state tells of it.
 function menuInteraction() {
   const clock = createTestClock()
-  const state = createOwnState(() => {}, clock.now, clock.after)
+  const state = createOwnState(() => layers.update(state.current()), clock.now, clock.after)
   const pressed = []
   const press = (name) => () => pressed.push(name)
   const base = {
@@ -114,11 +115,13 @@ function menuInteraction() {
   }
   const menu = {
     name: "menu",
+    when: (deck) => deck.menu === "sessions",
     buttons: { 1: { label: "First", press: press("first") }, 2: { label: "Second", press: press("second") } },
     covers: ["buttons"],
   }
+  const layers = createLayers([menu, base], state.current())
   const handler = createGestureHandler(
-    (slot) => bindingFor(state.current().menu ? [menu, base] : [base], slot),
+    (slot) => bindingFor(layers.active(), slot, layers.state()),
     () => {},
   )
   const { gesture } = createDeckInteraction(handler, state)
@@ -126,7 +129,7 @@ function menuInteraction() {
     gesture(slot, "pressed")
     gesture(slot, "released")
   }
-  return { gesture, tap, open: () => state.current().menu, pressed }
+  return { gesture, tap, open: () => state.current().menu, pressed, passWithTimersLate: clock.passWithTimersLate }
 }
 
 test("pressing a button that names a menu opens it, and letting go leaves it open", () => {
@@ -173,4 +176,23 @@ test("the dials leave an open menu open", () => {
   tap(dial(1))
   gesture(dial(1), "turned right")
   assert.equal(open(), "sessions")
+})
+
+test("a menu whose minute has passed answers to no press, even when its timer is late", () => {
+  const { tap, open, pressed, passWithTimersLate } = menuInteraction()
+  tap(button(1))
+  passWithTimersLate(61)
+  tap(button(1))
+  assert.deepEqual(pressed, [])
+  assert.equal(open(), "sessions")
+})
+
+test("a button held in a menu keeps the menu open, however late the timers are", () => {
+  const { gesture, tap, open, pressed, passWithTimersLate } = menuInteraction()
+  tap(button(1))
+  gesture(button(2), "pressed")
+  passWithTimersLate(61)
+  gesture(button(2), "released")
+  assert.equal(open(), "sessions")
+  assert.deepEqual(pressed, ["second"])
 })

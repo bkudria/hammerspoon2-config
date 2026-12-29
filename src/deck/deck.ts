@@ -42,6 +42,8 @@ export function createDeckInteraction(handler: GestureHandler, state: OwnStateKe
 
   return {
     gesture: (slot, gesture) => {
+      // A late timer can have left a menu open past its minute
+      state.refresh()
       const control = handler.handle(slot, gesture)?.control
       touch()
       if (control?.level && gesture.startsWith("turned")) state.turn(control)

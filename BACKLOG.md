@@ -15,7 +15,6 @@ The deck is to stay quiet, showing less and shining less, until it is touched or
 
 - Read the clock once in `createOwnState` for each update. Work out the current state and the next timer from that same instant, so a blink boundary cannot fall between the two calculations.
 - Pass the deck's state, including the dial being turned, directly to the layers and the drawing code. Remove the separate lookup of `turned()` so the picture and the active layers agree.
-- Refresh the deck's state before resolving a new gesture, so a late timer can't give a press to an expired menu. A held control keeps its original binding.
 - Keep a press on the dash for unknown sessions from opening a menu that stays empty after iTerm answers. Make the dash informational or wait for the first successful reading before assigning buttons.
 - If a press on the dash is remembered, give the sessions menu three states, `closed`, `waiting` and `pinned`. An empty first reading closes the menu. Once buttons are assigned, keep their places through a failed reading until the menu closes.
 - Settle on the deck how the clock looks when quiet. It starts as the time alone, in the color of the text.
@@ -90,7 +89,6 @@ The history holds text and its formatting. What it could do next:
 - Interrupt a snippet's clipboard write with another copy, including before the first read of the new count. Check that restoration leaves that copy alone.
 - Exercise the Hyper bindings listed in `config.ts`, including the actions reached through its menus.
 - Test the configured deck layers together, including which layer wins when several give a backlight, a strip or a binding for the same control.
-- Open the configured sessions menu, advance the clock past a minute without firing timers and press button 1. Check that the press doesn't jump to the old session.
 - Press the sessions tile while the list is unknown, then supply a successful reading and check that the sessions can be reached.
 - Open the sessions menu, lose the session list and restore it in a different order of urgency. Check that each session keeps its original button until the menu closes.
 - Replay a sequence of deck events with explicit times through `advance` and `sample`. Skip past several deadlines in one step and check the resulting state, both blink rates and the next deadline without running timers.
