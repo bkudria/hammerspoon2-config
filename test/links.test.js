@@ -2,7 +2,7 @@
 
 const test = require("node:test")
 const assert = require("node:assert/strict")
-const { backgroundTabScript, fileTabScript, openInTab, openOnceStarted } = require("../out/src/apps/chrome")
+const { backgroundTabScript, fileTabScript, openInTab, openOnceStarted } = require("../out/src/links")
 
 const lines = (script) =>
   script

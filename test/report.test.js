@@ -2,7 +2,7 @@
 
 const test = require("node:test")
 const assert = require("node:assert/strict")
-const { openOnceStarted } = require("../out/src/apps/chrome")
+const { openOnceStarted } = require("../out/src/links")
 const { runAction } = require("../out/src/hyper")
 const { runButton } = require("../out/src/remote")
 
