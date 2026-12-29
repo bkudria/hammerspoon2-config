@@ -37,11 +37,6 @@ What to do next, one item at a time, small and well-defined items first. `CLAUDE
 - Extract the repeated work of scheduling, replacing and cancelling a one-shot timer into a small `createDelay` helper. Keep the rules for expiry, restoration and scheduling in their respective features.
 - Give startup and the reload script structured events for pending, successful and failed module starts so the script can recognize them independently of the console wording.
 
-## Documentation
-
-- In the README's instructions for disabling clipboard history, include removing its import from `config.ts`. Unused imports fail the build.
-- Align the README and spec with the formatting limit in `richToKeep`. It counts 1,000,000 UTF-16 code units across HTML and RTF, which can occupy more than 1 MB.
-
 ## File layout
 
 - Group the clipboard history, clip index, unlocked session, paste, vault and NaCl modules under `src/clipboard/`.
