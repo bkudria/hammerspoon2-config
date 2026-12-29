@@ -19,7 +19,6 @@ What to do next, one item at a time, small and well-defined items first. `CLAUDE
 - Give clips with equal timestamps a consistent order. Test that reopening the history preserves the order seen while recording.
 - Describe the formatting count in `statsText` as stored formatting records. Test two copies of a clip that share one record.
 - Skip reading HTML and RTF when the clipboard has no text. Keep the final change-count check before recording.
-- Write a clip and any new formatting in one SQLite transaction. Test that a failed clip insert leaves no orphaned formatting and that the next copy still succeeds.
 
 The history holds text and its formatting. What it could do next:
 

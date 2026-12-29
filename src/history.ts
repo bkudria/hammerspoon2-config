@@ -96,6 +96,20 @@ function readClips(
   return { clips, unreadable }
 }
 
+// Keeps all of what the changes write, or none of it when they fail
+function inTransaction<T>(database: DatabaseSync, changes: () => T): T {
+  database.exec("begin")
+  try {
+    const result = changes()
+    database.exec("commit")
+    return result
+  } catch (error) {
+    // SQLite ends the transaction itself after some errors, such as a full disk
+    if (database.isTransaction) database.exec("rollback")
+    throw error
+  }
+}
+
 const statsQuery = `
   select
     (select count(*) from clips) as clips,
@@ -103,6 +117,48 @@ const statsQuery = `
     (select count(*) from sessions) as sessions,
     (select page_count * page_size from pragma_page_count, pragma_page_size) as bytes
 `
+
+interface Session {
+  record: History["record"]
+  // The session's key, or null for another session
+  keyOf: (session: number) => Uint8Array | null
+}
+
+// The clips that this run of the config records, under a key of their own. The session is in the file from its first
+// clip on.
+function createSession(database: DatabaseSync, publicKey: Uint8Array, random: RandomBytes): Session {
+  const { key, sealedKey } = startSession(publicKey, random)
+  const addSession = database.prepare("insert into sessions(sealed_key) values (?)")
+  const addClip = database.prepare("insert into clips values (?, ?, ?)")
+  const addRich = database.prepare("insert into rich values (?, ?, ?)")
+  let current: number | null = null
+  let nextPlace = 0
+
+  // Clips and their formatting share one count of places, since a place must not be used twice with the same key,
+  // not even after what it was used for was rolled back
+  const store = (statement: StatementSync, session: number, value: unknown): { session: number; place: number } => {
+    const place = nextPlace
+    nextPlace += 1
+    statement.run(session, place, encrypt(key, place, JSON.stringify(value)))
+    return { session, place }
+  }
+
+  return {
+    record: (clip, rich) => {
+      if (clip.text.trim() === "") return null
+      const stored = inTransaction(database, () => {
+        const session = current ?? Number(addSession.run(sealedKey).lastInsertRowid)
+        const recorded = rich ? { ...clip, rich: store(addRich, session, rich) } : clip
+        store(addClip, session, recorded)
+        return { session, recorded }
+      })
+      // Only now, as a rollback takes a new session with it
+      current = stored.session
+      return stored.recorded
+    },
+    keyOf: (session) => (session === current ? key : null),
+  }
+}
 
 export function openHistory(
   path: string,
@@ -112,41 +168,20 @@ export function openHistory(
   const database = new Database(path)
   database.exec(schema)
   const publicKey = publicKeyOf(database, random, keepPrivateKey)
-  const { key, sealedKey } = startSession(publicKey, random)
-
-  const addSession = database.prepare("insert into sessions(sealed_key) values (?)")
-  const addClip = database.prepare("insert into clips values (?, ?, ?)")
-  const addRich = database.prepare("insert into rich values (?, ?, ?)")
+  const { record, keyOf } = createSession(database, publicKey, random)
   const findRich = database.prepare("select box from rich where session = ? and place = ?")
-  let session: number | null = null
-  let nextPlace = 0
-
-  // Clips and their formatting share one count of places, since a place must not be used twice with the same key
-  const store = (statement: StatementSync, value: unknown): { session: number; place: number } => {
-    session ??= Number(addSession.run(sealedKey).lastInsertRowid)
-    const place = nextPlace
-    nextPlace += 1
-    statement.run(session, place, encrypt(key, place, JSON.stringify(value)))
-    return { session, place }
-  }
 
   return {
     keyName: toHex(publicKey),
-
-    record(clip, rich) {
-      if (clip.text.trim() === "") return null
-      const recorded = rich ? { ...clip, rich: store(addRich, rich) } : clip
-      store(addClip, recorded)
-      return recorded
-    },
+    record,
 
     read(privateKey) {
       const keys = sessionKeys(database, privateKey)
       const richOf = ({ rich }: Clip): Rich | null => {
         if (!rich) return null
-        const richKey = rich.session === session ? key : keys.get(rich.session)
+        const key = keyOf(rich.session) ?? keys.get(rich.session)
         const row = findRich.get(rich.session, rich.place)
-        const json = richKey && row ? decrypt(richKey, rich.place, row.box) : null
+        const json = key && row ? decrypt(key, rich.place, row.box) : null
         return json === null ? null : JSON.parse(json)
       }
       return { ...readClips(database, keys), richOf }

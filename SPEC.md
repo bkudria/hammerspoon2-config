@@ -74,6 +74,7 @@ The cloak is a black cover over one screen, the OLED, named by its `uuid`.
 - A copy that its app marks as concealed, transient or generated is not recorded. Neither is one that was replaced before it had been read, since the new one may be marked.
 - Formatting, as HTML and RTF, is kept when the two together are at most 1,000,000 characters. Otherwise only the text is kept.
 - A clip pasted from the history is recorded anew with its original app and formatting.
+- A clip and its formatting are stored together or not at all. A copy that can't be stored is logged, and the next one is recorded as usual.
 
 ### Encryption
 

@@ -153,6 +153,50 @@ test("a history from before formatting was kept opens, and keeps its clips", (t)
   assert.deepEqual(richOf(clips[1]), { html: "<b>new</b>" })
 })
 
+// Makes the history's next clips fail to be stored, until the function it returns is called
+function refuseClips(directory) {
+  const database = new DatabaseSync(join(directory, "clips.sqlite"))
+  database.exec("create trigger refuse before insert on clips begin select raise(abort, 'refused'); end")
+  return () => {
+    database.exec("drop trigger refuse")
+    database.close()
+  }
+}
+
+test("a clip that can't be stored leaves nothing behind, and the next one is recorded", (t) => {
+  const { directory, open, read } = setUp(t)
+  const history = open()
+  const allowClips = refuseClips(directory)
+  assert.throws(() => history.record({ text: "lost", at: 1 }, { html: "<b>lost</b>" }), /refused/)
+  const { bytes: _, ...counts } = history.stats()
+  assert.deepEqual(counts, { clips: 0, formatted: 0, sessions: 0 })
+
+  allowClips()
+  const kept = history.record({ text: "kept", at: 2 }, { html: "<b>kept</b>" })
+  const { clips, richOf } = read(history)
+  assert.deepEqual(clips, [kept])
+  assert.deepEqual(richOf(kept), { html: "<b>kept</b>" })
+})
+
+test("a clip that can't be stored later in a session keeps the clips before it", (t) => {
+  const { directory, open, read } = setUp(t)
+  const history = open()
+  history.record({ text: "before", at: 1 })
+  const allowClips = refuseClips(directory)
+  assert.throws(() => history.record({ text: "lost", at: 2 }, { html: "<b>lost</b>" }), /refused/)
+
+  allowClips()
+  const after = history.record({ text: "after", at: 3 }, { html: "<b>after</b>" })
+  // The lost clip's place is not used again: the place makes the nonce
+  assert.deepEqual(after.rich, { session: 1, place: 3 })
+  assert.deepEqual(
+    read(history).clips.map(({ text }) => text),
+    ["before", "after"],
+  )
+  const { bytes: _, ...counts } = history.stats()
+  assert.deepEqual(counts, { clips: 2, formatted: 1, sessions: 1 })
+})
+
 test("a history can be described without its private key", (t) => {
   const { open } = setUp(t)
   const before = open()
