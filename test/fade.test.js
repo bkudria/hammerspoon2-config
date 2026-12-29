@@ -81,3 +81,20 @@ test("following a temperature leaves a fade to finish there, and otherwise shows
   pass(1)
   assert.deepEqual(shown, [2900, 2800])
 })
+
+test("a fade whose last step fails stops all the same", () => {
+  const clock = createTestClock(1_000_000)
+  let steps = 0
+  const { fadeTo } = createFader(
+    () => {
+      steps += 1
+      throw new Error("oops")
+    },
+    clock.every,
+    clock.now,
+  )
+  fadeTo(3000, 5)
+  assert.throws(() => clock.pass(5), /oops/)
+  clock.pass(1)
+  assert.equal(steps, 1)
+})

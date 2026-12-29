@@ -71,7 +71,6 @@ The history holds text and its formatting. What it could do next:
 ## Color temperature
 
 - When a fade starts and ends at the same temperature, apply it once and skip the repeating timer.
-- Stop the fade timer before applying the final temperature so a failure on that step can't leave the timer running.
 
 ## Windows
 

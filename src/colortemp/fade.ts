@@ -42,8 +42,9 @@ export function createFader(
 
   const step = (): void => {
     const at = now()
-    show(fadeTemperature(fade, at))
+    // Before the last temperature is shown, so that a failure there doesn't leave the timer running
     if (isFadeOver(fade, at)) stop()
+    show(fadeTemperature(fade, at))
   }
 
   const fadeTo = (kelvin: number, seconds: number): void => {
