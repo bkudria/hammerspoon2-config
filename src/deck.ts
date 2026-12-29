@@ -1,6 +1,8 @@
 import { type App, appForBundleID } from "./apps"
-import type { Level, Reading } from "./level"
-import { brightness } from "./lunar"
+import { backlight, button, keyElements, segment, stripElements, touchedDial } from "./deckface"
+import type { Style } from "./gruvbox"
+import type { Level } from "./level"
+import { brightness, contrast } from "./lunar"
 import { type Mode, onModeChange, savedMode } from "./mode"
 import { reportError } from "./report"
 
@@ -44,6 +46,7 @@ type Gesture = "pressed" | "released" | "turned left" | "turned right"
 type Report = (message: string) => void
 
 const step = 5
+const keyNumbers: KeyNumber[] = [1, 2, 3, 4, 5, 6, 7, 8]
 const dialNumbers: DialNumber[] = [1, 2, 3, 4]
 
 export function activeLayers(layers: Layer[], state: DeckState, reportFailure: Report = reportError): Layer[] {
@@ -81,7 +84,7 @@ export function createControls(
   find: (slot: Slot) => Answer | null,
   log: Report,
   reportFailure: Report = reportError,
-): (slot: Slot, gesture: Gesture) => void {
+): (slot: Slot, gesture: Gesture) => Answer | null {
   const held = new Map<Slot, Answer | null>()
 
   return (slot, gesture) => {
@@ -90,11 +93,49 @@ export function createControls(
     if (gesture === "released") held.delete(slot)
 
     log(`${slot} ${gesture}: ${answer ? `${answer.control.label}, from ${answer.layer}` : "no layer lists it"}`)
-    if (!answer) return
+    if (!answer) return null
 
     if (gesture === "pressed") void runPress(slot, answer.control, reportFailure)
     if (gesture === "turned left") answer.control.level?.change(-step)
     if (gesture === "turned right") answer.control.level?.change(step)
+    return answer
+  }
+}
+
+interface Linger<T> {
+  current: () => T | null
+  // Until a second from now, or until it is shown again if it is kept
+  show: (value: T, keep?: boolean) => void
+  clear: () => void
+}
+
+const lingerSeconds = 1
+
+export function createLinger<T>(
+  after: (seconds: number, end: () => void) => { stop: () => void },
+  onEnd: () => void,
+): Linger<T> {
+  let current: T | null = null
+  let timer: { stop: () => void } | null = null
+
+  const clear = (): void => {
+    timer?.stop()
+    timer = null
+    current = null
+  }
+
+  return {
+    current: () => current,
+    show: (value, keep = false) => {
+      clear()
+      current = value
+      if (keep) return
+      timer = after(lingerSeconds, () => {
+        clear()
+        onEnd()
+      })
+    },
+    clear,
   }
 }
 
@@ -104,75 +145,7 @@ export function dialGesture(isDown: boolean, turningLeft: boolean, turningRight:
   return isDown ? "pressed" : "released"
 }
 
-export interface DialView {
-  label: string
-  text: string
-  // From 0 to 1, or null for a dial with nothing to measure
-  filled: number | null
-  muted: boolean
-}
-
-export function dialView(dial: Dial | null): DialView | null {
-  if (!dial) return null
-  const { label, level } = dial
-  if (!level) return { label, text: "", filled: null, muted: false }
-
-  const reading = level.reading()
-  if (!reading) return { label, text: "–", filled: 0, muted: false }
-  const muted = reading.muted ?? false
-  return { label, text: muted ? "Muted" : `${Math.round(reading.value)}`, filled: reading.value / 100, muted }
-}
-
-const brightest = 50
-const dimmest = 10
-
-export function backlight(screens: Reading | null): number {
-  if (!screens) return brightest
-  return Math.min(brightest, Math.max(dimmest, Math.floor(screens.value / 2)))
-}
-
-const segment = { w: 200, h: 100 }
-
-export function touchedDial(x: number): number {
-  return Math.min(dialNumbers.length, Math.floor(x / segment.w) + 1)
-}
-
-const margin = 16
-const barHeight = 8
-const colors = { background: "#000000", label: "#a89984", text: "#ebdbb2", track: "#3c3836", bar: "#d65d0e", muted: "#665c54" }
-
-function dialElements(view: DialView | null): HSCanvasElement[] {
-  const background: HSCanvasElement = { type: "rectangle", action: "fill", fillColor: { hex: colors.background } }
-  if (!view) return [background]
-
-  const width = segment.w - 2 * margin
-  const bar = (w: number, hex: string): HSCanvasElement => ({
-    type: "rectangle",
-    action: "fill",
-    fillColor: { hex },
-    frame: { x: margin, y: segment.h - margin - barHeight, w, h: barHeight },
-  })
-  return [
-    background,
-    {
-      type: "text",
-      text: view.label,
-      textSize: 18,
-      textColor: { hex: colors.label },
-      frame: { x: margin, y: 8, w: width, h: 24 },
-    },
-    {
-      type: "text",
-      text: view.text,
-      textSize: 32,
-      textColor: { hex: view.muted ? colors.muted : colors.text },
-      frame: { x: margin, y: 30, w: width, h: 42 },
-    },
-    ...(view.filled === null
-      ? []
-      : [bar(width, colors.track), bar(width * view.filled, view.muted ? colors.muted : colors.bar)]),
-  ]
-}
+const fullBacklight = 100
 
 const log = (message: string): void => console.info(`Deck: ${message}`)
 
@@ -181,35 +154,70 @@ export function startDeck(layers: Layer[]): void {
   let device: HSStreamDeckDevice | null = null
   let state: DeckState = { app: appForBundleID(hs.application.frontmost()?.bundleID ?? null), mode: savedMode() }
   let active = activeLayers(layers, state)
+  let style: Style = hs.hostinfo.interfaceStyle()
   // What the deck shows now, so that only a change is sent
   let shownBacklight: number | null = null
-  const shownDials = new Map<DialNumber, string>()
+  const shown = new Map<Slot, string>()
 
-  const canvas = hs.canvas.create({ x: 0, y: 0, ...segment })
+  const canvases = { key: hs.canvas.create({ x: 0, y: 0, ...button }), dial: hs.canvas.create({ x: 0, y: 0, ...segment }) }
   const find = (slot: Slot): Answer | null => answerFor(active, slot)
+  const controlOf = (slot: Slot): Dial | null => find(slot)?.control ?? null
   const logLayers = (): void => log(`layers ${active.map(({ name }) => name).join(", ") || "none"}`)
 
-  const show = (): void => {
-    if (!device) return
+  const draw = (slot: Slot, canvas: HSCanvas, elements: HSCanvasElement[], send: (image: HSImage) => void): void => {
+    const drawn = JSON.stringify(elements)
+    if (shown.get(slot) === drawn) return
+    const image = canvas.replaceElements(elements).imageFromCanvas()
+    if (!image) throw new Error(`Could not draw the deck's ${slot}`)
+    send(image)
+    shown.set(slot, drawn)
+  }
 
-    const light = backlight(brightness.reading())
-    if (light !== shownBacklight) device.setBrightness(light)
+  const showNow = (): void => {
+    const to = device
+    if (!to) return
+
+    const light = touched.current() ? fullBacklight : backlight(brightness.reading(), contrast.reading())
+    if (light !== shownBacklight) to.setBrightness(light)
     shownBacklight = light
 
-    for (const number of dialNumbers) {
-      const view = dialView(find(`dial ${number}`)?.control ?? null)
-      const drawn = JSON.stringify(view)
-      if (shownDials.get(number) === drawn) continue
-      const image = canvas.replaceElements(dialElements(view)).imageFromCanvas()
-      if (!image) throw new Error(`Could not draw the strip above dial ${number}`)
-      device.setScreenImage(number, image)
-      shownDials.set(number, drawn)
+    const strip = stripElements(
+      dialNumbers.map((number) => controlOf(`dial ${number}`)),
+      turned.current(),
+      style,
+    )
+    strip.forEach((elements, index) => {
+      const number = dialNumbers[index] as DialNumber
+      draw(`dial ${number}`, canvases.dial, elements, (image) => to.setScreenImage(number, image))
+    })
+    for (const number of keyNumbers) {
+      const elements = keyElements(controlOf(`key ${number}`), style)
+      draw(`key ${number}`, canvases.key, elements, (image) => to.setButtonImage(number, image))
     }
   }
 
+  // Once for everything that changes together
+  let showing = false
+  const show = (): void => {
+    if (showing) return
+    showing = true
+    void Promise.resolve().then(() => {
+      showing = false
+      try {
+        showNow()
+      } catch (error) {
+        reportError(`Could not show the deck: ${error}`)
+      }
+    })
+  }
+
+  const after = (seconds: number, end: () => void): HSTimer => hs.timer.doAfter(seconds, end)
+  const touched = createLinger<true>(after, show)
+  const turned = createLinger<Dial>(after, show)
+
   const showAfresh = (): void => {
     shownBacklight = null
-    shownDials.clear()
+    shown.clear()
     show()
   }
 
@@ -232,13 +240,26 @@ export function startDeck(layers: Layer[]): void {
     log(`connected to ${connected.deckType}`)
     logLayers()
 
-    const handle = createControls(find, log)
-    const black = HSColor.named("black")
-    for (let key = 1; key <= connected.keyCount; key++) connected.setButtonColor(key, black)
+    const act = createControls(find, log)
+    const held = new Set<Slot>()
+    const handle = (slot: Slot, gesture: Gesture): void => {
+      if (gesture === "pressed") held.add(slot)
+      if (gesture === "released") held.delete(slot)
+      touched.show(true, held.size > 0)
+
+      const control = act(slot, gesture)?.control
+      if (control?.level && gesture.startsWith("turned")) turned.show(control)
+      show()
+    }
+
     connected
       .onButton((_, key, isDown) => handle(`key ${key as KeyNumber}`, isDown ? "pressed" : "released"))
       .onEncoder((_, dial, isDown, left, right) => handle(`dial ${dial as DialNumber}`, dialGesture(isDown, left, right)))
-      .onScreen((_, touch, x) => log(`strip ${touch} above dial ${touchedDial(x)}`))
+      .onScreen((_, touch, x) => {
+        log(`strip ${touch} above dial ${touchedDial(x)}`)
+        touched.show(true, held.size > 0)
+        show()
+      })
     showAfresh()
   }
 
@@ -246,16 +267,22 @@ export function startDeck(layers: Layer[]): void {
   hs.streamdeck.on("disconnected", (gone) => {
     if (device?.serialNumber !== gone.serialNumber) return
     device = null
+    touched.clear()
+    turned.clear()
     log("disconnected")
   })
 
   hs.application.on("didActivate", (app) => update({ app: appForBundleID(app?.bundleID ?? null) }))
   onModeChange((mode) => update({ mode }))
+  hs.hostinfo.on("interfaceStyle", () => {
+    style = hs.hostinfo.interfaceStyle()
+    show()
+  })
   hs.power.on("systemDidWake", showAfresh)
 
   const dials = layers.flatMap((layer) => Object.values(layer.dials ?? {}))
   const levels = dials.flatMap(({ level }) => (level ? [level] : []))
-  for (const level of new Set([brightness, ...levels])) level.watch(show)
+  for (const level of new Set([brightness, contrast, ...levels])) level.watch(show)
 
   const attached = hs.streamdeck.all()
   attached.forEach(connect)

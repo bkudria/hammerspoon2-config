@@ -3,7 +3,7 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const { setImmediate: settle } = require('node:timers/promises')
-const { activeLayers, answerFor, backlight, createControls, dialGesture, dialView, touchedDial } = require('../out/src/deck')
+const { activeLayers, answerFor, createControls, createLinger, dialGesture } = require('../out/src/deck')
 
 const level = (reading) => {
   const changes = []
@@ -118,36 +118,61 @@ test("a dial's event is a turn when it has a direction, and otherwise a press or
   assert.equal(dialGesture(false, false, false), 'released')
 })
 
-test('the strip shows the name, number and bar of a level', () => {
-  assert.deepEqual(dialView({ label: 'Volume', level: level({ value: 37.5 }) }), {
-    label: 'Volume',
-    text: '38',
-    filled: 0.375,
-    muted: false,
-  })
+test('a gesture gives back the answer it went to', () => {
+  const { handle } = controls((slot) => answerFor([base], slot))
+  assert.equal(handle('dial 4', 'turned right').control.label, 'Volume')
+  assert.equal(handle('dial 1', 'turned right'), null)
 })
 
-test('the strip says that a level is muted, and keeps its bar', () => {
-  const view = dialView({ label: 'Volume', level: level({ value: 40, muted: true }) })
-  assert.deepEqual(view, { label: 'Volume', text: 'Muted', filled: 0.4, muted: true })
+// Timers that run out only when the test says so
+function timers() {
+  const running = new Set()
+  const after = (seconds, end) => {
+    const timer = { seconds, end, stop: () => running.delete(timer) }
+    running.add(timer)
+    return timer
+  }
+  const runOut = () => {
+    for (const timer of [...running]) {
+      running.delete(timer)
+      timer.end()
+    }
+  }
+  return { running, after, runOut }
+}
+
+test('what lingers is there until a second after it was last shown', () => {
+  const { running, after, runOut } = timers()
+  let ended = 0
+  const linger = createLinger(after, () => ended++)
+  assert.equal(linger.current(), null)
+
+  linger.show('first')
+  linger.show('second')
+  assert.equal(linger.current(), 'second')
+  assert.deepEqual([...running].map(({ seconds }) => seconds), [1])
+
+  runOut()
+  assert.equal(linger.current(), null)
+  assert.equal(ended, 1)
 })
 
-test('the strip shows a dash for a level with no reading', () => {
-  assert.deepEqual(dialView({ label: 'Volume', level: level(null) }), { label: 'Volume', text: '–', filled: 0, muted: false })
+test('what is kept stays past its second, until it is shown without being kept', () => {
+  const { after, runOut } = timers()
+  const linger = createLinger(after, () => {})
+  linger.show('held', true)
+  runOut()
+  assert.equal(linger.current(), 'held')
+  linger.show('held')
+  runOut()
+  assert.equal(linger.current(), null)
 })
 
-test('a dial without a level shows its name alone, and no dial shows nothing', () => {
-  assert.deepEqual(dialView({ label: 'Zoom' }), { label: 'Zoom', text: '', filled: null, muted: false })
-  assert.equal(dialView(null), null)
-})
-
-test('the backlight is half the brightness of the screens, from 10 to 50', () => {
-  assert.equal(backlight({ value: 75 }), 37)
-  assert.equal(backlight({ value: 5 }), 10)
-  assert.equal(backlight({ value: 100 }), 50)
-  assert.equal(backlight(null), 50)
-})
-
-test('a touch belongs to the dial below it', () => {
-  assert.deepEqual([0, 199, 200, 799, 800].map(touchedDial), [1, 1, 2, 4, 4])
+test('what is cleared is gone at once, and does not end later', () => {
+  const { running, after } = timers()
+  const linger = createLinger(after, () => {})
+  linger.show('shown')
+  linger.clear()
+  assert.equal(linger.current(), null)
+  assert.equal(running.size, 0)
 })
