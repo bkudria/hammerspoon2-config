@@ -1,23 +1,29 @@
 import { type Mode, onModeChange, savedMode } from "./mode"
 import { type Place, sunElevation } from "./sun"
 
-// Each event is the sun's elevation in degrees as it happens; the morning passes the same ones in reverse
+// Each event is the sun's elevation in degrees as it happens, and what it is called as the sun sets and as it rises
 const solarEvents = {
-  goldenHour: 6,
-  sunset: -0.833,
-  civilDusk: -6,
-  nauticalDusk: -12,
-  astronomicalDusk: -18,
+  goldenHour: { elevation: 6, setting: "golden hour", rising: "golden hour" },
+  sunset: { elevation: -0.833, setting: "sunset", rising: "sunrise" },
+  civilDusk: { elevation: -6, setting: "civil dusk", rising: "civil dawn" },
+  nauticalDusk: { elevation: -12, setting: "nautical dusk", rising: "nautical dawn" },
+  astronomicalDusk: { elevation: -18, setting: "astronomical dusk", rising: "astronomical dawn" },
 }
 
 type SolarEvent = keyof typeof solarEvents
 
-// The color temperature, in kelvin, as the sun passes each event
-type Curve = Partial<Record<SolarEvent, number>>
+const eventName = (event: SolarEvent, rising: boolean): string => solarEvents[event][rising ? "rising" : "setting"]
 
 export const neutral = 6500
 
 const mireds = (kelvin: number): number => 1_000_000 / kelvin
+
+// The temperature part of the way from one to another, from 0 to 1, evenly in mireds
+const temperatureBetween = (from: number, to: number, along: number): number =>
+  1_000_000 / (mireds(from) + along * (mireds(to) - mireds(from)))
+
+// The color temperature, in kelvin, as the sun passes each event
+type EventTemperatures = Partial<Record<SolarEvent, number>>
 
 interface Anchor {
   event: SolarEvent
@@ -25,42 +31,41 @@ interface Anchor {
   kelvin: number
 }
 
-// The curve's events, highest first
-function anchors(curve: Curve): Anchor[] {
-  return Object.entries(curve)
+// Highest first
+type Curve = Anchor[]
+
+export function toCurve(temperatures: EventTemperatures): Curve {
+  return Object.entries(temperatures)
     .map(([event, kelvin]) => ({
       event: event as SolarEvent,
-      elevation: solarEvents[event as SolarEvent],
-      kelvin: kelvin as number,
+      elevation: solarEvents[event as SolarEvent].elevation,
+      kelvin,
     }))
     .sort((a, b) => b.elevation - a.elevation)
 }
 
+interface Surroundings {
+  upper: Anchor | undefined
+  lower: Anchor | undefined
+}
+
+// The anchors either side of an elevation. From the highest up there is none above, and from the lowest down none below.
+function anchorsAround(curve: Curve, elevation: number): Surroundings {
+  const highest = curve[0]
+  const lowest = curve[curve.length - 1]
+  if (!highest || elevation >= highest.elevation) return { upper: undefined, lower: highest }
+  if (!lowest || elevation <= lowest.elevation) return { upper: lowest, lower: undefined }
+
+  const below = curve.findIndex((anchor) => anchor.elevation <= elevation)
+  return { upper: curve[below - 1], lower: curve[below] }
+}
+
 export function curveTemperature(curve: Curve, elevation: number): number {
-  const all = anchors(curve)
-  const highest = all[0]
-  const lowest = all[all.length - 1]
-  if (!highest || !lowest) return neutral
-  if (elevation >= highest.elevation) return highest.kelvin
-  if (elevation <= lowest.elevation) return lowest.kelvin
-
-  const below = all.findIndex((anchor) => anchor.elevation <= elevation)
-  const upper = all[below - 1] as Anchor
-  const lower = all[below] as Anchor
+  const { upper, lower } = anchorsAround(curve, elevation)
+  if (!upper || !lower) return (upper ?? lower)?.kelvin ?? neutral
   const along = (upper.elevation - elevation) / (upper.elevation - lower.elevation)
-  return 1_000_000 / (mireds(upper.kelvin) + along * (mireds(lower.kelvin) - mireds(upper.kelvin)))
+  return temperatureBetween(upper.kelvin, lower.kelvin, along)
 }
-
-const eventNames: Record<SolarEvent, { setting: string; rising: string }> = {
-  goldenHour: { setting: "golden hour", rising: "golden hour" },
-  sunset: { setting: "sunset", rising: "sunrise" },
-  civilDusk: { setting: "civil dusk", rising: "civil dawn" },
-  nauticalDusk: { setting: "nautical dusk", rising: "nautical dawn" },
-  astronomicalDusk: { setting: "astronomical dusk", rising: "astronomical dawn" },
-}
-
-const eventName = (event: SolarEvent, rising: boolean): string =>
-  rising ? eventNames[event].rising : eventNames[event].setting
 
 interface Crossing {
   event: string
@@ -73,7 +78,7 @@ export function crossings(curve: Curve, from: number, to: number): Crossing[] {
   const rising = to > from
   const reached = (elevation: number): boolean =>
     rising ? from < elevation && elevation <= to : to <= elevation && elevation < from
-  const passed = anchors(curve).filter(({ elevation }) => reached(elevation))
+  const passed = curve.filter(({ elevation }) => reached(elevation))
   return (rising ? passed.reverse() : passed).map(({ event, elevation, kelvin }) => ({
     event: eventName(event, rising),
     elevation,
@@ -82,17 +87,13 @@ export function crossings(curve: Curve, from: number, to: number): Crossing[] {
 }
 
 export function whereOnCurve(curve: Curve, elevation: number, rising: boolean): string {
-  const all = anchors(curve)
-  const highest = all[0]
-  const lowest = all[all.length - 1]
-  if (!highest || !lowest) return "on a curve with no events"
-  if (elevation >= highest.elevation) return `above ${eventName(highest.event, rising)}`
-  if (elevation <= lowest.elevation) return `below ${eventName(lowest.event, rising)}`
-
-  const below = all.findIndex((anchor) => anchor.elevation <= elevation)
-  const upper = eventName((all[below - 1] as Anchor).event, rising)
-  const lower = eventName((all[below] as Anchor).event, rising)
-  return rising ? `between ${lower} and ${upper}` : `between ${upper} and ${lower}`
+  const { upper, lower } = anchorsAround(curve, elevation)
+  const above = upper && eventName(upper.event, rising)
+  const below = lower && eventName(lower.event, rising)
+  if (above && below) return rising ? `between ${below} and ${above}` : `between ${above} and ${below}`
+  if (below) return `above ${below}`
+  if (above) return `below ${above}`
+  return "on a curve with no events"
 }
 
 const majorStepMireds = 10
@@ -120,7 +121,7 @@ export function isFadeOver(fade: Fade, now: number): boolean {
 export function fadeTemperature(fade: Fade, now: number): number {
   if (isFadeOver(fade, now)) return fade.toKelvin
   const along = Math.max(0, (now - fade.start) / (fade.seconds * 1000))
-  return 1_000_000 / (mireds(fade.fromKelvin) + along * (mireds(fade.toKelvin) - mireds(fade.fromKelvin)))
+  return temperatureBetween(fade.fromKelvin, fade.toKelvin, along)
 }
 
 interface WhitePoint {
@@ -306,7 +307,8 @@ function screenTinter(): (kelvin: number) => void {
 }
 
 // Holds the curve's white point on every screen, or neutral in media mode
-export function startColorTemperature(curve: Curve): void {
+export function startColorTemperature(temperatures: EventTemperatures): void {
+  const curve = toCurve(temperatures)
   const fader = createFader(screenTinter(), (seconds, step) => hs.timer.doEvery(seconds, step))
   const journal = createJournal(curve, (message) => console.log(`Color temperature: ${message}`))
   let saidNoPlace = false

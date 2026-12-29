@@ -3,6 +3,7 @@
 const test = require("node:test")
 const assert = require("node:assert/strict")
 const {
+  toCurve,
   curveTemperature,
   neutral,
   targetTemperature,
@@ -22,7 +23,7 @@ const {
 const assertNear = (actual, expected, tolerance) =>
   assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} is not within ${tolerance} of ${expected}`)
 
-const curve = { goldenHour: 6500, sunset: 4500, civilDusk: 3400, nauticalDusk: 3000 }
+const curve = toCurve({ goldenHour: 6500, sunset: 4500, civilDusk: 3400, nauticalDusk: 3000 })
 const mireds = (kelvin) => 1_000_000 / kelvin
 
 test("at a solar event the curve gives the temperature named for it", () => {
@@ -46,13 +47,19 @@ test("between two events the temperature moves evenly in mireds with the sun", (
 })
 
 test("the curve names only the events it needs", () => {
-  const night = { sunset: 6500, nauticalDusk: 2700 }
+  const night = toCurve({ sunset: 6500, nauticalDusk: 2700 })
   assert.equal(curveTemperature(night, 10), 6500)
   assert.equal(curveTemperature(night, -20), 2700)
 })
 
+test("the curve's events can be listed in any order", () => {
+  const shuffled = toCurve({ civilDusk: 3400, goldenHour: 6500, nauticalDusk: 3000, sunset: 4500 })
+  assert.equal(curveTemperature(shuffled, -3), curveTemperature(curve, -3))
+  assert.equal(whereOnCurve(shuffled, -3, false), "between sunset and civil dusk")
+})
+
 test("a curve with no events leaves the screens neutral", () => {
-  assert.equal(curveTemperature({}, -20), neutral)
+  assert.equal(curveTemperature(toCurve({}), -20), neutral)
 })
 
 test("normal mode follows the curve, and so does no mode at all", () => {
@@ -146,8 +153,13 @@ test("above the highest event and below the lowest, the sun is past it", () => {
   assert.equal(whereOnCurve(curve, -30, true), "below nautical dawn")
 })
 
+test("at the highest event the sun is already above it, and at the lowest already below it", () => {
+  assert.equal(whereOnCurve(curve, 6, false), "above golden hour")
+  assert.equal(whereOnCurve(curve, -12, false), "below nautical dusk")
+})
+
 test("a curve with no events has nowhere to be", () => {
-  assert.equal(whereOnCurve({}, 0, false), "on a curve with no events")
+  assert.equal(whereOnCurve(toCurve({}), 0, false), "on a curve with no events")
 })
 
 test("a change of 10 mireds or more is a major step, in either direction", () => {
