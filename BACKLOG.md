@@ -25,8 +25,6 @@ The deck is to stay quiet, showing less and shining less, until it is touched or
 
 ## Lunar
 
-- Read and parse `lunar displays --json` once for brightness and contrast together.
-- Combine display readings that are waiting in the command queue. Preserve the order of writes and read again after a change that came during a read or write.
 - Replace `answered` and `stopping` in `createListener` with a single phase for each run. Once the listener is stopping, only its exit can release the queue, even if a whole line arrives first.
 - Add a small state diagram beside `createListener` showing when the listener holds the queue, when it releases it and how it retries after exit.
 
@@ -70,4 +68,3 @@ The history holds text and its formatting. What it could do next:
 - Exercise the Hyper bindings listed in `config.ts`, including the actions reached through its menus.
 - Test the configured deck layers together, including which layer wins when several give a backlight, a strip or a binding for the same control.
 - Replay a sequence of deck events with explicit times through `advance` and `sample`. Skip past several deadlines in one step and check the resulting state, both blink rates and the next deadline without running timers.
-- Start Lunar with both levels watched and count display queries as the listener prints its first values. Check that the two levels share a reading.

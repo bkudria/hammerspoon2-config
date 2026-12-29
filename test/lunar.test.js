@@ -51,22 +51,23 @@ const query = "displays --json"
 const bothChanged = '{"brightness": 0.5}\n{"contrast": 0.8}\n'
 
 // Both levels, watched, of a Lunar with one screen. Its listener prints, and its commands end, only when the test says
-// so.
+// so, and time passes likewise.
 async function setUp() {
   const clock = createTestClock()
-  const world = { screen: { brightness: 50, contrast: 70 }, commands: [], told: [] }
+  const world = { screen: { brightness: 50, contrast: 70 }, commands: [], failures: [], told: [] }
   const running = []
   const levels = createLunar({
     run: (...args) =>
-      new Promise((resolve) => {
+      new Promise((resolve, reject) => {
         world.commands.push(args.join(" "))
-        running.push({ args, resolve })
+        running.push({ args, resolve, reject })
       }),
     start: (print) => {
       world.print = print
       return { stop: () => {} }
     },
     after: clock.after,
+    reportFailure: (message) => world.failures.push(message),
   })
   for (const name of ["brightness", "contrast"]) levels[name].watch(() => world.told.push(name))
   await settled()
@@ -82,9 +83,17 @@ async function setUp() {
     resolve(JSON.stringify({ one: world.screen }))
     await settled()
   }
+  const failOne = async () => {
+    running.shift().reject(new Error("no answer"))
+    await settled()
+  }
   const finishAll = async () => {
     await settled()
     while (running.length > 0) await finishOne()
+  }
+  const pass = async (seconds) => {
+    clock.pass(seconds)
+    await settled()
   }
   // Forgets the commands so far
   const started = async () => {
@@ -94,7 +103,7 @@ async function setUp() {
     world.told.length = 0
   }
   const values = () => [levels.brightness.reading()?.value, levels.contrast.reading()?.value]
-  return { ...levels, world, print, finishAll, started, values }
+  return { ...levels, world, print, finishOne, failOne, finishAll, pass, started, values }
 }
 
 test("nothing is asked of Lunar before its listener has printed a line, and then both levels are read", async () => {
@@ -129,4 +138,74 @@ test("a turned level is written, and only then read, while the other waits its t
   assert.ok(at(query) > at("displays all brightness 55"))
   assert.ok(world.commands.lastIndexOf(query) > at("displays all contrast 65"))
   assert.deepEqual(values(), [55, 65])
+})
+
+test("both levels start from one reading, when the listener prints all its values at once", async () => {
+  const { world, print, finishAll, values } = await setUp()
+  await print(bothChanged)
+  await finishAll()
+  assert.deepEqual(world.commands, [query])
+  assert.deepEqual(values(), [50, 70])
+})
+
+test("a value that the listener prints once the first reading has begun is read again", async () => {
+  const { world, print, finishAll, values } = await setUp()
+  await print('{"brightness": 0.5}\n')
+  await print('{"contrast": 0.8}\n')
+  world.screen = { brightness: 50, contrast: 80 }
+  await finishAll()
+  assert.deepEqual(world.commands, [query, query])
+  assert.deepEqual(values(), [50, 80])
+})
+
+test("a change of both levels takes one reading", async () => {
+  const { world, print, finishAll, started, values } = await setUp()
+  await started()
+  world.screen = { brightness: 20, contrast: 30 }
+  await print(bothChanged)
+  await finishAll()
+  assert.deepEqual(world.commands, [query])
+  assert.deepEqual(values(), [20, 30])
+})
+
+test("a level that changes while a reading for the other is under way gets a reading of its own", async () => {
+  const { world, print, finishAll, started, values } = await setUp()
+  await started()
+  await print('{"brightness": 0.6}\n')
+  world.screen = { brightness: 50, contrast: 90 }
+  await print('{"contrast": 0.9}\n')
+  await finishAll()
+  assert.deepEqual(world.commands, [query, query])
+  assert.deepEqual(values(), [50, 90])
+})
+
+test("a reading that waits behind a write serves a change that comes meanwhile, and sees both", async () => {
+  const { world, brightness, print, finishOne, finishAll, started, values } = await setUp()
+  await started()
+  brightness.change(5)
+  await settled()
+  await print('{"contrast": 0.9}\n')
+  world.screen.contrast = 90
+  await print('{"contrast": 0.95}\n')
+  world.screen.contrast = 95
+  await finishOne()
+  await finishAll()
+  assert.equal(world.commands[0], "displays all brightness 55")
+  assert.equal(world.commands[1], query)
+  assert.deepEqual(values(), [55, 95])
+})
+
+test("a shared reading that fails is reported for both levels, and tried again once for both", async () => {
+  const { world, print, failOne, finishAll, pass, values } = await setUp()
+  await print(bothChanged)
+  await failOne()
+  assert.deepEqual(world.commands, [query])
+  assert.deepEqual(world.failures, [
+    "Could not read brightness: Error: no answer",
+    "Could not read contrast: Error: no answer",
+  ])
+  await pass(10)
+  await finishAll()
+  assert.deepEqual(world.commands, [query, query])
+  assert.deepEqual(values(), [50, 70])
 })

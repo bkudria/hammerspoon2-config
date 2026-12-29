@@ -3,6 +3,7 @@ import { createLevel, type Level, type Reading } from "./level"
 import { createListener } from "./listener"
 import { createQueue } from "./queue"
 import { reportError } from "../report"
+import { createSharedRead } from "./sharedread"
 
 type Property = "brightness" | "contrast"
 
@@ -61,10 +62,13 @@ export function createLunar({
 }: Means): Record<Property, Level> {
   // Lunar mixes up the answers to commands that overlap
   const inTurn = createQueue()
+  const displays = createSharedRead<Property, string>(inTurn, () => run("displays", "--json"))
 
   // Each property has one level, which gives its refresh once it is watched
   const refreshers: Partial<Record<Property, () => void>> = {}
-  const refreshLevel = (property: Property): void => refreshers[property]?.()
+  const refreshLevel = (property: Property): void => {
+    if (!displays.isWaiting(property)) refreshers[property]?.()
+  }
 
   // What it prints is scaled to each screen's own range, so it only says when to read the values again.
   // It starts by printing every value, and a command run before that can be given those lines as its answer.
@@ -86,7 +90,7 @@ export function createLunar({
       name: property,
       read: async (): Promise<Reading | null> => {
         try {
-          const value = average(await inTurn(() => run("displays", "--json")), property)
+          const value = average(await displays.read(property), property)
           return value === null ? null : { value }
         } catch (error) {
           // Nothing else would say that Lunar can answer again
