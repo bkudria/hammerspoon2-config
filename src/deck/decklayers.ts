@@ -38,7 +38,7 @@ export type Slot = { kind: "key"; number: KeyNumber } | { kind: "dial"; number: 
 
 export const slotName = ({ kind, number }: Slot): string => `${kind} ${number}`
 
-export interface Answer {
+export interface Binding {
   layer: string
   control: Dial
 }
@@ -87,7 +87,7 @@ function controlIn({ keys, dials }: Layer, slot: Slot): Dial | undefined {
 }
 
 // The layers are listed from the highest down
-export function answerFor(active: Layer[], slot: Slot): Answer | null {
+export function bindingFor(active: Layer[], slot: Slot): Binding | null {
   for (const layer of active) {
     const control = controlIn(layer, slot)
     if (control) return { layer: layer.name, control }
@@ -104,32 +104,32 @@ async function runPress(name: string, { label, press }: Key, reportFailure: Repo
 }
 
 export interface Controls {
-  handle: (slot: Slot, gesture: Gesture) => Answer | null
+  handle: (slot: Slot, gesture: Gesture) => Binding | null
   // Whether any control is held, listed by a layer or not
   anyHeld: () => boolean
 }
 
-// A control that is held keeps the answer it was pressed with, so a change of layers can't give its release to another
+// A control that is held keeps the binding it was pressed with, so a change of layers can't give its release to another
 export function createControls(
-  find: (slot: Slot) => Answer | null,
+  find: (slot: Slot) => Binding | null,
   log: Report,
   reportFailure: Report = reportError,
 ): Controls {
-  const held = new Map<string, Answer | null>()
+  const held = new Map<string, Binding | null>()
 
-  const handle = (slot: Slot, gesture: Gesture): Answer | null => {
+  const handle = (slot: Slot, gesture: Gesture): Binding | null => {
     const name = slotName(slot)
-    const answer = held.has(name) && gesture !== "pressed" ? (held.get(name) ?? null) : find(slot)
-    if (gesture === "pressed") held.set(name, answer)
+    const binding = held.has(name) && gesture !== "pressed" ? (held.get(name) ?? null) : find(slot)
+    if (gesture === "pressed") held.set(name, binding)
     if (gesture === "released") held.delete(name)
 
-    log(`${name} ${gesture}: ${answer ? `${answer.control.label}, from ${answer.layer}` : "no layer lists it"}`)
-    if (!answer) return null
+    log(`${name} ${gesture}: ${binding ? `${binding.control.label}, from ${binding.layer}` : "no layer lists it"}`)
+    if (!binding) return null
 
-    if (gesture === "pressed") void runPress(name, answer.control, reportFailure)
-    if (gesture === "turned left") answer.control.level?.change(-step)
-    if (gesture === "turned right") answer.control.level?.change(step)
-    return answer
+    if (gesture === "pressed") void runPress(name, binding.control, reportFailure)
+    if (gesture === "turned left") binding.control.level?.change(-step)
+    if (gesture === "turned right") binding.control.level?.change(step)
+    return binding
   }
 
   return { handle, anyHeld: () => held.size > 0 }

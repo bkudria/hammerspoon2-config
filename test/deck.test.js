@@ -4,7 +4,7 @@ const test = require("node:test")
 const assert = require("node:assert/strict")
 const { setImmediate: settle } = require("node:timers/promises")
 const { createHands, createLinger, soon } = require("../out/src/deck/deck")
-const { answerFor, createControls } = require("../out/src/deck/decklayers")
+const { bindingFor, createControls } = require("../out/src/deck/decklayers")
 
 const key = (number) => ({ kind: "key", number })
 const dial = (number) => ({ kind: "dial", number })
@@ -74,7 +74,7 @@ function hands() {
   const volume = { label: "Volume", level: { change: () => {} } }
   const base = { name: "base", keys: { 1: { label: "Go" } }, dials: { 1: volume } }
   const controls = createControls(
-    (slot) => answerFor([base], slot),
+    (slot) => bindingFor([base], slot),
     () => {},
   )
   return { ...createHands(controls, touched, turned), touched, turned, volume, runOut }

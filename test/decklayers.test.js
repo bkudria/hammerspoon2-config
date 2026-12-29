@@ -3,7 +3,7 @@
 const test = require("node:test")
 const assert = require("node:assert/strict")
 const { setImmediate: settle } = require("node:timers/promises")
-const { activeLayers, answerFor, createControls, createLayers, dialGesture } = require("../out/src/deck/decklayers")
+const { activeLayers, bindingFor, createControls, createLayers, dialGesture } = require("../out/src/deck/decklayers")
 
 const key = (number) => ({ kind: "key", number })
 const dial = (number) => ({ kind: "dial", number })
@@ -41,10 +41,10 @@ test("a layer whose condition throws is left out and reported, and the rest stay
 })
 
 test("the first layer that lists a control answers for it, and what it leaves out falls through", () => {
-  assert.equal(answerFor([media, base], key(1)).control.label, "Stop")
-  assert.equal(answerFor([media, base], key(2)).control.label, "Other")
-  assert.equal(answerFor([media, base], dial(4)).layer, "base")
-  assert.equal(answerFor([media, base], dial(1)), null)
+  assert.equal(bindingFor([media, base], key(1)).control.label, "Stop")
+  assert.equal(bindingFor([media, base], key(2)).control.label, "Other")
+  assert.equal(bindingFor([media, base], dial(4)).layer, "base")
+  assert.equal(bindingFor([media, base], dial(1)), null)
 })
 
 function controls(find) {
@@ -59,7 +59,7 @@ function controls(find) {
 }
 
 test("every gesture is logged with the layer and control that answer, or that none does", () => {
-  const { handle, logged } = controls((slot) => answerFor([base], slot))
+  const { handle, logged } = controls((slot) => bindingFor([base], slot))
   handle(dial(4), "turned right")
   handle(key(1), "pressed")
   handle(key(1), "released")
@@ -90,7 +90,7 @@ test("a press runs once, when the control goes down", () => {
 
 test("a control that is held keeps its meaning until it is released, though the layers change", () => {
   let active = [media, base]
-  const { handle, logged } = controls((slot) => answerFor(active, slot))
+  const { handle, logged } = controls((slot) => bindingFor(active, slot))
   handle(key(1), "pressed")
   active = [base]
   handle(key(1), "released")
@@ -104,7 +104,7 @@ test("a control that is held keeps its meaning until it is released, though the 
 
 test("a control that no layer lists when it is pressed answers to none until it is released", () => {
   let active = []
-  const { handle } = controls((slot) => answerFor(active, slot))
+  const { handle } = controls((slot) => bindingFor(active, slot))
   handle(dial(4), "pressed")
   active = [base]
   assert.equal(handle(dial(4), "turned right"), null)
@@ -113,7 +113,7 @@ test("a control that no layer lists when it is pressed answers to none until it 
 })
 
 test("a control counts as held from its press to its release, whether or not a layer lists it", () => {
-  const { handle, anyHeld } = controls((slot) => answerFor([base], slot))
+  const { handle, anyHeld } = controls((slot) => bindingFor([base], slot))
   handle(dial(4), "turned right")
   assert.equal(anyHeld(), false)
   handle(key(1), "pressed")
@@ -153,8 +153,8 @@ test("a dial's event is a turn when it has a direction, and otherwise a press or
   assert.equal(dialGesture(false, false, false), "released")
 })
 
-test("a gesture gives back the answer it went to", () => {
-  const { handle } = controls((slot) => answerFor([base], slot))
+test("a gesture gives back the binding it went to", () => {
+  const { handle } = controls((slot) => bindingFor([base], slot))
   assert.equal(handle(dial(4), "turned right").control.label, "Volume")
   assert.equal(handle(dial(1), "turned right"), null)
 })

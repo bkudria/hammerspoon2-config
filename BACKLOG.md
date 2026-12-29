@@ -4,8 +4,6 @@ What to do next, one item at a time, small and well-defined items first. `CLAUDE
 
 ## Stream Deck and Lunar
 
-- Rename `Answer` to `Binding` to describe the layer and control assigned to a slot.
-- Rename `answerFor` to `bindingFor` to match `Binding`.
 - Rename `Hands` and `createHands` to `DeckInteraction` and `createDeckInteraction`.
 - Rename `createLinger` to `createTemporaryValue`.
 - Use `Control` for a binding that can refer to either a button or a dial. Keep `level` specific to dials in the layer definitions.

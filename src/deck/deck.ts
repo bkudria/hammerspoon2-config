@@ -1,8 +1,8 @@
 import { appForBundleID } from "../apps"
 import { backlight, button, keyElements, segment, stripElements, touchedDial } from "./deckface"
 import {
-  type Answer,
-  answerFor,
+  type Binding,
+  bindingFor,
   type Controls,
   createControls,
   createLayers,
@@ -228,7 +228,7 @@ export function startDeck(listed: Layer[]): void {
   let device: HSStreamDeckDevice | null = null
   let style: Style = hs.hostinfo.interfaceStyle()
 
-  const find = (slot: Slot): Answer | null => answerFor(layers.active(), slot)
+  const find = (slot: Slot): Binding | null => bindingFor(layers.active(), slot)
   const face = (): Face =>
     faceOf((slot) => find(slot)?.control ?? null, touched.current() !== null, turned.current(), style)
   const show = soon(
