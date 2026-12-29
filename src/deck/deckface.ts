@@ -1,4 +1,4 @@
-import { type Control, type Dial, dialNumbers, type Key, keyNumbers, type Slot } from "./decklayers"
+import { type Button, buttonNumbers, type Control, type Dial, dialNumbers, type Slot } from "./decklayers"
 import { gruvbox, type Palette, type Style } from "./gruvbox"
 import type { Reading } from "./level"
 
@@ -123,22 +123,22 @@ export function stripElements(dials: (Dial | null)[], turned: Dial | null, style
   })
 }
 
-export const button = { w: 120, h: 120 }
+export const buttonSize = { w: 120, h: 120 }
 
 // A button with nothing to do looks switched off
-export function keyElements(key: Key | null, style: Style): HSCanvasElement[] {
-  if (!key) return [block("#000000")]
+export function buttonElements(button: Button | null, style: Style): HSCanvasElement[] {
+  if (!button) return [block("#000000")]
   const palette = gruvbox[style]
   return [
     block(palette.background),
     {
       type: "text",
-      text: key.label,
+      text: button.label,
       textFont,
       textSize: 24,
       textAlignment: "center",
       textColor: { hex: palette.text },
-      frame: { x: 6, y: 30, w: button.w - 12, h: 64 },
+      frame: { x: 6, y: 30, w: buttonSize.w - 12, h: 64 },
     },
   ]
 }
@@ -151,11 +151,11 @@ export interface Drawing {
 // What to draw in every slot of the deck
 export function drawings(controlOf: (slot: Slot) => Control | null, turned: Dial | null, style: Style): Drawing[] {
   const dials = dialNumbers.map((number): Slot => ({ kind: "dial", number }))
-  const keys = keyNumbers.map((number): Slot => ({ kind: "key", number }))
+  const buttons = buttonNumbers.map((number): Slot => ({ kind: "button", number }))
   const strip = stripElements(dials.map(controlOf), turned, style)
 
   return [
     ...dials.map((slot, index) => ({ slot, elements: strip[index] ?? [] })),
-    ...keys.map((slot) => ({ slot, elements: keyElements(controlOf(slot), style) })),
+    ...buttons.map((slot) => ({ slot, elements: buttonElements(controlOf(slot), style) })),
   ]
 }

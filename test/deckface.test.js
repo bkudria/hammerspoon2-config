@@ -2,7 +2,14 @@
 
 const test = require("node:test")
 const assert = require("node:assert/strict")
-const { backlight, dialView, drawings, keyElements, stripElements, touchedDial } = require("../out/src/deck/deckface")
+const {
+  backlight,
+  dialView,
+  drawings,
+  buttonElements,
+  stripElements,
+  touchedDial,
+} = require("../out/src/deck/deckface")
 
 const level = (reading) => ({ reading: () => reading, change: () => {}, watch: () => {} })
 
@@ -70,30 +77,30 @@ test("one meter fills the whole strip, each part drawing its own quarter of it",
 })
 
 test("a button with a control shows its label, and one without is black in either style", () => {
-  assert.deepEqual(texts(keyElements({ label: "Media test" }, "light")), ["Media test"])
-  assert.deepEqual(keyElements(null, "light"), keyElements(null, "dark"))
-  assert.equal(keyElements(null, "light")[0].fillColor.hex, "#000000")
+  assert.deepEqual(texts(buttonElements({ label: "Media test" }, "light")), ["Media test"])
+  assert.deepEqual(buttonElements(null, "light"), buttonElements(null, "dark"))
+  assert.equal(buttonElements(null, "light")[0].fillColor.hex, "#000000")
 })
 
 test("the background follows the style, as gruvbox has it: soft when dark, and hard when light", () => {
-  const background = (style) => keyElements({ label: "Go" }, style)[0].fillColor.hex
+  const background = (style) => buttonElements({ label: "Go" }, style)[0].fillColor.hex
   assert.equal(background("dark"), "#32302f")
   assert.equal(background("light"), "#f9f5d7")
 })
 
 test("each slot is drawn with its own control", () => {
-  const controls = { "dial 2": { label: "Volume" }, "key 1": { label: "First" }, "key 8": { label: "Last" } }
+  const controls = { "dial 2": { label: "Volume" }, "button 1": { label: "First" }, "button 8": { label: "Last" } }
   const drawn = drawings(({ kind, number }) => controls[`${kind} ${number}`] ?? null, null, "dark")
   assert.deepEqual(
     drawn.map(({ slot }) => `${slot.kind} ${slot.number}`),
-    [1, 2, 3, 4].map((number) => `dial ${number}`).concat([1, 2, 3, 4, 5, 6, 7, 8].map((number) => `key ${number}`)),
+    [1, 2, 3, 4].map((number) => `dial ${number}`).concat([1, 2, 3, 4, 5, 6, 7, 8].map((number) => `button ${number}`)),
   )
   const labelled = drawn.flatMap(({ slot, elements }) =>
     elements.filter(({ text }) => text).map(({ text }) => [`${slot.kind} ${slot.number}`, text]),
   )
   assert.deepEqual(labelled, [
     ["dial 2", "Volume"],
-    ["key 1", "First"],
-    ["key 8", "Last"],
+    ["button 1", "First"],
+    ["button 8", "Last"],
   ])
 })

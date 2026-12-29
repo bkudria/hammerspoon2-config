@@ -6,7 +6,6 @@ What to do next, one item at a time, small and well-defined items first. `CLAUDE
 
 The deck is to stay quiet, showing less and shining less, until it is touched or a session needs attention. These build on each other, in this order.
 
-- Call the deck's eight "buttons" everywhere, as the spec does: rename the layer's `keys` field, and the types and names that say "key".
 - Make the deck quiet, with wider layers to say it in:
   - A layer can also give the strip's whole picture and the backlight, and can cover the buttons or dials of the layers below it. Each falls through on its own, as a button or dial does now.
   - A layer's condition can ask the deck about its own state by name: touched, turning, quiet, dark. The deck works these out from when it was last touched and turned. They stay in one module, so that a statechart could take its place if a press ever comes to depend on the ones before it.

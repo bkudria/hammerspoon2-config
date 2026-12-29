@@ -7,7 +7,7 @@ const { createDeckInteraction, createTemporaryValue, soon } = require("../out/sr
 const { bindingFor, createGestureHandler } = require("../out/src/deck/decklayers")
 const { createTestClock } = require("./support/test-clock")
 
-const key = (number) => ({ kind: "key", number })
+const button = (number) => ({ kind: "button", number })
 const dial = (number) => ({ kind: "dial", number })
 
 test("a temporary value is there until a second after it was last shown", () => {
@@ -50,13 +50,13 @@ test("what is cleared is gone at once, and does not end later", () => {
   assert.equal(ended, 0)
 })
 
-// The interaction with a deck whose dial 1 has a level and whose key 1 has none
+// The interaction with a deck whose dial 1 has a level and whose button 1 has none
 function interaction() {
   const clock = createTestClock()
   const touched = createTemporaryValue(() => {}, clock.after)
   const turned = createTemporaryValue(() => {}, clock.after)
   const volume = { label: "Volume", level: { change: () => {} } }
-  const base = { name: "base", keys: { 1: { label: "Go" } }, dials: { 1: volume } }
+  const base = { name: "base", buttons: { 1: { label: "Go" } }, dials: { 1: volume } }
   const handler = createGestureHandler(
     (slot) => bindingFor([base], slot),
     () => {},
@@ -66,12 +66,12 @@ function interaction() {
 
 test("the deck counts as touched for as long as a control is held, and a second more", () => {
   const { gesture, touched, pass } = interaction()
-  gesture(key(1), "pressed")
+  gesture(button(1), "pressed")
   gesture(dial(1), "pressed")
   gesture(dial(1), "released")
   pass(1)
   assert.equal(touched.current(), true)
-  gesture(key(1), "released")
+  gesture(button(1), "released")
   assert.equal(touched.current(), true)
   pass(1)
   assert.equal(touched.current(), null)
@@ -79,10 +79,10 @@ test("the deck counts as touched for as long as a control is held, and a second 
 
 test("a held control that no layer lists counts as a touch too", () => {
   const { gesture, touched, pass } = interaction()
-  gesture(key(7), "pressed")
+  gesture(button(7), "pressed")
   pass(1)
   assert.equal(touched.current(), true)
-  gesture(key(7), "released")
+  gesture(button(7), "released")
   pass(1)
   assert.equal(touched.current(), null)
 })
@@ -94,7 +94,7 @@ test("touching the strip counts as a touch, and lets go of nothing that is held"
   pass(1)
   assert.equal(touched.current(), null)
 
-  gesture(key(1), "pressed")
+  gesture(button(1), "pressed")
   touchStrip()
   pass(1)
   assert.equal(touched.current(), true)

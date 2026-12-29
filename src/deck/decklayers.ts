@@ -10,34 +10,34 @@ export interface DeckState {
   mode: Mode | null
 }
 
-export interface Key {
+export interface Button {
   label: string
   press?: () => void | Promise<unknown>
 }
 
-export interface Dial extends Key {
+export interface Dial extends Button {
   // What turning the dial changes, and what the strip shows above it
   level?: Level
 }
 
-// What a slot is assigned, whichever kind it is: a key's control has no level
+// What a slot is assigned, whichever kind it is: a button's control has no level
 export type Control = Dial
 
-export const keyNumbers = [1, 2, 3, 4, 5, 6, 7, 8] as const
+export const buttonNumbers = [1, 2, 3, 4, 5, 6, 7, 8] as const
 export const dialNumbers = [1, 2, 3, 4] as const
-export type KeyNumber = (typeof keyNumbers)[number]
+export type ButtonNumber = (typeof buttonNumbers)[number]
 export type DialNumber = (typeof dialNumbers)[number]
 
 export interface Layer {
   name: string
   // Always, when left out
   when?: (state: DeckState) => boolean
-  keys?: Partial<Record<KeyNumber, Key>>
+  buttons?: Partial<Record<ButtonNumber, Button>>
   dials?: Partial<Record<DialNumber, Dial>>
 }
 
 // A place on the deck that a layer can list a control for
-export type Slot = { kind: "key"; number: KeyNumber } | { kind: "dial"; number: DialNumber }
+export type Slot = { kind: "button"; number: ButtonNumber } | { kind: "dial"; number: DialNumber }
 
 export const slotName = ({ kind, number }: Slot): string => `${kind} ${number}`
 
@@ -85,8 +85,8 @@ export function createLayers(layers: Layer[], start: DeckState): Layers {
   }
 }
 
-function controlIn({ keys, dials }: Layer, slot: Slot): Control | undefined {
-  return slot.kind === "key" ? keys?.[slot.number] : dials?.[slot.number]
+function controlIn({ buttons, dials }: Layer, slot: Slot): Control | undefined {
+  return slot.kind === "button" ? buttons?.[slot.number] : dials?.[slot.number]
 }
 
 // The layers are listed from the highest down

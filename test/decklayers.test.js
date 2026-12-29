@@ -11,7 +11,7 @@ const {
   dialGesture,
 } = require("../out/src/deck/decklayers")
 
-const key = (number) => ({ kind: "key", number })
+const button = (number) => ({ kind: "button", number })
 const dial = (number) => ({ kind: "dial", number })
 
 const level = (reading) => {
@@ -19,10 +19,10 @@ const level = (reading) => {
   return { changes, reading: () => reading, change: (by) => changes.push(by), watch: () => {} }
 }
 
-const media = { name: "media", when: ({ mode }) => mode === "media", keys: { 1: { label: "Stop" } } }
+const media = { name: "media", when: ({ mode }) => mode === "media", buttons: { 1: { label: "Stop" } } }
 const base = {
   name: "base",
-  keys: { 1: { label: "Go" }, 2: { label: "Other" } },
+  buttons: { 1: { label: "Go" }, 2: { label: "Other" } },
   dials: { 4: { label: "Volume", level: level({ value: 50 }) } },
 }
 
@@ -47,8 +47,8 @@ test("a layer whose condition throws is left out and reported, and the rest stay
 })
 
 test("the first layer that lists a control answers for it, and what it leaves out falls through", () => {
-  assert.equal(bindingFor([media, base], key(1)).control.label, "Stop")
-  assert.equal(bindingFor([media, base], key(2)).control.label, "Other")
+  assert.equal(bindingFor([media, base], button(1)).control.label, "Stop")
+  assert.equal(bindingFor([media, base], button(2)).control.label, "Other")
   assert.equal(bindingFor([media, base], dial(4)).layer, "base")
   assert.equal(bindingFor([media, base], dial(1)), null)
 })
@@ -67,14 +67,14 @@ function gestureHandler(find) {
 test("every gesture is logged with the layer and control that answer, or that none does", () => {
   const { handle, logged } = gestureHandler((slot) => bindingFor([base], slot))
   handle(dial(4), "turned right")
-  handle(key(1), "pressed")
-  handle(key(1), "released")
-  handle(key(7), "pressed")
+  handle(button(1), "pressed")
+  handle(button(1), "released")
+  handle(button(7), "pressed")
   assert.deepEqual(logged, [
     "dial 4 turned right: Volume, from base",
-    "key 1 pressed: Go, from base",
-    "key 1 released: Go, from base",
-    "key 7 pressed: no layer lists it",
+    "button 1 pressed: Go, from base",
+    "button 1 released: Go, from base",
+    "button 7 pressed: no layer lists it",
   ])
 })
 
@@ -89,22 +89,22 @@ test("turning a dial moves its level by 5, up to the right and down to the left"
 test("a press runs once, when the control goes down", () => {
   let presses = 0
   const { handle } = gestureHandler(() => ({ layer: "base", control: { label: "Go", press: () => presses++ } }))
-  handle(key(1), "pressed")
-  handle(key(1), "released")
+  handle(button(1), "pressed")
+  handle(button(1), "released")
   assert.equal(presses, 1)
 })
 
 test("a control that is held keeps its meaning until it is released, though the layers change", () => {
   let active = [media, base]
   const { handle, logged } = gestureHandler((slot) => bindingFor(active, slot))
-  handle(key(1), "pressed")
+  handle(button(1), "pressed")
   active = [base]
-  handle(key(1), "released")
-  handle(key(1), "pressed")
+  handle(button(1), "released")
+  handle(button(1), "pressed")
   assert.deepEqual(logged, [
-    "key 1 pressed: Stop, from media",
-    "key 1 released: Stop, from media",
-    "key 1 pressed: Go, from base",
+    "button 1 pressed: Stop, from media",
+    "button 1 released: Stop, from media",
+    "button 1 pressed: Go, from base",
   ])
 })
 
@@ -122,11 +122,11 @@ test("a control counts as held from its press to its release, whether or not a l
   const { handle, anyHeld } = gestureHandler((slot) => bindingFor([base], slot))
   handle(dial(4), "turned right")
   assert.equal(anyHeld(), false)
-  handle(key(1), "pressed")
-  handle(key(7), "pressed")
-  handle(key(1), "released")
+  handle(button(1), "pressed")
+  handle(button(7), "pressed")
+  handle(button(1), "released")
   assert.equal(anyHeld(), true)
-  handle(key(7), "released")
+  handle(button(7), "released")
   assert.equal(anyHeld(), false)
 })
 
@@ -143,12 +143,12 @@ test("a press that throws or rejects is reported", async () => {
     layer: "base",
     control: { label: "Go", press: slot.number === 1 ? press.throws : press.rejects },
   }))
-  handle(key(1), "pressed")
-  handle(key(2), "pressed")
+  handle(button(1), "pressed")
+  handle(button(2), "pressed")
   await settle()
   assert.deepEqual(failures, [
-    "The deck's key 1 (Go) failed: Error: thrown",
-    "The deck's key 2 (Go) failed: Error: rejected",
+    "The deck's button 1 (Go) failed: Error: thrown",
+    "The deck's button 2 (Go) failed: Error: rejected",
   ])
 })
 

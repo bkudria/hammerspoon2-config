@@ -1,9 +1,10 @@
 import { appForBundleID } from "../apps"
 import { type After, createDelay } from "../delay"
-import { backlight, button, type Drawing, drawings, segment, touchedDial } from "./deckface"
+import { backlight, buttonSize, type Drawing, drawings, segment, touchedDial } from "./deckface"
 import {
   type Binding,
   bindingFor,
+  type ButtonNumber,
   type Control,
   createGestureHandler,
   createLayers,
@@ -14,7 +15,6 @@ import {
   dialNumbers,
   type Gesture,
   type GestureHandler,
-  type KeyNumber,
   type Layer,
   type Slot,
   slotName,
@@ -129,7 +129,7 @@ function createDisplay(): Display {
   let shownBacklight: number | null = null
   const shown = new Map<string, string>()
   const canvases = {
-    key: hs.canvas.create({ x: 0, y: 0, ...button }),
+    button: hs.canvas.create({ x: 0, y: 0, ...buttonSize }),
     dial: hs.canvas.create({ x: 0, y: 0, ...segment }),
   }
 
@@ -171,7 +171,9 @@ function listenTo(device: HSStreamDeckDevice, { gesture, touchStrip }: DeckInter
   }
 
   device
-    .onButton((_, key, isDown) => handle({ kind: "key", number: key as KeyNumber }, isDown ? "pressed" : "released"))
+    .onButton((_, button, isDown) =>
+      handle({ kind: "button", number: button as ButtonNumber }, isDown ? "pressed" : "released"),
+    )
     .onEncoder((_, dial, isDown, left, right) =>
       handle({ kind: "dial", number: dial as DialNumber }, dialGesture(isDown, left, right)),
     )
