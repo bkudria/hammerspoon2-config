@@ -129,7 +129,7 @@ The cloak is a black cover over one screen, the OLED, named by its `uuid`.
 - A control that is held keeps the answer it was pressed with, even if the layers change before it is released.
 - A dial turns its level by 5, from 0 to 100. Turning a muted volume up unmutes it.
 - As the layers are listed, the backlight follows the screens' brightness and contrast, and is full while the deck is touched. While a dial is turning, its meter fills the strip. While the deck is quiet, the backlight is low and the strip shows only the time. While it is dark, the backlight is off, the strip is blank and the buttons answer to nothing; the dials still turn their levels.
-- Button 1 shows the sessions: their number, over a mark for each in the color of its status. It is blank when there are none, and shows a dash while they can't be read.
+- Button 1 shows the sessions: Claude Code's mascot, over a circle for each in the color of its status. It is blank when there are none, and shows a dash while they can't be read.
 
 ### Levels
 

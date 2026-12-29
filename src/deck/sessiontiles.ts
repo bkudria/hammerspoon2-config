@@ -14,33 +14,57 @@ function colorOf(status: string, palette: Palette): string {
 }
 
 const margin = 12
-const widestStep = 18
-const row = { y: 88, h: 14 }
+const widestStep = 26
+const circlesAt = 90
 
-// A block for each session, side by side in the middle, and narrower when there are many
-function marks(sessions: Session[], palette: Palette): HSCanvasElement[] {
+// A circle for each session, side by side in the middle, and smaller when there are many
+function circles(sessions: Session[], palette: Palette): HSCanvasElement[] {
   const step = Math.min(widestStep, (buttonSize.w - 2 * margin) / sessions.length)
-  const w = step * 0.75
-  const left = (buttonSize.w - (sessions.length * step - (step - w))) / 2
-  return sessions.map(({ status }, index) => block(colorOf(status, palette), { x: left + index * step, w, ...row }))
+  const first = (buttonSize.w - (sessions.length - 1) * step) / 2
+  return sessions.map(({ status }, index) => ({
+    type: "circle",
+    action: "fill",
+    fillColor: { hex: colorOf(status, palette) },
+    center: { x: first + index * step, y: circlesAt },
+    radius: step * 0.4,
+  }))
 }
 
-function number(text: string, palette: Palette): HSCanvasElement {
-  return {
-    type: "text",
-    text,
-    textFont,
-    textSize: 48,
-    textAlignment: "center",
-    textColor: { hex: palette.text },
-    frame: { x: 0, y: 14, w: buttonSize.w, h: 64 },
-  }
+// Claude Code's mascot as its banner draws it, where each mark is twice as tall as it is wide
+const mascot = [
+  "   ############   ",
+  "   ## ###### ##   ",
+  " ################ ",
+  "   ############   ",
+  "    # #    # #    ",
+]
+const mascotColor = "#d77757"
+const mark = { w: 5, h: 10 }
+const mascotTop = 14
+
+function mascotBlocks(): HSCanvasElement[] {
+  const left = (buttonSize.w - (mascot[0]?.length ?? 0) * mark.w) / 2
+  return mascot.flatMap((row, line) =>
+    [...row.matchAll(/#+/g)].map(({ 0: run, index }) =>
+      block(mascotColor, { x: left + index * mark.w, y: mascotTop + line * mark.h, w: run.length * mark.w, h: mark.h }),
+    ),
+  )
 }
 
-// How many sessions there are, and the status of each
+const dash = (palette: Palette): HSCanvasElement => ({
+  type: "text",
+  text: "–",
+  textFont,
+  textSize: 48,
+  textAlignment: "center",
+  textColor: { hex: palette.text },
+  frame: { x: 0, y: 26, w: buttonSize.w, h: 64 },
+})
+
+// The mascot, over the status of each session
 export const sessionsTile: Tile = ({ deck: { sessions }, style }) => {
   const palette = gruvbox[style]
-  if (!sessions) return [block(palette.background), number("–", palette)]
+  if (!sessions) return [block(palette.background), dash(palette)]
   if (sessions.length === 0) return buttonElements(null, style)
-  return [block(palette.background), number(`${sessions.length}`, palette), ...marks(sessions, palette)]
+  return [block(palette.background), ...mascotBlocks(), ...circles(sessions, palette)]
 }

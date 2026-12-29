@@ -10,8 +10,9 @@ const session = (id, status) => ({ id, name: `name of ${id}`, status })
 const showing = (sessions, style = "dark") => ({ style, turned: null, time: new Date(), deck: { sessions } })
 
 const texts = (elements) => elements.filter(({ type }) => type === "text").map(({ text }) => text)
-// The small blocks under the number, which have a place of their own, as the background has not
-const marks = (elements) => elements.filter(({ type, frame }) => type === "rectangle" && frame)
+const circles = (elements) => elements.filter(({ type }) => type === "circle")
+// The blocks that the mascot is made of, which have a place of their own, as the background has not
+const mascot = (elements) => elements.filter(({ type, frame }) => type === "rectangle" && frame)
 
 test("with no session the tile is blank, as a button with nothing to do is", () => {
   assert.deepEqual(sessionsTile(showing([])), buttonElements(null, "dark"))
@@ -20,36 +21,66 @@ test("with no session the tile is blank, as a button with nothing to do is", () 
 test("sessions that can't be read show as a dash", () => {
   const tile = sessionsTile(showing(null))
   assert.deepEqual(texts(tile), ["–"])
-  assert.deepEqual(marks(tile), [])
+  assert.deepEqual(circles(tile), [])
+  assert.deepEqual(mascot(tile), [])
   assert.equal(tile[0].fillColor.hex, gruvbox.dark.background)
 })
 
-test("the tile shows the number of sessions, and a mark for each in the color of its status", () => {
+test("the tile shows Claude Code's mascot, over a circle for each session in the color of its status", () => {
   const sessions = ["working", "waiting", "done", "error", "idle"].map((status, index) => session(`${index}`, status))
   const tile = sessionsTile(showing(sessions, "light"))
   const { accent, yellow, green, red, faint } = gruvbox.light
-  assert.deepEqual(texts(tile), ["5"])
+  assert.deepEqual(texts(tile), [])
   assert.deepEqual(
-    marks(tile).map(({ fillColor }) => fillColor.hex),
+    circles(tile).map(({ fillColor }) => fillColor.hex),
     [accent, yellow, green, red, faint],
   )
+  assert.deepEqual([...new Set(mascot(tile).map(({ fillColor }) => fillColor.hex))], ["#d77757"])
   assert.equal(tile[0].fillColor.hex, gruvbox.light.background)
 })
 
-test("a status that has no color of its own gets the one for idle", () => {
-  const [mark] = marks(sessionsTile(showing([session("a", "background")])))
-  assert.equal(mark.fillColor.hex, gruvbox.dark.faint)
+test("the mascot is as Claude Code's banner draws it: a body with two eyes, an arm at each side, and four legs", () => {
+  const blocks = mascot(sessionsTile(showing([session("a", "working")]))).map(({ frame }) => frame)
+  const rows = [...new Set(blocks.map(({ y }) => y))].map((y) => blocks.filter((frame) => frame.y === y))
+  assert.deepEqual(
+    rows.map((row) => row.length),
+    [1, 3, 1, 1, 4],
+  )
+  const [head, , arms, belly] = rows.map(([first]) => first)
+  assert.deepEqual([belly.x, belly.w], [head.x, head.w])
+  assert.ok(arms.x < head.x && arms.x + arms.w > head.x + head.w)
 })
 
-test("the marks sit side by side on the button, however many sessions there are", () => {
+test("the mascot is in the middle of the button, above the circles", () => {
+  const tile = sessionsTile(showing([session("a", "working")]))
+  const blocks = mascot(tile).map(({ frame }) => frame)
+  const left = Math.min(...blocks.map(({ x }) => x))
+  const right = Math.max(...blocks.map(({ x, w }) => x + w))
+  const bottom = Math.max(...blocks.map(({ y, h }) => y + h))
+  const [circle] = circles(tile)
+  assert.ok(left > 0)
+  assert.equal(left, 120 - right)
+  assert.ok(bottom < circle.center.y - circle.radius)
+})
+
+test("a status that has no color of its own gets the one for idle", () => {
+  const [circle] = circles(sessionsTile(showing([session("a", "background")])))
+  assert.equal(circle.fillColor.hex, gruvbox.dark.faint)
+})
+
+test("the circles sit side by side on the button, however many sessions there are", () => {
   for (const count of [1, 2, 8, 20]) {
     const sessions = Array.from({ length: count }, (_, index) => session(`${index}`, "working"))
-    const frames = marks(sessionsTile(showing(sessions))).map(({ frame }) => frame)
-    assert.equal(frames.length, count)
-    assert.ok(frames[0].x >= 0 && frames.at(-1).x + frames.at(-1).w <= 120, `${count} marks fit`)
-    for (const [index, frame] of frames.entries()) {
-      assert.ok(frame.w >= 1, `${count} marks can be seen`)
-      if (index > 0) assert.ok(frame.x >= frames[index - 1].x + frames[index - 1].w, `${count} marks don't overlap`)
+    const drawn = circles(sessionsTile(showing(sessions)))
+    const { radius } = drawn[0]
+    assert.equal(drawn.length, count)
+    assert.ok(radius >= 1, `${count} circles can be seen`)
+    assert.ok(drawn[0].center.x - radius >= 0 && drawn.at(-1).center.x + radius <= 120, `${count} circles fit`)
+    const offCenter = drawn[0].center.x + drawn.at(-1).center.x - 120
+    assert.ok(Math.abs(offCenter) < 0.001, `${count} circles are in the middle`)
+    for (const [index, circle] of drawn.entries()) {
+      assert.deepEqual([circle.radius, circle.center.y], [radius, drawn[0].center.y])
+      if (index > 0) assert.ok(circle.center.x - drawn[index - 1].center.x >= 2 * radius, `${count} don't overlap`)
     }
   }
 })
