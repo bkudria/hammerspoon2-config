@@ -6,6 +6,7 @@ import { showDate, showTime, startHourlyTime } from "./src/clock"
 import { startColorTemperature } from "./src/colortemp"
 import { toggleConsole } from "./src/console"
 import { startDeck } from "./src/deck"
+import type { Layer } from "./src/decklayers"
 import { Hyper } from "./src/hyper"
 import { startLinks } from "./src/links"
 import { brightness, contrast } from "./src/lunar"
@@ -57,6 +58,22 @@ const keyProblems = Hyper({
   down: ["Down, as the app in front means it", arrow("down")],
 })
 
+const deckLayers: Layer[] = [
+  {
+    name: "media",
+    when: ({ mode }) => mode === "media",
+    keys: { 1: { label: "Media test", press: () => console.log("Media test key") } },
+  },
+  {
+    name: "base",
+    dials: {
+      1: { label: "Brightness", level: brightness },
+      2: { label: "Contrast", level: contrast },
+      4: { label: "Volume", level: volume },
+    },
+  },
+]
+
 reportStartup(
   keyProblems,
   startModules({
@@ -64,22 +81,7 @@ reportStartup(
     clock: startHourlyTime,
     colortemp: () => startColorTemperature({ goldenHour: 6500, sunset: 4500, civilDusk: 3400, nauticalDusk: 3000 }),
     cloak: () => startCloaking({ uuid: "7AD41316-E066-4DC9-85A5-8BB89406EC5F" }),
-    deck: () =>
-      startDeck([
-        {
-          name: "media",
-          when: ({ mode }) => mode === "media",
-          keys: { 1: { label: "Media test", press: () => console.log("Media test key") } },
-        },
-        {
-          name: "base",
-          dials: {
-            1: { label: "Brightness", level: brightness },
-            2: { label: "Contrast", level: contrast },
-            4: { label: "Volume", level: volume },
-          },
-        },
-      ]),
+    deck: () => startDeck(deckLayers),
     links: startLinks,
     remote: startRemote,
     typer: () => startTyper({ directory: "~/.doom.d/snippets/fundamental-mode", except: [apps.emacs] }),
