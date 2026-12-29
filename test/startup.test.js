@@ -12,17 +12,24 @@ function steppingClock(...steps) {
 
 test("every module starts, in order, even after one fails", () => {
   const started = []
-  startModules(
+  const failure = new Error("Deliberate failure")
+  const starts = startModules(
     {
       first: () => started.push("first"),
       broken: () => {
-        throw new Error("Deliberate failure")
+        throw failure
       },
       last: () => started.push("last"),
     },
     steppingClock(),
   )
   assert.deepEqual(started, ["first", "last"])
+  // What a start returns doesn't matter, such as the number that push gives, unless it is a promise
+  assert.deepEqual(starts, [
+    { status: "started", name: "first", microseconds: 0 },
+    { status: "failed", name: "broken", microseconds: 0, error: failure },
+    { status: "started", name: "last", microseconds: 0 },
+  ])
 })
 
 test("the report names each module, with how long it took to start and why it failed", () => {
@@ -37,19 +44,19 @@ test("the report names each module, with how long it took to start and why it fa
     steppingClock(0, 3_400, 0, 1_234_567),
   )
   assert.deepEqual(report, [
-    { name: "clock", microseconds: 3 },
-    { name: "broken", microseconds: 1235, error: failure },
+    { status: "started", name: "clock", microseconds: 3 },
+    { status: "failed", name: "broken", microseconds: 1235, error: failure },
   ])
 })
 
 test("a start in which every key bound and every module started has no problems", () => {
-  assert.deepEqual(startupProblems([], [{ name: "clock", microseconds: 3 }]), [])
+  assert.deepEqual(startupProblems([], [{ status: "started", name: "clock", microseconds: 3 }]), [])
 })
 
 test("the problems of a start are those of its keys, then each module that failed with why", () => {
   const starts = [
-    { name: "clock", microseconds: 3 },
-    { name: "cloak", microseconds: 12_804, error: new Error("Deliberate failure") },
+    { status: "started", name: "clock", microseconds: 3 },
+    { status: "failed", name: "cloak", microseconds: 12_804, error: new Error("Deliberate failure") },
   ]
   assert.deepEqual(startupProblems(["Could not bind Hyper f25 (Open Chrome)"], starts), [
     "Could not bind Hyper f25 (Open Chrome)",
@@ -65,13 +72,13 @@ test("a module that starts in the background is timed until it is ready", async 
   )
   assert.equal(start.name, "clipboard")
   ready()
-  assert.deepEqual(await start.finished, { name: "clipboard", microseconds: 5000 })
+  assert.deepEqual(await start.finished, { status: "started", name: "clipboard", microseconds: 5000 })
 })
 
 test("a module that fails in the background finishes with why", async () => {
   const failure = new Error("Deliberate failure")
   const [start] = startModules({ clipboard: () => Promise.reject(failure) }, steppingClock(0, 5_000_000))
-  assert.deepEqual(await start.finished, { name: "clipboard", microseconds: 5000, error: failure })
+  assert.deepEqual(await start.finished, { status: "failed", name: "clipboard", microseconds: 5000, error: failure })
 })
 
 // Keeps what a report does, in order.
@@ -89,8 +96,8 @@ function recordingSigns() {
 
 test("a report lists what started and every problem, and raises the alarm once", () => {
   const { seen, signs } = recordingSigns()
-  const failed = { name: "cloak", microseconds: 12, error: new Error("Deliberate failure") }
-  reportStartup(["Could not bind Hyper b"], [{ name: "clock", microseconds: 3 }, failed], signs)
+  const failed = { status: "failed", name: "cloak", microseconds: 12, error: new Error("Deliberate failure") }
+  reportStartup(["Could not bind Hyper b"], [{ status: "started", name: "clock", microseconds: 3 }, failed], signs)
   assert.deepEqual(seen, [
     "log: Started clock in 3 µs",
     "error: Could not bind Hyper b",
@@ -126,6 +133,28 @@ test("a failure in the background raises the alarm, and the other modules have s
     "log: Still starting clipboard",
     "log: Started clock in 3 µs",
     "error: clipboard failed to start after 5003 µs: Error: Deliberate failure",
+    "alarm",
+  ])
+})
+
+test("a module that throws or rejects with undefined has still failed", async () => {
+  const { seen, signs } = recordingSigns()
+  const starts = startModules(
+    {
+      cloak: () => {
+        throw undefined
+      },
+      clipboard: () => Promise.reject(undefined),
+    },
+    steppingClock(),
+  )
+  reportStartup([], starts, signs)
+  await starts[1].finished
+  assert.deepEqual(seen, [
+    "log: Still starting clipboard",
+    "error: cloak failed to start after 0 µs: undefined",
+    "alarm",
+    "error: clipboard failed to start after 0 µs: undefined",
     "alarm",
   ])
 })

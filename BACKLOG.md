@@ -2,17 +2,10 @@
 
 What to do next, one item at a time, small and well-defined items first. `CLAUDE.md` says how an item is worked. Remove completed items in the same commit that completes them.
 
-## Fixes
-
-- In `startModules`, check whether a starter returned a promise. A synchronous starter that happens to return a truthy value should count as started.
-- Give a failed module start a distinct result type. Throwing or rejecting with `undefined` must still count as a failure.
-
 ## Tests
 
 - Test a clipboard change partway through recording a copy, including a replacement marked private.
 - Test a clipboard change between choosing a history entry and sending the paste, from writing the clip through handling the change and the delayed keystroke.
-- Strengthen the startup order test to check each module's result. Its two successful callbacks return the numbers from `Array.push`, and the test currently misses their failures.
-- Test both a synchronous throw and a rejected promise with `undefined` as the reason.
 - Feed the messages from `reportStartup` directly into `loadOutcome` and check the reload result for modules that finish or fail after the config loads.
 - Share a controllable clock across the timer tests for the deck, pasting, clipboard expiry and color fades. Allow time to advance independently of callbacks.
 

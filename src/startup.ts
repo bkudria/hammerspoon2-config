@@ -1,15 +1,26 @@
 import { showBroken } from "./overlay"
 
-interface ModuleStart {
+interface Started {
+  status: "started"
   name: string
   microseconds: number
-  error?: unknown
 }
 
-// A module that goes on starting in the background
-interface UnfinishedStart {
+interface Failed {
+  status: "failed"
   name: string
-  finished: Promise<ModuleStart>
+  microseconds: number
+  // Whatever was thrown, which can be undefined
+  error: unknown
+}
+
+type Finished = Started | Failed
+
+// A module that goes on starting in the background
+interface Starting {
+  status: "starting"
+  name: string
+  finished: Promise<Finished>
 }
 
 // Starts each module. One whose start returns a promise is ready, or has failed, once that settles.
@@ -17,14 +28,16 @@ interface UnfinishedStart {
 export function startModules(
   starts: Record<string, () => void | Promise<void>>,
   clock: () => number = () => hs.timer.absoluteTime(),
-): (ModuleStart | UnfinishedStart)[] {
+): (Finished | Starting)[] {
   return Object.entries(starts).map(([name, start]) => {
     const began = clock()
-    const ready = (): ModuleStart => ({ name, microseconds: Math.round((clock() - began) / 1000) })
-    const failed = (error: unknown): ModuleStart => ({ ...ready(), error })
+    const microseconds = (): number => Math.round((clock() - began) / 1000)
+    const started = (): Started => ({ status: "started", name, microseconds: microseconds() })
+    const failed = (error: unknown): Failed => ({ status: "failed", name, microseconds: microseconds(), error })
     try {
       const starting = start()
-      return starting ? { name, finished: starting.then(ready, failed) } : ready()
+      if (!(starting instanceof Promise)) return started()
+      return { status: "starting", name, finished: starting.then(started, failed) }
     } catch (error) {
       return failed(error)
     }
@@ -32,11 +45,11 @@ export function startModules(
 }
 
 // What went wrong as the config started: the problems of its keys, then each module that failed
-export function startupProblems(keyProblems: string[], starts: ModuleStart[]): string[] {
+export function startupProblems(keyProblems: string[], starts: Finished[]): string[] {
   return [
     ...keyProblems,
     ...starts
-      .filter(({ error }) => error !== undefined)
+      .filter((start) => start.status === "failed")
       .map(({ name, microseconds, error }) => `${name} failed to start after ${microseconds} µs: ${error}`),
   ]
 }
@@ -56,9 +69,9 @@ const signsOnMac: Signs = {
   },
 }
 
-function reportFinished(keyProblems: string[], starts: ModuleStart[], signs: Signs): void {
-  for (const { name, microseconds, error } of starts) {
-    if (error === undefined) signs.log(`Started ${name} in ${microseconds} µs`)
+function reportFinished(keyProblems: string[], starts: Finished[], signs: Signs): void {
+  for (const { status, name, microseconds } of starts) {
+    if (status === "started") signs.log(`Started ${name} in ${microseconds} µs`)
   }
 
   const problems = startupProblems(keyProblems, starts)
@@ -68,14 +81,10 @@ function reportFinished(keyProblems: string[], starts: ModuleStart[], signs: Sig
 
 // Logs how the start went. A start with problems also opens the console, which lists them, and says so on screen.
 // A module that is still starting is reported the same way when it finishes, so that one that hangs holds up no other.
-export function reportStartup(
-  keyProblems: string[],
-  starts: (ModuleStart | UnfinishedStart)[],
-  signs: Signs = signsOnMac,
-): void {
-  const finished: ModuleStart[] = []
+export function reportStartup(keyProblems: string[], starts: (Finished | Starting)[], signs: Signs = signsOnMac): void {
+  const finished: Finished[] = []
   for (const start of starts) {
-    if ("finished" in start) {
+    if (start.status === "starting") {
       signs.log(`Still starting ${start.name}`)
       void start.finished.then((late) => reportFinished([], [late], signs))
     } else {
