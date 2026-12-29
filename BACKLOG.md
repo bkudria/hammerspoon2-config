@@ -47,8 +47,6 @@ The history holds text and its formatting. What it could do next:
 - Delete a clip from the chooser, for a secret that was recorded by mistake.
 - Read and decrypt a long history in batches, newest first, giving Hammerspoon 2 time to handle other events between batches. Loading in one go holds it up for 2 to 3 seconds at 100,000 clips.
 - Search by the app that a clip was copied from. It is recorded and shown.
-- Record copied files, by path.
-- Record images, with a preview in the chooser. They need a limit on size.
 
 ## App shortcuts
 
