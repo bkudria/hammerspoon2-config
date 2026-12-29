@@ -20,6 +20,12 @@ How other software behaves where it meets a Hammerspoon 2 config. `hs2/` covers 
 
 - It can dim everything behind the active window to full black. A black screen is then not necessarily covered by a canvas; a list of the windows over that screen tells the two apart.
 
+## Lunar
+
+- **Its commands mix up their answers when they overlap.** With several `lunar displays --json` running at once, some print a piece of another's output and miss a piece of their own, so the JSON doesn't parse. This happens in a plain shell too. Run them one at a time. A `lunar listen` does no harm once it has printed its first line. While it is starting, a command run beside it can be given the listener's opening lines in place of its own answer, so wait for that line.
+- `lunar displays --json` prints an object with a screen's serial for each key, not an array.
+- `lunar listen` scales what it prints to each screen's own range: a contrast of 80 on a screen whose highest is 80 comes out as 1.0. `lunar displays` gives the value itself. When it starts, it prints every current value.
+
 ## zsh
 
 - Its `echo` turns a `\n` inside JavaScript into a real line break, which splits the statement when piped to `hs2`. `printf '%s\n'` passes it through.

@@ -1,0 +1,124 @@
+import { reportError } from "./report"
+
+// What a level reads as: from 0 to 100, and whether it is muted where it can be
+export interface Reading {
+  value: number
+  muted?: boolean
+}
+
+// A quantity that can be turned up and down, such as the volume. Whoever changes it, every listener hears.
+export interface Level {
+  // Null when it is not known, or its device has none
+  reading: () => Reading | null
+  change: (by: number) => void
+  watch: (listener: () => void) => void
+}
+
+interface Source {
+  name: string
+  read: () => Reading | null | Promise<Reading | null>
+  write: (reading: Reading) => void | Promise<void>
+  // Calls refresh whenever the device may have changed
+  observe: (refresh: () => void) => void
+  reportFailure?: (message: string) => void
+}
+
+export function turned(reading: Reading, by: number): Reading {
+  const value = Math.min(100, Math.max(0, reading.value + by))
+  return reading.muted && by > 0 ? { value, muted: false } : { ...reading, value }
+}
+
+const same = (a: Reading | null, b: Reading | null): boolean => a?.value === b?.value && a?.muted === b?.muted
+
+// The device owns the value. While a turn is on its way to a slow device, the level shows what was asked for.
+export function createLevel({ name, read, write, observe, reportFailure = reportError }: Source): Level {
+  const listeners: (() => void)[] = []
+  let actual: Reading | null = null
+  let target: Reading | null = null
+  let told: Reading | null = null
+  let writing = false
+  let refreshing = false
+  let refreshAgain = false
+  let readFailing = false
+
+  const reading = (): Reading | null => target ?? actual
+
+  const tell = (): void => {
+    if (same(told, reading())) return
+    told = reading()
+    for (const listener of listeners) {
+      try {
+        listener()
+      } catch (error) {
+        reportFailure(`A listener of ${name} failed: ${error}`)
+      }
+    }
+  }
+
+  const readDevice = async (): Promise<Reading | null> => {
+    try {
+      const found = await read()
+      readFailing = false
+      return found
+    } catch (error) {
+      if (!readFailing) reportFailure(`Could not read ${name}: ${error}`)
+      readFailing = true
+      return null
+    }
+  }
+
+  const refresh = async (): Promise<void> => {
+    refreshAgain = true
+    if (refreshing || writing) return
+    refreshing = true
+    while (refreshAgain) {
+      refreshAgain = false
+      const found = await readDevice()
+      // A turn that began during the read knows better, and reads again once it is written
+      if (target === null) actual = found
+    }
+    refreshing = false
+    tell()
+  }
+
+  // One write at a time, so the turns made during one are written together after it
+  const writeTarget = async (): Promise<void> => {
+    if (writing) return
+    writing = true
+    while (target) {
+      const written: Reading = target
+      let failed = false
+      try {
+        await write(written)
+      } catch (error) {
+        failed = true
+        reportFailure(`Could not set ${name}: ${error}`)
+      }
+      if (!failed && target !== written) continue
+
+      const kept = await readDevice()
+      if (!failed && target !== written) continue
+      actual = kept
+      target = null
+    }
+    writing = false
+    tell()
+  }
+
+  return {
+    reading,
+    change: (by) => {
+      const from = reading()
+      if (!from) return
+      target = turned(from, by)
+      tell()
+      void writeTarget()
+    },
+    watch: (listener) => {
+      listeners.push(listener)
+      if (listeners.length > 1) return
+      observe(() => void refresh())
+      void refresh()
+    },
+  }
+}
