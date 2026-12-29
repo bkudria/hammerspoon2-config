@@ -3,6 +3,7 @@ import type { Style } from "./gruvbox"
 import type { Level } from "./level"
 import type { Mode } from "../mode"
 import { reportError } from "../report"
+import type { Session } from "../sessions"
 
 // What the deck works out about itself
 export interface OwnState {
@@ -21,6 +22,8 @@ export interface Surroundings {
   // The app in front, when it is one of the listed apps
   app: App | null
   mode: Mode | null
+  // Null while they can't be read
+  sessions: Session[] | null
 }
 
 // What a layer's condition can ask about
@@ -29,6 +32,7 @@ export type DeckState = OwnState & Surroundings
 export interface Button {
   label: string
   press?: () => void | Promise<unknown>
+  tile?: Tile
 }
 
 export interface Dial extends Button {
@@ -44,16 +48,20 @@ export const dialNumbers = [1, 2, 3, 4] as const
 export type ButtonNumber = (typeof buttonNumbers)[number]
 export type DialNumber = (typeof dialNumbers)[number]
 
-// What a strip's picture is drawn from
+// What a picture is drawn from
 export interface Showing {
   style: Style
   // The dial that is turning
   turned: Dial | null
   time: Date
+  deck: DeckState
 }
 
 // Gives the picture of the whole strip, 800 by 100, with each element placed by a frame
 export type Strip = (showing: Showing) => HSCanvasElement[]
+
+// Gives the picture of a button, 120 by 120, in place of its label
+export type Tile = (showing: Showing) => HSCanvasElement[]
 
 export interface Layer {
   name: string
@@ -101,6 +109,7 @@ interface Layers {
   active: () => Layer[]
   // Answers whether other layers are active now
   update: (change: Partial<DeckState>) => boolean
+  state: () => DeckState
 }
 
 export function createLayers(layers: Layer[], start: DeckState): Layers {
@@ -115,6 +124,7 @@ export function createLayers(layers: Layer[], start: DeckState): Layers {
       active = activeLayers(layers, state)
       return active.length !== before.length || active.some((layer, index) => layer !== before[index])
     },
+    state: () => state,
   }
 }
 

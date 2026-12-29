@@ -2,7 +2,7 @@ import { iterm } from "./apps/iterm"
 import { reportError } from "./report"
 
 // A Claude Code session that iTerm keeps a status for
-interface Session {
+export interface Session {
   id: string
   name: string
   // What iTerm calls it: working, waiting, done, error or idle
@@ -148,7 +148,7 @@ async function listFromIterm(): Promise<string> {
   return stdout
 }
 
-const sessions = createSessions({
+export const sessions = createSessions({
   read: listFromIterm,
   every: (seconds, action) => hs.timer.doEvery(seconds, action),
 })

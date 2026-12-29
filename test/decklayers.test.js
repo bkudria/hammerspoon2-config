@@ -211,3 +211,9 @@ test("the active layers follow the state, and say when they change", () => {
   assert.equal(layers.update({ app: null }), false)
   assert.deepEqual(names(layers.active()), ["media", "base"])
 })
+
+test("the layers give the state as it was last updated", () => {
+  const layers = createLayers([base], { app: null, mode: null })
+  layers.update({ mode: "media" })
+  assert.deepEqual(layers.state(), { app: null, mode: "media" })
+})

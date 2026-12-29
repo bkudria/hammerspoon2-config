@@ -52,9 +52,9 @@ export function touchedDial(x: number): number {
   return Math.min(4, Math.floor(x / segment.w) + 1)
 }
 
-const textFont = "Iosevka"
+export const textFont = "Iosevka"
 
-const block = (hex: string, frame?: HSCanvasElement["frame"]): HSCanvasElement => ({
+export const block = (hex: string, frame?: HSCanvasElement["frame"]): HSCanvasElement => ({
   type: "rectangle",
   action: "fill",
   fillColor: { hex },
@@ -185,6 +185,9 @@ export function drawings(active: Layer[], showing: Showing): Drawing[] {
 
   return [
     ...dials.map((slot, index) => ({ slot, elements: parts[index] ?? [] })),
-    ...buttons.map((slot) => ({ slot, elements: buttonElements(controlOf(slot), showing.style) })),
+    ...buttons.map((slot) => {
+      const button = controlOf(slot)
+      return { slot, elements: button?.tile?.(showing) ?? buttonElements(button, showing.style) }
+    }),
   ]
 }

@@ -8,13 +8,11 @@ The deck is to stay quiet, showing less and shining less, until it is touched or
 
 - Settle on the deck how the clock looks when quiet. It starts as the time alone, in the color of the text.
 - Show the Claude Code sessions on the deck, and jump to one:
-  - The sessions and their statuses are kept already, apart from the deck: `SPEC.md` says how.
-  - The sessions are part of the deck's state, beside the app and the mode. A button can draw itself from that state, as a tile, and a layer can work out its buttons from it.
-  - Button 1 is a tile with the number of sessions and their statuses. It is blank when no session has a status, and shows a dash when the status can't be read.
+  - The sessions are kept already, and button 1 shows their number and statuses as a tile: `SPEC.md` says how. How the tile looks is still to be settled on the deck.
   - A session that is waiting, done or failed needs attention, and the tile blinks while any does. When one starts to, a quiet deck lights up for a few seconds, the strip still showing the time, and then goes quiet again.
-  - Pressing the tile opens a menu: one session to a button, those that need attention first, eight at most. The order holds while the menu is open, so that a session can't move under a finger, and each status keeps up. The tile's button names the menu that it opens, as a Hyper entry holds keys in place of an action, and the menu is a layer in the list. A blank tile opens nothing.
+  - Pressing the tile opens a menu: one session to a button, those that need attention first, eight at most. The order holds while the menu is open, so that a session can't move under a finger, and each status keeps up. The tile's button names the menu that it opens, as a Hyper entry holds keys in place of an action. The menu is a layer in the list, which works out its buttons from the deck's state. A blank tile opens nothing.
   - A session's button brings iTerm forward on its tab and closes the menu: `it2 session focus`, then `hs.application.launchOrFocus`. A button with no session closes it, and so do ten seconds without a touch. The dials keep working.
-  - Untried: whether a blink shows at the quiet backlight. How the tile and the blink look is to be settled on the deck.
+  - Untried: whether a blink shows at the quiet backlight. How the blink looks is to be settled on the deck.
 
 ## Snippets
 

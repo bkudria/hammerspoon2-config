@@ -159,3 +159,11 @@ test("each slot is drawn with its own control", () => {
     ["button 8", "Last"],
   ])
 })
+
+test("a button with a tile shows what the tile draws from what is showing, in place of its label", () => {
+  const tile = ({ style }) => [{ type: "text", text: `drawn ${style}` }]
+  const base = { name: "base", buttons: { 1: { label: "Sessions", tile }, 2: { label: "Go" } } }
+  const [first, second] = drawings([base], resting).filter(({ slot }) => slot.kind === "button")
+  assert.deepEqual(texts(first.elements), ["drawn dark"])
+  assert.deepEqual(texts(second.elements), ["Go"])
+})

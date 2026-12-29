@@ -7,6 +7,9 @@ export interface Palette {
   label: string
   text: string
   accent: string
+  yellow: string
+  green: string
+  red: string
 }
 
 // https://github.com/morhetz/gruvbox, with the soft background when dark and the hard one when light
@@ -18,6 +21,9 @@ export const gruvbox: Record<Style, Palette> = {
     label: "#a89984",
     text: "#ebdbb2",
     accent: "#fe8019",
+    yellow: "#fabd2f",
+    green: "#b8bb26",
+    red: "#fb4934",
   },
   light: {
     background: "#f9f5d7",
@@ -26,5 +32,8 @@ export const gruvbox: Record<Style, Palette> = {
     label: "#7c6f64",
     text: "#3c3836",
     accent: "#af3a03",
+    yellow: "#b57614",
+    green: "#79740e",
+    red: "#9d0006",
   },
 }

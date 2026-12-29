@@ -178,10 +178,7 @@ function followPower(state: OwnStateKeeper): void {
 
 // Gives a Stream Deck Plus the layers' controls, whenever one is connected
 export function startDeck(listed: Layer[]): void {
-  const state = createOwnState(() => {
-    update(state.current())
-    show()
-  })
+  const state = createOwnState(() => update(state.current()))
   const layers = createLayers(listed, { ...surroundings(), ...state.current() })
   const display = createDisplay()
   let device: HSStreamDeckDevice | null = null
@@ -190,7 +187,12 @@ export function startDeck(listed: Layer[]): void {
   const find = (slot: Slot): Binding | null => bindingFor(layers.active(), slot)
   const face = (): Face => ({
     backlight: backlightOf(layers.active()),
-    drawings: drawings(layers.active(), { style, turned: state.turned(), time: new Date() }),
+    drawings: drawings(layers.active(), {
+      style,
+      turned: state.turned(),
+      time: new Date(),
+      deck: layers.state(),
+    }),
   })
   const show = soon(
     () => device && display.show(device, face()),
@@ -202,8 +204,7 @@ export function startDeck(listed: Layer[]): void {
   }
 
   const update = (change: Partial<DeckState>): void => {
-    if (!layers.update(change)) return
-    logLayers(layers.active())
+    if (layers.update(change)) logLayers(layers.active())
     show()
   }
   followSurroundings(update)

@@ -8,6 +8,7 @@ import { toggleConsole } from "./src/console"
 import { followScreens, startDeck } from "./src/deck/deck"
 import { blank, clock, turningMeter } from "./src/deck/deckface"
 import type { Layer } from "./src/deck/decklayers"
+import { sessionsTile } from "./src/deck/sessiontiles"
 import { type HyperKeys, startHyper } from "./src/hyper"
 import { startLinks } from "./src/links"
 import { brightness, contrast } from "./src/deck/lunar"
@@ -68,6 +69,7 @@ const deckLayers: Layer[] = [
   {
     name: "base",
     backlight: followScreens,
+    buttons: { 1: { label: "Sessions", tile: sessionsTile } },
     dials: {
       1: { label: "Brightness", level: brightness },
       2: { label: "Contrast", level: contrast },
