@@ -6,13 +6,6 @@ What to do next, one item at a time, small and well-defined items first. `CLAUDE
 
 - Expand snippets with fields or Lisp through Emacs: a small frame opens on the snippet, and what it holds when the last field is left is pasted into the app that was in front. A blocking `emacsclient` on a temporary file can carry it, without emacs-everywhere: it exits with status 0 when the snippet is finished, and 1 when it is aborted with `server-edit-abort`.
 
-## Color temperature
-
-- Keep each solar event's elevation and its morning and evening names together in `src/colortemp.ts`.
-- Build the ordered list of anchors once at startup and share it across temperature calculations, crossing detection and logging.
-- Give `curveTemperature` and `whereOnCurve` one way to find the anchors around an elevation, including the ends of the curve and an empty curve.
-- Use the same function to interpolate in mireds along the curve and during a fade.
-
 ## Clipboard history
 
 The history holds text and its formatting. What it could do next:
