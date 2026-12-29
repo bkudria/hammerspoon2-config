@@ -3,11 +3,9 @@
 const { spawnSync } = require("node:child_process")
 const { setTimeout: sleep } = require("node:timers/promises")
 const { stripVTControlCharacters } = require("node:util")
-const { loadOutcome } = require("./load-outcome")
+const { CALL_TIMEOUT_MS, followReload, POLL_MS } = require("./follow-reload")
 
 const DEFAULT_TIMEOUT_SECONDS = 10
-const CALL_TIMEOUT_MS = 2_000
-const POLL_MS = 200
 const JAVASCRIPT_ERROR_STATUS = 65
 
 const HELP = `Usage: npm run reload [-- --timeout <seconds>]
@@ -110,88 +108,31 @@ function parse(args) {
   return options
 }
 
-function giveUp(reason, detail) {
-  console.error(reason)
-  if (detail) console.error(detail.trim())
-  process.exit(1)
+// Has Hammerspoon 2 evaluate a line of JavaScript
+function askHs2(line, timeoutMs) {
+  const { status, stdout, stderr, error } = spawnSync("hs2", ["--no-prompt"], {
+    input: `${line}\n`,
+    encoding: "utf8",
+    timeout: timeoutMs,
+  })
+  if (error?.code === "ETIMEDOUT") {
+    return { ok: false, timedOut: true, detail: `hs2 gave no answer within ${timeoutMs / 1000} seconds.` }
+  }
+  if (error) return { ok: false, detail: error.message }
+  if (status === 0) return { ok: true, answer: stdout }
+  return {
+    ok: false,
+    threw: status === JAVASCRIPT_ERROR_STATUS,
+    // hs2 writes a JavaScript error to standard output
+    detail: stripVTControlCharacters(stdout + stderr),
+  }
 }
 
 async function main(timeoutSeconds) {
-  const deadline = Date.now() + timeoutSeconds * 1000
-  const timeLeft = () => deadline - Date.now()
-
-  // hs2 evaluates its input a line at a time, so each call sends one line.
-  function hs2(javascript) {
-    // spawnSync takes a timeout of 0 to mean no timeout at all
-    const timeout = Math.max(1, Math.ceil(Math.min(CALL_TIMEOUT_MS, timeLeft())))
-    const { status, stdout, stderr, error } = spawnSync("hs2", ["--no-prompt"], {
-      input: `${javascript}\n`,
-      encoding: "utf8",
-      timeout,
-    })
-    if (error?.code === "ETIMEDOUT") {
-      return {
-        ok: false,
-        cutShort: timeout < CALL_TIMEOUT_MS,
-        detail: `hs2 gave no answer within ${timeout / 1000} seconds.`,
-      }
-    }
-    if (error) return { ok: false, detail: error.message }
-    if (status === 0) return { ok: true, answer: stdout }
-    return {
-      ok: false,
-      threw: status === JAVASCRIPT_ERROR_STATUS,
-      // hs2 writes a JavaScript error to standard output
-      detail: stripVTControlCharacters(stdout + stderr),
-    }
-  }
-
-  const last = hs2("hs.consoleHistory().at(-1)?.sequence ?? 0")
-  if (!last.ok) giveUp(last.threw ? "Hammerspoon 2 reported an error." : "Could not reach Hammerspoon 2.", last.detail)
-  const since = Number(last.answer)
-
-  // hs.reload() ends the runtime before hs2 gets its answer, so a timer starts it.
-  const request = hs2("void hs.timer.doAfter(0.1, () => hs.reload())")
-  if (!request.ok) giveUp("Could not ask Hammerspoon 2 to reload.", request.detail)
-
-  let history
-  let outcome = { status: "loading" }
-  while (["loading", "starting"].includes(outcome.status) && timeLeft() > 0) {
-    await sleep(Math.min(POLL_MS, timeLeft()))
-    if (timeLeft() <= 0) break
-
-    const latest = hs2(`hs.consoleHistory({since: ${since}})`)
-    // The deadline ended this call, so what the one before it said still stands
-    if (latest.cutShort && history) break
-    history = latest
-    if (history.ok) outcome = loadOutcome(JSON.parse(history.answer))
-  }
-
-  report(outcome, timeoutSeconds, history?.detail ?? "")
-}
-
-function report(outcome, timeoutSeconds, lastFailure) {
-  switch (outcome.status) {
-    case "loaded":
-      console.log("Hammerspoon 2 loaded the config.")
-      break
-    case "loadedWithErrors":
-      console.error("Hammerspoon 2 loaded the config with errors.")
-      console.error(outcome.errors.join("\n"))
-      process.exit(3)
-      break
-    case "failed":
-      giveUp("Hammerspoon 2 failed to load the config.", outcome.errors.join("\n"))
-      break
-    case "starting":
-      giveUp(
-        `Hammerspoon 2 loaded the config, but ${outcome.modules.join(", ")} was still starting after ${timeoutSeconds} seconds. The rest of the config is running.`,
-        [...outcome.errors, lastFailure].join("\n"),
-      )
-      break
-    default:
-      giveUp(`Hammerspoon 2 did not finish loading the config within ${timeoutSeconds} seconds.`, lastFailure)
-  }
+  const { exitCode, message } = await followReload({ ask: askHs2, now: Date.now, wait: sleep, timeoutSeconds })
+  if (exitCode === 0) console.log(message)
+  else console.error(message)
+  process.exitCode = exitCode
 }
 
 const { help, timeoutSeconds } = parse(process.argv.slice(2))

@@ -20,8 +20,6 @@ The deck is to stay quiet, showing less and shining less, until it is touched or
 ## Reloading
 
 - Record `hs.appinfo.pid` alongside the console sequence number in `scripts/reload.js`. When the process changes, read the new process's history from the beginning so “Relaunch on reload” works.
-- Extract the polling loop from the reload command so tests can supply a clock, a wait and the answers from `hs2`.
-- Move the polling and timeout tests to the controllable clock. Keep a few subprocess tests for the command's arguments, output and exit statuses.
 
 ## Lunar
 
