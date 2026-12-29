@@ -1,6 +1,8 @@
 export interface Snippet {
   key: string
   text: string
+  // How many characters the key has put in the app by the time its last one is caught
+  deletions: number
   // How many characters before the end of the text the cursor goes
   left: number
 }
@@ -58,6 +60,9 @@ function expandedParts(body: string): string[] | null {
   return parts
 }
 
+// When a callback returns more events than this, Hammerspoon 2 posts none of them
+const maxEvents = 1000
+
 // Reads a file as yasnippet does, but turns down what only Emacs can expand
 export function parseSnippet(path: string, content: string): Snippet | Unusable {
   const { header, body } = splitFile(content)
@@ -71,5 +76,10 @@ export function parseSnippet(path: string, content: string): Snippet | Unusable 
   const text = parts.join("")
   if (!text) return { key, problem: "it has no text" }
   const [, afterCursor = ""] = parts
-  return { key, text, left: characters(afterCursor).length }
+  const deletions = characters(key).length - 1
+  const left = characters(afterCursor).length
+  // A press and a release for each deletion, for cmd+v and for each move to the left
+  const events = 2 * (deletions + 1 + left)
+  if (events > maxEvents) return { key, problem: `it needs ${events} events, over the limit of ${maxEvents}` }
+  return { key, text, deletions, left }
 }

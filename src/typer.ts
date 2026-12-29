@@ -15,11 +15,6 @@ export function wordAfter(word: string, { characters: typed, flags, isDelete }: 
   return word + typed
 }
 
-// How many characters a key has put in the app by the time its last one is caught
-export function keysBefore(key: string): number {
-  return characters(key).length - 1
-}
-
 export function collectSnippets(files: { path: string; content: string | null }[]): {
   snippets: Map<string, Snippet>
   problems: string[]
@@ -110,7 +105,7 @@ function onEvent(event: HSEventTapEvent): boolean | [boolean, HSEventTapEvent[]]
 
     word = ""
     const events = [
-      ...repeated(keysBefore(snippet.key), "delete"),
+      ...repeated(snippet.deletions, "delete"),
       ...keyEvents("v", ["cmd"]),
       ...repeated(snippet.left, "left"),
     ]

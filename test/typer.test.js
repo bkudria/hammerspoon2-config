@@ -2,7 +2,7 @@
 
 const test = require("node:test")
 const assert = require("node:assert/strict")
-const { wordAfter, collectSnippets, keysBefore } = require("../out/src/typer")
+const { wordAfter, collectSnippets } = require("../out/src/typer")
 
 const press = (characters, flags = []) => ({ characters, flags, isDelete: false })
 const erase = (flags = []) => ({ characters: "\u007f", flags, isDelete: true })
@@ -42,12 +42,6 @@ test("a shortcut starts a new word, as does deleting by the word or line", () =>
 test("a key that types nothing starts a new word", () => {
   assert.equal(wordOf(...typing("em"), press(null)), "")
   assert.equal(wordOf(...typing("em"), press("")), "")
-})
-
-test("the characters to delete leave out the last one, which never arrives", () => {
-  assert.equal(keysBefore("eml"), 2)
-  assert.equal(keysBefore("👍🏽x"), 1)
-  assert.equal(keysBefore("x"), 0)
 })
 
 test("snippets are found by key, and the files that cannot be used are listed", () => {
