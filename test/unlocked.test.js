@@ -34,7 +34,7 @@ function setUp() {
     onLock: () => (world.locks += 1),
   })
 
-  const texts = () => unlocked.clips().map(({ clip }) => clip.text)
+  const texts = () => unlocked.search("", 10).map(({ text }) => text)
   const open = () => world.choosers.filter((chooser) => chooser.open).length
   // Moves the time on, and runs the timers that have come due
   const pass = (seconds) => {

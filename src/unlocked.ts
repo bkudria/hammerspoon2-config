@@ -1,4 +1,4 @@
-import { type Clip, type Rich, searchable, type SearchableClip, withClip } from "./clips"
+import { type Clip, type ClipIndex, createClipIndex, type Rich } from "./clips"
 import type { Reading } from "./history"
 
 interface Unlocked {
@@ -9,8 +9,8 @@ interface Unlocked {
   // Starts the time until the history locks again
   used: () => void
   add: (copied: Clip) => void
-  // None while the history is locked
-  clips: () => SearchableClip[]
+  // Finds nothing while the history is locked
+  search: ClipIndex["search"]
   richOf: (clip: Clip) => Rich | null
 }
 
@@ -54,7 +54,7 @@ function createExpiry({ seconds, after, now }: Pick<Means, "seconds" | "after" |
 
 // The one holder of what the history shows while it is unlocked: the decrypted clips, their chooser and the time left
 export function createUnlocked({ askForKey, read, show, onLock, ...time }: Means): Unlocked {
-  let held: { clips: SearchableClip[]; richOf: Reading["richOf"] } | null = null
+  let held: { index: ClipIndex; richOf: Reading["richOf"] } | null = null
   let chooser: { hide: () => void } | null = null
   // The unlock that waits for its key. A lock drops it, and its key is then ignored.
   let pending: symbol | null = null
@@ -88,7 +88,7 @@ export function createUnlocked({ askForKey, read, show, onLock, ...time }: Means
       const key = await askForKey()
       if (key === null || pending !== mine) return
       const { clips, richOf } = read(key)
-      held = { clips: searchable(clips), richOf }
+      held = { index: createClipIndex(clips), richOf }
       choose()
     } finally {
       if (pending === mine) pending = null
@@ -105,10 +105,8 @@ export function createUnlocked({ askForKey, read, show, onLock, ...time }: Means
     },
     lock,
     used,
-    add: (copied) => {
-      if (held) held.clips = withClip(held.clips, copied)
-    },
-    clips: () => held?.clips ?? [],
+    add: (copied) => held?.index.add(copied),
+    search: (query, limit) => held?.index.search(query, limit) ?? [],
     richOf: (clip) => held?.richOf(clip) ?? null,
   }
 }

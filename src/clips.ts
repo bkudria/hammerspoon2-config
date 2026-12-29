@@ -20,37 +20,47 @@ export interface Clip {
   rich?: { session: number; place: number }
 }
 
-export interface SearchableClip {
+// Clips to search, each text once, as it was last copied
+export interface ClipIndex {
+  // Adds a clip as the newest
+  add: (copied: Clip) => void
+  // The newest clips that hold every word of the query, inside a longer word or not
+  search: (query: string, limit: number) => Clip[]
+}
+
+interface SearchableClip {
   clip: Clip
   lowercase: string
 }
 
 const toSearchable = (clip: Clip): SearchableClip => ({ clip, lowercase: clip.text.toLowerCase() })
 
-// The clips newest first, each text once, as it was last copied
-export function searchable(clips: Clip[]): SearchableClip[] {
+// Takes the clips in the order they were recorded, which decides between those copied at the same time
+export function createClipIndex(recorded: Clip[]): ClipIndex {
   const latest = new Map<string, Clip>()
-  for (const clip of clips) {
-    const known = latest.get(clip.text)
-    if (!known || clip.at >= known.at) latest.set(clip.text, clip)
+  for (const clip of recorded.toSorted((a, b) => a.at - b.at)) {
+    // Setting a text again would leave it in its old place
+    latest.delete(clip.text)
+    latest.set(clip.text, clip)
   }
-  return [...latest.values()].sort((a, b) => b.at - a.at).map(toSearchable)
-}
+  const oldestFirst = [...latest.values()].map(toSearchable)
 
-// The clips after one more was copied
-export function withClip(clips: SearchableClip[], copied: Clip): SearchableClip[] {
-  return [toSearchable(copied), ...clips.filter(({ clip }) => clip.text !== copied.text)]
-}
-
-// The newest clips that hold every word of the query, inside a longer word or not
-export function search(clips: SearchableClip[], query: string, limit: number): Clip[] {
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean)
-  const found: Clip[] = []
-  for (const { clip, lowercase } of clips) {
-    if (found.length === limit) break
-    if (words.every((word) => lowercase.includes(word))) found.push(clip)
+  return {
+    add: (copied) => {
+      const known = oldestFirst.findLastIndex(({ clip }) => clip.text === copied.text)
+      if (known !== -1) oldestFirst.splice(known, 1)
+      oldestFirst.push(toSearchable(copied))
+    },
+    search: (query, limit) => {
+      const words = query.toLowerCase().split(/\s+/).filter(Boolean)
+      const found: Clip[] = []
+      for (let place = oldestFirst.length - 1; place >= 0 && found.length < limit; place -= 1) {
+        const { clip, lowercase } = oldestFirst[place] as SearchableClip
+        if (words.every((word) => lowercase.includes(word))) found.push(clip)
+      }
+      return found
+    },
   }
-  return found
 }
 
 // The marks of nspasteboard.org, and those that some apps used before them

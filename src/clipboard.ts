@@ -1,4 +1,4 @@
-import { type Clip, clipRow, isPrivate, type Rich, richToKeep, search, type SourceApp } from "./clips"
+import { type Clip, clipRow, isPrivate, type Rich, richToKeep, type SourceApp } from "./clips"
 import { type History, openHistory, randomBytesToOpen, type Reading, statsText } from "./history"
 import { createPaste, createPastedOrigin } from "./paste"
 import { createUnlocked } from "./unlocked"
@@ -114,7 +114,7 @@ function showChooser(onHide: () => void): HSChooser {
   shown.textSize = 18
   shown.subTextSize = 14
   shown.setChoices((query) =>
-    search(unlocked?.clips() ?? [], query, rowsShown).map((clip) => ({
+    (unlocked?.search(query, rowsShown) ?? []).map((clip) => ({
       ...clipRow(clip),
       image: clip.app && iconOf(clip.app),
     })),

@@ -15,8 +15,6 @@ What to do next, one item at a time, small and well-defined items first. `CLAUDE
 
 ## Clipboard history
 
-- Give loaded and newly copied clips one searchable index in `src/clips.ts`. Keep ordering, deduplication and lowercase text there, and avoid copying the entire list on every addition.
-- Give clips with equal timestamps a consistent order. Test that reopening the history preserves the order seen while recording.
 - Describe the formatting count in `statsText` as stored formatting records. Test two copies of a clip that share one record.
 - Skip reading HTML and RTF when the clipboard has no text. Keep the final change-count check before recording.
 

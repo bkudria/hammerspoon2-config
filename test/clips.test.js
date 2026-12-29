@@ -2,18 +2,19 @@
 
 const test = require("node:test")
 const assert = require("node:assert/strict")
-const { searchable, search, withClip, isPrivate, clipRow, richToKeep } = require("../out/src/clips")
+const { createClipIndex, isPrivate, clipRow, richToKeep } = require("../out/src/clips")
 
 const clip = (text, at) => ({ text, at })
-const found = (clips, query, limit = 10) => search(searchable(clips), query, limit).map(({ text }) => text)
+const textsIn = (index, query, limit = 10) => index.search(query, limit).map(({ text }) => text)
+const found = (clips, query, limit) => textsIn(createClipIndex(clips), query, limit)
 
 test("clips come newest first, whatever order they were recorded in", () => {
   assert.deepEqual(found([clip("old", 1), clip("new", 3), clip("middle", 2)], ""), ["new", "middle", "old"])
 })
 
 test("a text copied more than once appears once, at its latest time", () => {
-  const clips = searchable([clip("again", 1), clip("other", 2), clip("again", 3)])
-  assert.deepEqual(search(clips, "", 10), [clip("again", 3), clip("other", 2)])
+  const index = createClipIndex([clip("again", 1), clip("other", 2), clip("again", 3)])
+  assert.deepEqual(index.search("", 10), [clip("again", 3), clip("other", 2)])
 })
 
 test("a query matches inside words and across punctuation, whatever the case", () => {
@@ -60,11 +61,11 @@ const safari = { id: "com.apple.Safari", name: "Safari" }
 const iterm = { id: "com.googlecode.iterm2", name: "iTerm2" }
 
 test("a text copied more than once comes from the app it was last copied in", () => {
-  const clips = searchable([
+  const index = createClipIndex([
     { text: "again", at: 1, app: safari },
     { text: "again", at: 2, app: iterm },
   ])
-  assert.deepEqual(search(clips, "", 10), [{ text: "again", at: 2, app: iterm }])
+  assert.deepEqual(index.search("", 10), [{ text: "again", at: 2, app: iterm }])
 })
 
 test("a row names the app its clip came from", () => {
@@ -73,20 +74,24 @@ test("a row names the app its clip came from", () => {
 })
 
 test("a new clip joins the others as the newest", () => {
-  const clips = withClip(searchable([clip("old", 1)]), clip("NEW", 2))
-  assert.deepEqual(
-    search(clips, "", 10).map(({ text }) => text),
-    ["NEW", "old"],
-  )
-  assert.deepEqual(
-    search(clips, "new", 10).map(({ text }) => text),
-    ["NEW"],
-  )
+  const index = createClipIndex([clip("old", 1)])
+  index.add(clip("NEW", 2))
+  assert.deepEqual(textsIn(index, ""), ["NEW", "old"])
+  assert.deepEqual(textsIn(index, "new"), ["NEW"])
 })
 
 test("a text copied again moves to the top instead of appearing twice", () => {
-  const clips = withClip(searchable([clip("again", 1), clip("other", 2)]), clip("again", 3))
-  assert.deepEqual(search(clips, "", 10), [clip("again", 3), clip("other", 2)])
+  const index = createClipIndex([clip("again", 1), clip("other", 2)])
+  index.add(clip("again", 3))
+  assert.deepEqual(index.search("", 10), [clip("again", 3), clip("other", 2)])
+})
+
+test("clips copied at the same time keep the order they were recorded in when the history is opened again", () => {
+  const recorded = [clip("again", 1), clip("first", 2), clip("second", 2), clip("again", 2)]
+  const whileRecording = createClipIndex([])
+  for (const each of recorded) whileRecording.add(each)
+  assert.deepEqual(textsIn(whileRecording, ""), ["again", "second", "first"])
+  assert.deepEqual(found(recorded, ""), ["again", "second", "first"])
 })
 
 test("a row says when its clip has formatting", () => {
