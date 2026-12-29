@@ -33,7 +33,10 @@ export interface Layer {
   dials?: Partial<Record<DialNumber, Dial>>
 }
 
-export type Slot = `key ${KeyNumber}` | `dial ${DialNumber}`
+// A place on the deck that a layer can list a control for
+export type Slot = { kind: "key"; number: KeyNumber } | { kind: "dial"; number: DialNumber }
+
+export const slotName = ({ kind, number }: Slot): string => `${kind} ${number}`
 
 export interface Answer {
   layer: string
@@ -79,22 +82,24 @@ export function createLayers(layers: Layer[], start: DeckState): Layers {
   }
 }
 
+function controlIn({ keys, dials }: Layer, slot: Slot): Dial | undefined {
+  return slot.kind === "key" ? keys?.[slot.number] : dials?.[slot.number]
+}
+
 // The layers are listed from the highest down
 export function answerFor(active: Layer[], slot: Slot): Answer | null {
-  const [kind, number] = slot.split(" ") as ["key" | "dial", string]
-  for (const { name, keys, dials } of active) {
-    const listed: Record<string, Dial> = (kind === "key" ? keys : dials) ?? {}
-    const control = listed[number]
-    if (control) return { layer: name, control }
+  for (const layer of active) {
+    const control = controlIn(layer, slot)
+    if (control) return { layer: layer.name, control }
   }
   return null
 }
 
-async function runPress(slot: Slot, { label, press }: Key, reportFailure: Report): Promise<void> {
+async function runPress(name: string, { label, press }: Key, reportFailure: Report): Promise<void> {
   try {
     await press?.()
   } catch (error) {
-    reportFailure(`The deck's ${slot} (${label}) failed: ${error}`)
+    reportFailure(`The deck's ${name} (${label}) failed: ${error}`)
   }
 }
 
@@ -104,17 +109,18 @@ export function createControls(
   log: Report,
   reportFailure: Report = reportError,
 ): (slot: Slot, gesture: Gesture) => Answer | null {
-  const held = new Map<Slot, Answer | null>()
+  const held = new Map<string, Answer | null>()
 
   return (slot, gesture) => {
-    const answer = held.has(slot) && gesture !== "pressed" ? (held.get(slot) ?? null) : find(slot)
-    if (gesture === "pressed") held.set(slot, answer)
-    if (gesture === "released") held.delete(slot)
+    const name = slotName(slot)
+    const answer = held.has(name) && gesture !== "pressed" ? (held.get(name) ?? null) : find(slot)
+    if (gesture === "pressed") held.set(name, answer)
+    if (gesture === "released") held.delete(name)
 
-    log(`${slot} ${gesture}: ${answer ? `${answer.control.label}, from ${answer.layer}` : "no layer lists it"}`)
+    log(`${name} ${gesture}: ${answer ? `${answer.control.label}, from ${answer.layer}` : "no layer lists it"}`)
     if (!answer) return null
 
-    if (gesture === "pressed") void runPress(slot, answer.control, reportFailure)
+    if (gesture === "pressed") void runPress(name, answer.control, reportFailure)
     if (gesture === "turned left") answer.control.level?.change(-step)
     if (gesture === "turned right") answer.control.level?.change(step)
     return answer

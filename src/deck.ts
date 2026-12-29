@@ -15,6 +15,7 @@ import {
   keyNumbers,
   type Layer,
   type Slot,
+  slotName,
 } from "./decklayers"
 import type { Style } from "./gruvbox"
 import type { Level } from "./level"
@@ -70,13 +71,13 @@ export function createHands(
   touched: Linger<true>,
   turned: Linger<Dial>,
 ): Hands {
-  const held = new Set<Slot>()
+  const held = new Set<string>()
   const touch = (): void => touched.show(true, held.size > 0)
 
   return {
     gesture: (slot, gesture) => {
-      if (gesture === "pressed") held.add(slot)
-      if (gesture === "released") held.delete(slot)
+      if (gesture === "pressed") held.add(slotName(slot))
+      if (gesture === "released") held.delete(slotName(slot))
       touch()
 
       const control = act(slot, gesture)?.control
@@ -116,11 +117,11 @@ function faceOf(controlOf: (slot: Slot) => Dial | null, isTouched: boolean, turn
   return {
     backlight: isTouched ? fullBacklight : backlight(brightness.reading(), contrast.reading()),
     strip: stripElements(
-      dialNumbers.map((number) => controlOf(`dial ${number}`)),
+      dialNumbers.map((number) => controlOf({ kind: "dial", number })),
       turned,
       style,
     ),
-    keys: keyNumbers.map((number) => keyElements(controlOf(`key ${number}`), style)),
+    keys: keyNumbers.map((number) => keyElements(controlOf({ kind: "key", number }), style)),
   }
 }
 
@@ -133,19 +134,20 @@ interface Display {
 // Sends a deck only what has changed since the last face it was sent
 function createDisplay(): Display {
   let shownBacklight: number | null = null
-  const shown = new Map<Slot, string>()
+  const shown = new Map<string, string>()
   const canvases = {
     key: hs.canvas.create({ x: 0, y: 0, ...button }),
     dial: hs.canvas.create({ x: 0, y: 0, ...segment }),
   }
 
   const draw = (slot: Slot, canvas: HSCanvas, elements: HSCanvasElement[], send: (image: HSImage) => void): void => {
+    const name = slotName(slot)
     const drawn = JSON.stringify(elements)
-    if (shown.get(slot) === drawn) return
+    if (shown.get(name) === drawn) return
     const image = canvas.replaceElements(elements).imageFromCanvas()
-    if (!image) throw new Error(`Could not draw the deck's ${slot}`)
+    if (!image) throw new Error(`Could not draw the deck's ${name}`)
     send(image)
-    shown.set(slot, drawn)
+    shown.set(name, drawn)
   }
 
   return {
@@ -155,11 +157,11 @@ function createDisplay(): Display {
 
       face.strip.forEach((elements, index) => {
         const number = dialNumbers[index] as DialNumber
-        draw(`dial ${number}`, canvases.dial, elements, (image) => device.setScreenImage(number, image))
+        draw({ kind: "dial", number }, canvases.dial, elements, (image) => device.setScreenImage(number, image))
       })
       face.keys.forEach((elements, index) => {
         const number = keyNumbers[index] as KeyNumber
-        draw(`key ${number}`, canvases.key, elements, (image) => device.setButtonImage(number, image))
+        draw({ kind: "key", number }, canvases.key, elements, (image) => device.setButtonImage(number, image))
       })
     },
     forget: () => {
@@ -182,8 +184,10 @@ function listenTo(device: HSStreamDeckDevice, { gesture, touchStrip }: Hands, on
   }
 
   device
-    .onButton((_, key, isDown) => handle(`key ${key as KeyNumber}`, isDown ? "pressed" : "released"))
-    .onEncoder((_, dial, isDown, left, right) => handle(`dial ${dial as DialNumber}`, dialGesture(isDown, left, right)))
+    .onButton((_, key, isDown) => handle({ kind: "key", number: key as KeyNumber }, isDown ? "pressed" : "released"))
+    .onEncoder((_, dial, isDown, left, right) =>
+      handle({ kind: "dial", number: dial as DialNumber }, dialGesture(isDown, left, right)),
+    )
     .onScreen((_, touch, x) => {
       log(`strip ${touch} above dial ${touchedDial(x)}`)
       touchStrip()

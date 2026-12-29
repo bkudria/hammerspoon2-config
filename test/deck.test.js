@@ -5,6 +5,9 @@ const assert = require("node:assert/strict")
 const { setImmediate: settle } = require("node:timers/promises")
 const { createHands, createLinger, soon } = require("../out/src/deck")
 
+const key = (number) => ({ kind: "key", number })
+const dial = (number) => ({ kind: "dial", number })
+
 // Timers that run out only when the test says so
 function timers() {
   const running = new Set()
@@ -69,18 +72,21 @@ function hands() {
   const turned = createLinger(after, () => {})
   const volume = { label: "Volume", level: {} }
   const controls = { "dial 1": volume, "key 1": { label: "Go" } }
-  const answer = (slot) => (controls[slot] ? { layer: "base", control: controls[slot] } : null)
+  const answer = ({ kind, number }) => {
+    const control = controls[`${kind} ${number}`]
+    return control ? { layer: "base", control } : null
+  }
   return { ...createHands(answer, touched, turned), touched, turned, volume, runOut }
 }
 
 test("the deck counts as touched for as long as a control is held, and a second more", () => {
   const { gesture, touched, runOut } = hands()
-  gesture("key 1", "pressed")
-  gesture("dial 1", "pressed")
-  gesture("dial 1", "released")
+  gesture(key(1), "pressed")
+  gesture(dial(1), "pressed")
+  gesture(dial(1), "released")
   runOut()
   assert.equal(touched.current(), true)
-  gesture("key 1", "released")
+  gesture(key(1), "released")
   assert.equal(touched.current(), true)
   runOut()
   assert.equal(touched.current(), null)
@@ -88,10 +94,10 @@ test("the deck counts as touched for as long as a control is held, and a second 
 
 test("a held control that no layer lists counts as a touch too", () => {
   const { gesture, touched, runOut } = hands()
-  gesture("key 7", "pressed")
+  gesture(key(7), "pressed")
   runOut()
   assert.equal(touched.current(), true)
-  gesture("key 7", "released")
+  gesture(key(7), "released")
   runOut()
   assert.equal(touched.current(), null)
 })
@@ -103,7 +109,7 @@ test("touching the strip counts as a touch, and lets go of nothing that is held"
   runOut()
   assert.equal(touched.current(), null)
 
-  gesture("key 1", "pressed")
+  gesture(key(1), "pressed")
   touchStrip()
   runOut()
   assert.equal(touched.current(), true)
@@ -111,10 +117,10 @@ test("touching the strip counts as a touch, and lets go of nothing that is held"
 
 test("a dial shows as turned only when it is turned and has a level", () => {
   const { gesture, turned, volume } = hands()
-  gesture("dial 1", "pressed")
-  gesture("dial 2", "turned left")
+  gesture(dial(1), "pressed")
+  gesture(dial(2), "turned left")
   assert.equal(turned.current(), null)
-  gesture("dial 1", "turned left")
+  gesture(dial(1), "turned left")
   assert.equal(turned.current(), volume)
 })
 

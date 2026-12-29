@@ -19,7 +19,6 @@ The history holds text and its formatting. What it could do next:
 ## Stream Deck
 
 - Track held controls in one place for both layer resolution and the backlight. Keep counting a held control even when no layer assigns it an action.
-- Let `answerFor` look up a control by kind and number without building and splitting a string such as `"dial 1"`. Keep the readable names in the logs.
 - Remove the `Media test` placeholder from `config.ts` once it has served its purpose.
 
 ## Keys and apps
