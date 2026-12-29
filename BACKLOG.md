@@ -15,8 +15,6 @@ What to do next, one item at a time, small and well-defined items first. `CLAUDE
 
 ## Clipboard history
 
-- Skip reading HTML and RTF when the clipboard has no text. Keep the final change-count check before recording.
-
 The history holds text and its formatting. What it could do next:
 
 - Delete a clip from the chooser, for a secret that was recorded by mistake.

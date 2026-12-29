@@ -37,10 +37,11 @@ function recordCopy(changeCount: number): void {
   const origin = pastedOrigin.take(changeCount)
   if (isPrivate(hs.pasteboard.types())) return
   const text = hs.pasteboard.readString()
+  if (!text) return
   const rich = richToKeep(hs.pasteboard.readHTML(), hs.pasteboard.readRTF(), richLimit)
   // Something else was copied since the types were read, and may be private. It gets an event of its own.
   if (hs.pasteboard.changeCount !== changeCount) return
-  if (text === null || !history) return
+  if (!history) return
 
   // A pasted clip still comes from where it was first copied, with the formatting it had there
   const recorded = origin
