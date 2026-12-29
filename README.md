@@ -63,7 +63,7 @@ sqlite3 ~/Library/Application\ Support/hammerspoon2-config/clips.sqlite 'select 
 
 ### The snippets
 
-A snippet's text replaces its key as soon as the key is typed as a word of its own, in every app but Emacs, where yasnippet does the same. A key should therefore not be the start of a real word. The text is pasted, and the clipboard is put back half a second later.
+A snippet's text replaces its key as soon as the key is typed as a word of its own, in every app but Emacs, where yasnippet does the same. A key should therefore not be the start of a real word, and a snippet whose key starts with the key of another is left out. The text is pasted, and the clipboard is put back half a second later.
 
 The snippets are [yasnippet](https://github.com/joaotavora/yasnippet) files, in the directory given in `config.ts`, and are read when the config loads. `$0` places the cursor. A snippet with fields or Lisp needs Emacs, and is left out. The console lists the keys in use and what was left out.
 

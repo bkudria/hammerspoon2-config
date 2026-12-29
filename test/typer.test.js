@@ -66,3 +66,21 @@ test("of two snippets with one key the first is used, and the other is listed", 
   assert.equal(snippets.get("k").text, "first")
   assert.deepEqual(problems, ["b: its key, k, is already taken"])
 })
+
+test("a snippet whose key starts with the key of another is listed, as the shorter one expands first", () => {
+  const { snippets, problems } = collectSnippets([
+    { path: "long", content: "# key: sig2\n# --\nlong" },
+    { path: "short", content: "# key: sig\n# --\nshort" },
+    { path: "other", content: "# key: mysig\n# --\nother" },
+  ])
+  assert.deepEqual([...snippets.keys()], ["sig", "mysig"])
+  assert.deepEqual(problems, ["long: its key, sig2, can't be typed, as sig expands first"])
+})
+
+test("a snippet that cannot be used does not keep a longer key from being typed", () => {
+  const { snippets } = collectSnippets([
+    { path: "sig", content: "[$1]($2)" },
+    { path: "sig2", content: "text" },
+  ])
+  assert.deepEqual([...snippets.keys()], ["sig2"])
+})

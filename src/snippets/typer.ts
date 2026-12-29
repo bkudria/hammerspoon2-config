@@ -21,6 +21,7 @@ export function collectSnippets(files: { path: string; content: string | null }[
   problems: string[]
 } {
   const snippets = new Map<string, Snippet>()
+  const paths = new Map<string, string>()
   const problems: string[] = []
   for (const { path, content } of files) {
     if (content === null) {
@@ -30,7 +31,17 @@ export function collectSnippets(files: { path: string; content: string | null }[
     const snippet = parseSnippet(path, content)
     if ("problem" in snippet) problems.push(`${path}: ${snippet.problem}`)
     else if (snippets.has(snippet.key)) problems.push(`${path}: its key, ${snippet.key}, is already taken`)
-    else snippets.set(snippet.key, snippet)
+    else {
+      snippets.set(snippet.key, snippet)
+      paths.set(snippet.key, path)
+    }
+  }
+  const keys = [...snippets.keys()]
+  for (const [key, path] of paths) {
+    const first = keys.find((other) => other !== key && key.startsWith(other))
+    if (first === undefined) continue
+    snippets.delete(key)
+    problems.push(`${path}: its key, ${key}, can't be typed, as ${first} expands first`)
   }
   return { snippets, problems }
 }
