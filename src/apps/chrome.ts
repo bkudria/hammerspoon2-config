@@ -1,6 +1,7 @@
 import { runAppleScript } from "../applescript"
 import type { App } from "../apps"
 import { tabArrows } from "../tabs"
+import { reportError } from "../report"
 
 export const chrome = {
   bundleID: "com.google.Chrome",
@@ -95,7 +96,7 @@ export async function openOnceStarted(
   isRunning: boolean,
   start: () => Promise<unknown>,
   open: () => boolean,
-  reportFailure: (message: string) => void = console.error,
+  reportFailure: (message: string) => void = reportError,
 ): Promise<boolean> {
   if (!isRunning) {
     try {

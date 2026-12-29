@@ -1,4 +1,5 @@
 import { type App, apps, appForBundleID } from "./apps"
+import { reportError } from "./report"
 
 declare global {
   // What the remote's buttons call, through hs2. A global keeps where this file is out of their commands.
@@ -56,7 +57,7 @@ export function buttonPress(
 export function runButton(
   name: string,
   press: () => void,
-  reportFailure: (message: string) => void = console.error,
+  reportFailure: (message: string) => void = reportError,
 ): void {
   try {
     press()

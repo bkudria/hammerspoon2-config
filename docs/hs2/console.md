@@ -6,6 +6,10 @@
 - Hammerspoon 2's own errors are also at `error`, so the level doesn't tell them from the config's.
 - `javascript` ranks above `error`, so `hs.consoleHistory({minimumLevel: "error"})` returns every `console.log` as well. To get only errors, filter on `level === "error"`.
 
+## As a function
+
+- **`console.error` and the others throw when they are called apart from `console`**: "self type check failed for Objective-C instance method". Passing `console.error` itself as a callback, or as a parameter's default, therefore loses the message and throws in its place. Pass `(message) => console.error(message)`.
+
 ## History
 
 - Messages arrive asynchronously: one logged by a function is not yet in the history that the same function reads. The type declarations break off in the middle of saying so.

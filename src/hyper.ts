@@ -1,5 +1,6 @@
 import { type App, defaultAction, isApp } from "./apps"
 import { holdOverlay, type Look } from "./overlay"
+import { reportError } from "./report"
 
 // False, or a promise that resolves to false, means the action failed, as hs.application.launchOrFocus reports it
 type HyperResult = void | boolean
@@ -32,7 +33,7 @@ export async function runAction(
   key: string,
   description: string,
   action: HyperAction,
-  reportFailure: (message: string) => void = console.error,
+  reportFailure: (message: string) => void = reportError,
 ): Promise<void> {
   const failed = `Hyper ${key} (${description}) failed`
   try {
