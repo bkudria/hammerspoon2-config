@@ -18,11 +18,6 @@ What to do next, one item at a time, small and well-defined items first. `CLAUDE
 - Give `curveTemperature` and `whereOnCurve` one way to find the anchors around an elevation, including the ends of the curve and an empty curve.
 - Use the same function to interpolate in mireds along the curve and during a fade.
 
-## Startup and reloads
-
-- Have `scripts/reload.js` wait for asynchronous startup to finish within its timeout. Test that a startup failure after Hammerspoon's load message gives exit status 3.
-- Preserve error messages that `hs2` writes to standard output when it exits unsuccessfully. Cover this in `test/reload.test.js`.
-
 ## Clipboard history
 
 - Give loaded and newly copied clips one searchable index in `src/clips.ts`. Keep ordering, deduplication and lowercase text there, and avoid copying the entire list on every addition.
