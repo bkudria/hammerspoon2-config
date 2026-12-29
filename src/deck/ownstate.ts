@@ -38,11 +38,12 @@ interface Past extends Power {
 
 const untouched = { touchedAt: null, held: false, lastTurn: null, menu: null }
 
-const lingerMs = 1000
+const touchMs = 30_000
+const turnMs = 1000
 const quietAfterMs = 2 * 60 * 1000
 const blinkMs = 400
 const nudgeMs = 5000
-const menuMs = 10_000
+const menuMs = 60_000
 
 const blinksSince = (attentionAt: number, now: number): number => Math.floor((now - attentionAt) / blinkMs)
 
@@ -51,10 +52,10 @@ function stateAt(
   { touchedAt, held, lastTurn, menu, asleep, locked, attentionAt, nudgedAt }: Past,
 ): OwnState & { turned: Dial | null } {
   const since = (at: number | null): number => (at === null ? Infinity : now - at)
-  const turning = since(lastTurn?.at ?? null) < lingerMs
+  const turning = since(lastTurn?.at ?? null) < turnMs
 
   return {
-    touched: held || since(touchedAt) < lingerMs,
+    touched: held || since(touchedAt) < touchMs,
     turning,
     turned: turning && lastTurn ? lastTurn.dial : null,
     quiet: !held && since(touchedAt) >= quietAfterMs,
@@ -68,8 +69,8 @@ function stateAt(
 // The times at which the state changes by itself
 function changesOf({ touchedAt, held, lastTurn, attentionAt, nudgedAt }: Past, now: number): number[] {
   return [
-    ...(held || touchedAt === null ? [] : [touchedAt + lingerMs, touchedAt + menuMs, touchedAt + quietAfterMs]),
-    ...(lastTurn ? [lastTurn.at + lingerMs] : []),
+    ...(held || touchedAt === null ? [] : [touchedAt + touchMs, touchedAt + menuMs, touchedAt + quietAfterMs]),
+    ...(lastTurn ? [lastTurn.at + turnMs] : []),
     ...(attentionAt === null ? [] : [attentionAt + (blinksSince(attentionAt, now) + 1) * blinkMs]),
     ...(nudgedAt === null ? [] : [nudgedAt + nudgeMs]),
   ]

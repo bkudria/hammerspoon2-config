@@ -17,32 +17,35 @@ function ownState() {
 
 const minutes = (count) => count * 60
 
+// How long the deck stays touched after a touch
+const touchLasts = 30
+
 // A deck that has not been touched, with nothing going on around it
 const resting = { touched: false, turning: false, quiet: true, dark: false, blink: false, nudged: false, menu: null }
 
-test("the deck is touched until a second after its last touch", () => {
+test("the deck is touched until 30 seconds after its last touch", () => {
   const { touch, current, pass } = ownState()
   assert.equal(current().touched, false)
 
   touch(false)
-  pass(0.5)
+  pass(20)
   touch(false)
-  pass(0.75)
+  pass(29)
   assert.equal(current().touched, true)
 
-  pass(0.25)
+  pass(1)
   assert.equal(current().touched, false)
 })
 
-test("a deck with a control held stays touched, until a second after a touch with none held", () => {
+test("a deck with a control held stays touched, until 30 seconds after a touch with none held", () => {
   const { touch, current, pass } = ownState()
   touch(true)
-  pass(5)
+  pass(minutes(1))
   assert.equal(current().touched, true)
 
   touch(false)
   assert.equal(current().touched, true)
-  pass(1)
+  pass(touchLasts)
   assert.equal(current().touched, false)
 })
 
@@ -70,15 +73,15 @@ test("a touch and a turn each end in their own time", () => {
   touch(false)
   pass(0.5)
   assert.deepEqual(current(), { ...resting, touched: true, quiet: false })
-  pass(0.5)
+  pass(touchLasts - 0.5)
   assert.deepEqual(current(), { ...resting, quiet: false })
 })
 
 test("the deck is quiet from two minutes after its last touch, until the next one", () => {
   const { touch, current, pass, changes } = ownState()
   touch(false)
-  pass(1)
-  pass(minutes(2) - 1.5)
+  pass(touchLasts)
+  pass(minutes(2) - touchLasts - 0.5)
   assert.equal(current().quiet, false)
 
   const told = changes()
@@ -109,7 +112,7 @@ test("a deck with a control held is not quiet, however long it is held", () => {
 test("a change that its timer missed is told when the state is worked out again", () => {
   const { touch, refresh, current, pass, passWithTimersLate, changes } = ownState()
   touch(false)
-  pass(1)
+  pass(touchLasts)
   const told = changes()
 
   passWithTimersLate(minutes(5))
@@ -153,7 +156,7 @@ test("each change is told once, when it happens", () => {
   assert.equal(changes(), 1)
   touch(false)
   assert.equal(changes(), 1)
-  pass(1)
+  pass(touchLasts)
   assert.equal(changes(), 2)
 
   turn(volume)
@@ -256,7 +259,7 @@ test("a nudge during a nudge makes it last 5 seconds from then", () => {
   assert.equal(current().nudged, false)
 })
 
-test("a menu that is opened stays open until 10 seconds after the last touch", () => {
+test("a menu that is opened stays open until a minute after the last touch", () => {
   const { touch, openMenu, current, pass, changes } = ownState()
   touch(false)
   const told = changes()
@@ -264,11 +267,11 @@ test("a menu that is opened stays open until 10 seconds after the last touch", (
   assert.equal(current().menu, "sessions")
   assert.equal(changes(), told + 1)
 
-  pass(6)
+  pass(40)
   touch(false)
-  pass(6)
+  pass(59)
   assert.equal(current().menu, "sessions")
-  pass(4)
+  pass(1)
   assert.equal(current().menu, null)
 })
 
@@ -276,11 +279,11 @@ test("a menu stays open for as long as a control is held", () => {
   const { touch, openMenu, current, pass } = ownState()
   touch(true)
   openMenu("sessions")
-  pass(60)
+  pass(minutes(5))
   assert.equal(current().menu, "sessions")
 
   touch(false)
-  pass(10)
+  pass(minutes(1))
   assert.equal(current().menu, null)
 })
 
@@ -294,7 +297,7 @@ test("a menu that is closed is closed at once, and one that closed by itself doe
   assert.equal(changes(), told + 1)
 
   openMenu("sessions")
-  pass(10)
+  pass(minutes(1))
   touch(false)
   assert.equal(current().menu, null)
 })

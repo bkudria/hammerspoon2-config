@@ -25,26 +25,26 @@ function interaction() {
   return { ...createDeckInteraction(handler, state), touched, turned: state.turned, volume, pass: clock.pass }
 }
 
-test("the deck counts as touched for as long as a control is held, and a second more", () => {
+test("the deck counts as touched for as long as a control is held, and 30 seconds more", () => {
   const { gesture, touched, pass } = interaction()
   gesture(button(1), "pressed")
   gesture(dial(1), "pressed")
   gesture(dial(1), "released")
-  pass(1)
+  pass(30)
   assert.equal(touched(), true)
   gesture(button(1), "released")
   assert.equal(touched(), true)
-  pass(1)
+  pass(30)
   assert.equal(touched(), false)
 })
 
 test("a held control that no layer lists counts as a touch too", () => {
   const { gesture, touched, pass } = interaction()
   gesture(button(7), "pressed")
-  pass(1)
+  pass(30)
   assert.equal(touched(), true)
   gesture(button(7), "released")
-  pass(1)
+  pass(30)
   assert.equal(touched(), false)
 })
 
@@ -52,12 +52,12 @@ test("touching the strip counts as a touch, and lets go of nothing that is held"
   const { gesture, touchStrip, touched, pass } = interaction()
   touchStrip()
   assert.equal(touched(), true)
-  pass(1)
+  pass(30)
   assert.equal(touched(), false)
 
   gesture(button(1), "pressed")
   touchStrip()
-  pass(1)
+  pass(30)
   assert.equal(touched(), true)
 })
 
@@ -138,20 +138,21 @@ test("pressing a button that names a menu opens it, and letting go leaves it ope
   assert.equal(open(), "sessions")
 })
 
-test("with a menu open, pressing one of its buttons does what the button does and closes the menu", () => {
+test("with a menu open, pressing one of its buttons does what the button does and leaves the menu open", () => {
   const { tap, open, pressed } = menuInteraction()
   tap(button(1))
   tap(button(2))
-  assert.deepEqual(pressed, ["second"])
-  assert.equal(open(), null)
+  tap(button(2))
+  assert.deepEqual(pressed, ["second", "second"])
+  assert.equal(open(), "sessions")
 })
 
-test("with a menu open, the button that opened it is the menu's, and opens nothing", () => {
+test("with a menu open, the button that opened it is the menu's", () => {
   const { tap, open, pressed } = menuInteraction()
   tap(button(1))
   tap(button(1))
   assert.deepEqual(pressed, ["first"])
-  assert.equal(open(), null)
+  assert.equal(open(), "sessions")
 })
 
 test("with a menu open, a button that it doesn't list only closes it", () => {

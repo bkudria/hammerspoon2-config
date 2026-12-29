@@ -7,7 +7,7 @@ import type { Session } from "../sessions"
 
 // What the deck works out about itself
 export interface OwnState {
-  // While a control is held, and until a second after the last touch
+  // While a control is held, and until 30 seconds after the last touch
   touched: boolean
   // Until a second after a dial with a level was last turned
   turning: boolean
@@ -19,7 +19,7 @@ export interface OwnState {
   blink: boolean
   // For five seconds after a session starts to need attention
   nudged: boolean
-  // The menu that a button opened, until it is closed or ten seconds have passed without a touch
+  // The menu that a button opened, until it is closed or a minute has passed without a touch
   menu: string | null
 }
 
@@ -45,6 +45,8 @@ export interface Button extends Pressable {
   tile?: Tile
   // The menu that a press opens, which a layer can then ask about
   opens?: string
+  // Whether what it stands for is no longer there, so that it answers to nothing
+  gone?: (state: DeckState) => boolean
 }
 
 export interface Dial extends Pressable {
@@ -52,7 +54,7 @@ export interface Dial extends Pressable {
   level?: Level
 }
 
-// What a slot is assigned, read as either kind: a button's control has no level, and a dial's no tile and no menu
+// What a slot is assigned, read as either kind: a button's control has no level, and a dial's only a label, a press and a level
 export type Control = Button & Dial
 
 export const buttonNumbers = [1, 2, 3, 4, 5, 6, 7, 8] as const
@@ -182,10 +184,10 @@ function controlIn({ buttons, dials }: ActiveLayer, slot: Slot): Control | undef
 }
 
 // The layers are listed from the highest down
-export function bindingFor(active: ActiveLayer[], slot: Slot): Binding | null {
+export function bindingFor(active: ActiveLayer[], slot: Slot, state: DeckState): Binding | null {
   for (const layer of active) {
     const control = controlIn(layer, slot)
-    if (control) return { layer: layer.name, control }
+    if (control) return control.gone?.(state) ? null : { layer: layer.name, control }
     if (layer.covers?.includes(`${slot.kind}s`)) return null
   }
   return null

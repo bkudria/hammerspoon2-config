@@ -112,7 +112,12 @@ export function createSessionButtons(jump: (id: string) => void | Promise<unknow
         .slice(0, buttonNumbers.length)
         .map((session, index) => [
           index + 1,
-          { label: titleOf(session), tile: sessionTile(session.id), press: () => jump(session.id) },
+          {
+            label: titleOf(session),
+            tile: sessionTile(session.id),
+            press: () => jump(session.id),
+            gone: ({ sessions: now }: DeckState) => !now?.some(({ id }) => id === session.id),
+          },
         ]),
     )
 }

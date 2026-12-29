@@ -34,19 +34,18 @@ interface DeckInteraction {
 export function createDeckInteraction(handler: GestureHandler, state: OwnStateKeeper): DeckInteraction {
   const touch = (): void => state.touch(handler.anyHeld())
 
-  // Any button closes an open menu, and otherwise opens the one that it names
-  const pressButton = (button: Button | undefined, menuWasOpen: boolean): void => {
-    if (menuWasOpen) state.closeMenu()
-    else if (button?.opens) state.openMenu(button.opens)
+  // A button that answers to nothing closes an open menu
+  const pressButton = (button: Button | undefined): void => {
+    if (!button) state.closeMenu()
+    else if (button.opens) state.openMenu(button.opens)
   }
 
   return {
     gesture: (slot, gesture) => {
-      const menuWasOpen = state.current().menu !== null
       const control = handler.handle(slot, gesture)?.control
       touch()
       if (control?.level && gesture.startsWith("turned")) state.turn(control)
-      if (slot.kind === "button" && gesture === "pressed") pressButton(control, menuWasOpen)
+      if (slot.kind === "button" && gesture === "pressed") pressButton(control)
     },
     touchStrip: touch,
   }
@@ -193,7 +192,7 @@ export function startDeck(listed: Layer[]): void {
   let device: HSStreamDeckDevice | null = null
   let style: Style = hs.hostinfo.interfaceStyle()
 
-  const find = (slot: Slot): Binding | null => bindingFor(layers.active(), slot)
+  const find = (slot: Slot): Binding | null => bindingFor(layers.active(), slot, layers.state())
   const face = (): Face => ({
     backlight: backlightOf(layers.active()),
     drawings: drawings(layers.active(), {

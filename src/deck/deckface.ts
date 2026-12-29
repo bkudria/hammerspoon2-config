@@ -177,7 +177,7 @@ export interface Drawing {
 
 // What to draw in every slot of the deck. The layers are listed from the highest down.
 export function drawings(active: ActiveLayer[], showing: Showing): Drawing[] {
-  const controlOf = (slot: Slot): Control | null => bindingFor(active, slot)?.control ?? null
+  const controlOf = (slot: Slot): Control | null => bindingFor(active, slot, showing.deck)?.control ?? null
   const dials = dialNumbers.map((number): Slot => ({ kind: "dial", number }))
   const buttons = buttonNumbers.map((number): Slot => ({ kind: "button", number }))
   const strip = stripOf(active)

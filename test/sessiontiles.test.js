@@ -3,6 +3,7 @@
 const test = require("node:test")
 const assert = require("node:assert/strict")
 const { buttonElements } = require("../out/src/deck/deckface")
+const { bindingFor } = require("../out/src/deck/decklayers")
 const { gruvbox } = require("../out/src/deck/gruvbox")
 const { createSessionButtons, sessionsTile } = require("../out/src/deck/sessiontiles")
 
@@ -156,6 +157,16 @@ test("in a blink, the circle on the button of a session that needs attention is 
   assert.deepEqual(circles(waiting), [])
   assert.deepEqual(texts(waiting), ["folder of a"])
   assert.equal(circles(working).length, 1)
+})
+
+test("the button of a session that is gone, or can't be read, answers to nothing", () => {
+  const sessions = [session("a", "working"), session("b", "working")]
+  const menu = { name: "menu", buttons: menuOf(sessions).buttons }
+  const answers = (now) =>
+    [1, 2].map((number) => bindingFor([menu], { kind: "button", number }, { sessions: now }) !== null)
+  assert.deepEqual(answers(sessions), [true, true])
+  assert.deepEqual(answers([sessions[1]]), [false, true])
+  assert.deepEqual(answers(null), [false, false])
 })
 
 test("the button of a session that is gone, or can't be read, is blank", () => {
