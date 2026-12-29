@@ -4,14 +4,12 @@ What to do next, one item at a time, small and well-defined items first. `CLAUDE
 
 ## Fixes
 
-- Keep the original clipboard and its restoration timer until a second snippet has successfully replaced the first. A failed write must leave the first restoration in place.
 - When Lunar's listener times out before its first whole line, stop it and wait for it to exit before letting queued commands run. Retry the listener separately.
 - In `startModules`, check whether a starter returned a promise. A synchronous starter that happens to return a truthy value should count as started.
 - Give a failed module start a distinct result type. Throwing or rejecting with `undefined` must still count as a failure.
 
 ## Tests
 
-- Test two snippets expanding before the clipboard is restored. Cover a successful second write, a failed one and a copy made by another app.
 - Test a clipboard change partway through recording a copy, including a replacement marked private.
 - Test a clipboard change between choosing a history entry and sending the paste, from writing the clip through handling the change and the delayed keystroke.
 - Test Lunar's listener and command queue together through startup, a partial first line, timeout, termination and recovery.
@@ -33,7 +31,6 @@ What to do next, one item at a time, small and well-defined items first. `CLAUDE
 ## Snippets
 
 - Warn when one snippet key is a prefix of another. With `sig` and `sig2`, typing `sig` expands it before the `2` can be typed.
-- Extract borrowing and restoring the clipboard from `typer.ts` into a component that can be tested independently of the keyboard tap.
 - Expand snippets with fields or Lisp through Emacs: a small frame opens on the snippet, and what it holds when the last field is left is pasted into the app that was in front. A blocking `emacsclient` on a temporary file can carry it, without emacs-everywhere: it exits with status 0 when the snippet is finished, and 1 when it is aborted with `server-edit-abort`.
 
 ## Hyper menus

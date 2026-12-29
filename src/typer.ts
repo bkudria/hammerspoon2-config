@@ -1,4 +1,5 @@
 import type { App } from "./app"
+import { createLoan } from "./loan"
 import { characters, isSnippetFile, parseSnippet, type Snippet, wordBreak } from "./snippets"
 
 interface KeyPress {
@@ -40,8 +41,6 @@ const restoreDelaySeconds = 0.5
 let snippets = new Map<string, Snippet>()
 let leftTo: readonly string[] = []
 let word = ""
-// What the clipboard held before a snippet, until it is put back
-let borrowed: { items: Record<string, Uint8Array>[]; changeCount: number; timer: HSTimer } | null = null
 
 function clipboardItems(): Record<string, Uint8Array>[] {
   // The dynamic types only repeat the others, under names that no app asks for
@@ -51,33 +50,19 @@ function clipboardItems(): Record<string, Uint8Array>[] {
 // Keeps what is written out of clipboard histories, this config's own among them
 const transient = { "org.nspasteboard.TransientType": "" }
 
-function giveBack(): void {
-  const lent = borrowed
-  borrowed = null
-  // Something was copied since, and stays
-  if (!lent || hs.pasteboard.changeCount !== lent.changeCount) return
-
-  const [first, ...rest] = lent.items
-  if (!first) hs.pasteboard.clear()
-  else if (!hs.pasteboard.writeItems([{ ...first, ...transient }, ...rest])) {
-    console.error("Typer: the clipboard could not be put back")
-  }
-}
-
-function lendClipboard(text: string): void {
-  // A second snippet can come before the clipboard is back from the first
-  const lent = borrowed?.changeCount === hs.pasteboard.changeCount ? borrowed.items : clipboardItems()
-  borrowed?.timer.stop()
-  borrowed = null
-  if (!hs.pasteboard.writeObjects({ "public.utf8-plain-text": text, ...transient })) {
-    throw new Error("the snippet could not be put on the clipboard")
-  }
-  borrowed = {
-    items: lent,
-    changeCount: hs.pasteboard.changeCount,
-    timer: hs.timer.doAfter(restoreDelaySeconds, giveBack),
-  }
-}
+const clipboard = createLoan({
+  seconds: restoreDelaySeconds,
+  after: (seconds, action) => hs.timer.doAfter(seconds, action),
+  changeCount: () => hs.pasteboard.changeCount,
+  read: clipboardItems,
+  write: (text) => hs.pasteboard.writeObjects({ "public.utf8-plain-text": text, ...transient }),
+  putBack: ([first, ...rest]) => {
+    if (!first) hs.pasteboard.clear()
+    else if (!hs.pasteboard.writeItems([{ ...first, ...transient }, ...rest])) {
+      console.error("Typer: the clipboard could not be put back")
+    }
+  },
+})
 
 function keyEvents(key: string, mods: string[] = []): HSEventTapEvent[] {
   return [true, false].map((isDown) => {
@@ -109,7 +94,7 @@ function onEvent(event: HSEventTapEvent): boolean | [boolean, HSEventTapEvent[]]
       ...keyEvents("v", ["cmd"]),
       ...repeated(snippet.left, "left"),
     ]
-    lendClipboard(snippet.text)
+    clipboard.lend(snippet.text)
     // Events returned from here reach the app ahead of the next key typed, which events sent any other way may not
     return [hs.eventtap.consume, events]
   } catch (error) {

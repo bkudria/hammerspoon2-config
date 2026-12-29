@@ -102,7 +102,7 @@ The cloak is a black cover over one screen, the OLED, named by its `uuid`.
 - A file is left out, and logged, when it can't be read, its key is not one word or is already taken, it has no text, it has fields or Lisp, or it takes more than 1,000 key presses and releases to expand.
 - A snippet expands as soon as the word being typed equals its key. A space, a control key, an opening bracket or quote, a shortcut, a click and a change of app each start a new word.
 - The key is deleted, the text is pasted, and the cursor goes to `$0`. Nothing expands in the apps that `config.ts` excepts.
-- The clipboard is put back half a second later, unless something else was copied by then. Neither change is recorded in the clipboard history.
+- The clipboard is put back half a second later, unless something else was copied by then. That holds for a snippet that could not be put on the clipboard too, as trying can clear it. Neither change is recorded in the clipboard history.
 
 ## The remote
 
