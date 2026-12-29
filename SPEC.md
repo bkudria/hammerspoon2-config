@@ -118,6 +118,6 @@ The cloak is a black cover over one screen, the OLED, named by its `uuid`.
 ### Levels
 
 - The device owns the value, so a change made elsewhere shows on the deck too. While a turn is on its way, the level shows what was asked for.
-- One write is made at a time. Turns made during it are written together after it.
+- One write is made at a time. Turns made during it are written together after it, even if it fails.
 - A level that can't be read is unknown until it can be, and the failure is logged once.
 - Brightness and contrast are set to one value on every screen through Lunar, and read as the average of the screens.

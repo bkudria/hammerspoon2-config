@@ -64,8 +64,7 @@ function createAudience(
 interface Device {
   // Null when it can't be read
   read: () => Promise<Reading | null>
-  // Whether it was written
-  write: (reading: Reading) => Promise<boolean>
+  write: (reading: Reading) => Promise<void>
 }
 
 // Reports each write that fails, but a read that keeps failing only once
@@ -87,10 +86,8 @@ function reportingDevice({ name, read, write }: Source, reportFailure: (message:
     write: async (reading) => {
       try {
         await write(reading)
-        return true
       } catch (error) {
         reportFailure(`Could not set ${name}: ${error}`)
-        return false
       }
     },
   }
@@ -129,11 +126,11 @@ export function createLevel(source: Source): Level {
     writing = true
     while (target) {
       const asked: Reading = target
-      const written = await device.write(asked)
-      if (written && target !== asked) continue
+      await device.write(asked)
+      if (target !== asked) continue
 
       const kept = await device.read()
-      if (written && target !== asked) continue
+      if (target !== asked) continue
       actual = kept
       target = null
     }

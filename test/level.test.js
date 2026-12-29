@@ -120,6 +120,20 @@ test("a write that fails is reported, and the level goes back to what the device
   assert.deepEqual(device.written, [75, 75])
 })
 
+test("a turn made during a write that fails is still written", async () => {
+  const device = slowDevice(50)
+  const { level } = await watched(device, { reportFailure: () => {} })
+  level.change(5)
+  level.change(5)
+  device.finish[0](new Error("no answer"))
+  await settle()
+  assert.deepEqual(device.written, [55, 60])
+
+  device.finish[1]()
+  await settle()
+  assert.deepEqual(level.reading(), { value: 60 })
+})
+
 test("a read that fails is reported, and leaves no reading", async () => {
   const failures = []
   const device = slowDevice(80)
