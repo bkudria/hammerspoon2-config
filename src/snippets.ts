@@ -64,11 +64,12 @@ export function parseSnippet(path: string, content: string): Snippet | Unusable 
 
   const key = directive(header, "key") || (path.split("/").at(-1) ?? path)
   if (wordBreak.test(key)) return { key, problem: "its key is not one word" }
-  if (!body) return { key, problem: "it has no text" }
   if (directive(header, "type") === "command") return { key, problem: "it runs Lisp, which needs Emacs" }
 
   const parts = expandedParts(body)
   if (!parts) return { key, problem: "it has fields or Lisp, which needs Emacs" }
+  const text = parts.join("")
+  if (!text) return { key, problem: "it has no text" }
   const [, afterCursor = ""] = parts
-  return { key, text: parts.join(""), left: characters(afterCursor).length }
+  return { key, text, left: characters(afterCursor).length }
 }

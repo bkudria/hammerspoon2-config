@@ -51,6 +51,7 @@ test("a snippet that needs Emacs is turned down with the reason", () => {
 
 test("a snippet with no text, or a key that cannot be typed as one word, is turned down", () => {
   assert.match(parsed("\n").problem, /no text/)
+  assert.match(parsed("$0").problem, /no text/)
   assert.match(parsed("text", "# key: two words\n").problem, /one word/)
   assert.match(parsed("text", "# key: (x\n").problem, /one word/)
 })
