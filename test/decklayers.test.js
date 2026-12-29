@@ -99,6 +99,16 @@ test("a control that is held keeps its meaning until it is released, though the 
   ])
 })
 
+test("a control that no layer lists when it is pressed answers to none until it is released", () => {
+  let active = []
+  const { handle } = controls((slot) => answerFor(active, slot))
+  handle("dial 4", "pressed")
+  active = [base]
+  assert.equal(handle("dial 4", "turned right"), null)
+  assert.equal(handle("dial 4", "released"), null)
+  assert.equal(handle("dial 4", "turned right").layer, "base")
+})
+
 test("a press that throws or rejects is reported", async () => {
   const press = {
     throws: () => {

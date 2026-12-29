@@ -86,6 +86,16 @@ test("the deck counts as touched for as long as a control is held, and a second 
   assert.equal(touched.current(), null)
 })
 
+test("a held control that no layer lists counts as a touch too", () => {
+  const { gesture, touched, runOut } = hands()
+  gesture("key 7", "pressed")
+  runOut()
+  assert.equal(touched.current(), true)
+  gesture("key 7", "released")
+  runOut()
+  assert.equal(touched.current(), null)
+})
+
 test("touching the strip counts as a touch, and lets go of nothing that is held", () => {
   const { gesture, touchStrip, touched, runOut } = hands()
   touchStrip()
