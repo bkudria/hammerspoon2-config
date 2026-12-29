@@ -8,7 +8,7 @@ What to do next, one item at a time, small and well-defined items first. `CLAUDE
 
 ## Code quality
 
-- [ ] Bring the functions that `quality.json` lists within its limits, one at a time. `parseSnippet` and `update` are too complex, and `startDeck`, `startColorTemperature`, `createLevel` and `openHistory` too long. The last four call `hs`, so each is tried by hand after its change.
+- [ ] Bring the functions that are over the limits of `npm run quality` within them, one at a time. `parseSnippet` and `update` are too complex, and `startDeck`, `startColorTemperature`, `createLevel` and `openHistory` too long. The last four call `hs`, so each is tried by hand after its change.
 
 ## Clipboard history
 

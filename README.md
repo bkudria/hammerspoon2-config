@@ -94,7 +94,7 @@ Hold Hyper and press a key listed in `config.ts`. After a change, run `npm run r
 | `npm run reload`        | Builds, reloads Hammerspoon 2, and reports a config that failed to load, or that loaded with errors. |
 | `npm test`              | Builds, then runs the tests.                                                                         |
 | `npm run test:coverage` | Runs the tests, and fails when they cover too little.                                                |
-| `npm run quality`       | Builds, and fails when the code is worse than `quality.json` records.                                |
+| `npm run quality`       | Builds, and fails on unused code, a function that is too complex, or a lower health score.           |
 | `npm run lint`          | Lints with oxlint.                                                                                   |
 | `npm run format`        | Formats everything with oxfmt.                                                                       |
 | `npm run watch`         | Recompiles on save.                                                                                  |

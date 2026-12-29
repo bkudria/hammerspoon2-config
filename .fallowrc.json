@@ -8,11 +8,31 @@
   "ignoreUnresolvedImports": ["../../node_modules/tweetnacl/nacl-fast.js"],
   "rules": {
     "unresolved-import": "error",
-    "unlisted-binary": "error"
+    "unlisted-binary": "error",
+    "high-cyclomatic-complexity": "error",
+    "high-cognitive-complexity": "error",
+    // It asks for tests of the code that calls hs, which is checked by hand
+    "high-crap-score": "off"
   },
   "health": {
     // Tests would pad the score: they are many, and nearly all of their functions are tiny
     "ignore": ["test/**"],
-    "inlineThresholdOverrides": false
+    "inlineThresholdOverrides": false,
+    // Each is the function's exact complexity, so that it can't grow
+    "failOnStaleThresholdOverride": "stale",
+    "thresholdOverrides": [
+      {
+        "files": ["src/snippets.ts"],
+        "functions": ["parseSnippet"],
+        "maxCognitive": 18,
+        "reason": "It was over the limit when the limit was set"
+      },
+      {
+        "files": ["src/colortemp.ts"],
+        "functions": ["update"],
+        "maxCognitive": 16,
+        "reason": "It was over the limit when the limit was set"
+      }
+    ]
   }
 }

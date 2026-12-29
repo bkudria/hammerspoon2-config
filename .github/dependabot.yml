@@ -6,7 +6,7 @@ updates:
       interval: weekly
     commit-message:
       prefix: "chore(deps)"
-    # A new version can score the same code differently, so fallow is upgraded by hand, with quality.json
+    # A new version can score the same code differently, so fallow is upgraded by hand
     ignore:
       - dependency-name: "fallow"
         update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"]
