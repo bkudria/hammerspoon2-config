@@ -21,7 +21,9 @@ let pasted: { clip: Clip; changeCount: number } | null = null
 const pendingPaste = createPaste({
   seconds: pasteDelaySeconds,
   after: (seconds, action) => hs.timer.doAfter(seconds, action),
+  changeCount: () => hs.pasteboard.changeCount,
   send: () => hs.eventtap.keyStroke(["cmd"], "v"),
+  skip: () => console.log("Clipboard history: a clip was not pasted, as something else was copied first"),
 })
 
 function appInFront(): SourceApp | undefined {

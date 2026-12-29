@@ -6,7 +6,7 @@ const { createPaste } = require("../out/src/paste")
 
 // A paste whose delay is over only when the test says so
 function setUp() {
-  const world = { sent: 0, timers: [] }
+  const world = { sent: 0, skipped: 0, changeCount: 7, timers: [] }
   const paste = createPaste({
     seconds: 0.1,
     after: (seconds, action) => {
@@ -14,7 +14,9 @@ function setUp() {
       world.timers.push(timer)
       return { stop: () => (timer.stopped = true) }
     },
+    changeCount: () => world.changeCount,
     send: () => (world.sent += 1),
+    skip: () => (world.skipped += 1),
   })
   const pass = () => {
     for (const timer of world.timers.splice(0)) if (!timer.stopped) timer.action()
@@ -49,4 +51,18 @@ test("a second paste takes the place of one that is still waiting", () => {
   paste.start()
   pass()
   assert.equal(world.sent, 1)
+})
+
+test("a copy made while a paste waits is not pasted in its place", () => {
+  const { world, paste, pass } = setUp()
+  paste.start()
+  world.changeCount += 1
+  pass()
+  assert.equal(world.sent, 0)
+  assert.equal(world.skipped, 1)
+
+  paste.start()
+  pass()
+  assert.equal(world.sent, 1)
+  assert.equal(world.skipped, 1)
 })
