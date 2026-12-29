@@ -1,7 +1,7 @@
 import { type Clip, clipRow, isPrivate, type Rich, richToKeep, search, type SourceApp } from "./clips"
 import { type History, openHistory, randomBytesToOpen, type Reading, statsText } from "./history"
 import { showBroken } from "./overlay"
-import { createPaste } from "./paste"
+import { createPaste, createPastedOrigin } from "./paste"
 import { createUnlocked } from "./unlocked"
 import { drawFrom, fromHex, toHex } from "./vault"
 
@@ -15,8 +15,7 @@ const pasteDelaySeconds = 0.1
 
 let history: History | null = null
 let unlocked: ReturnType<typeof createUnlocked> | null = null
-// The clip last pasted from the history, and the change to the clipboard that pasting it made
-let pasted: { clip: Clip; changeCount: number } | null = null
+const pastedOrigin = createPastedOrigin()
 
 const pendingPaste = createPaste({
   seconds: pasteDelaySeconds,
@@ -36,6 +35,7 @@ function keepPrivateKey(name: string, key: Uint8Array): void {
 }
 
 function recordCopy(changeCount: number): void {
+  const origin = pastedOrigin.take(changeCount)
   if (isPrivate(hs.pasteboard.types())) return
   const text = hs.pasteboard.readString()
   const rich = richToKeep(hs.pasteboard.readHTML(), hs.pasteboard.readRTF(), richLimit)
@@ -44,10 +44,9 @@ function recordCopy(changeCount: number): void {
   if (text === null || !history) return
 
   // A pasted clip still comes from where it was first copied, with the formatting it had there
-  const recorded =
-    pasted?.changeCount === changeCount
-      ? history.record({ ...pasted.clip, at: Date.now() })
-      : history.record({ text, at: Date.now(), app: appInFront() }, rich)
+  const recorded = origin
+    ? history.record({ text, at: Date.now(), ...origin })
+    : history.record({ text, at: Date.now(), app: appInFront() }, rich)
   if (recorded) unlocked?.add(recorded)
 }
 
@@ -101,7 +100,7 @@ function paste(clip: Clip, formatted: boolean): void {
   const rich = formatted ? (unlocked?.richOf(clip) ?? null) : null
   if (formatted && clip.rich && !rich) console.error("Clipboard history: a clip's formatting could not be read")
   if (!write(clip, rich)) throw new Error("The clip could not be put on the clipboard")
-  pasted = { clip, changeCount: hs.pasteboard.changeCount }
+  pastedOrigin.keep(clip, hs.pasteboard.changeCount)
   pendingPaste.start()
 }
 

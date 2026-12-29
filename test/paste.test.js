@@ -2,7 +2,7 @@
 
 const test = require("node:test")
 const assert = require("node:assert/strict")
-const { createPaste } = require("../out/src/paste")
+const { createPaste, createPastedOrigin } = require("../out/src/paste")
 
 // A paste whose delay is over only when the test says so
 function setUp() {
@@ -65,4 +65,33 @@ test("a copy made while a paste waits is not pasted in its place", () => {
   pass()
   assert.equal(world.sent, 1)
   assert.equal(world.skipped, 1)
+})
+
+const clip = {
+  text: "copied",
+  at: 1,
+  app: { id: "com.apple.Safari", name: "Safari" },
+  rich: { session: 1, place: 2 },
+}
+const origin = { app: clip.app, rich: clip.rich }
+
+test("the change that a paste made has the clip's origin, without its text, once", () => {
+  const pasted = createPastedOrigin()
+  pasted.keep(clip, 7)
+  assert.deepEqual(pasted.take(7), origin)
+  assert.equal(pasted.take(7), null)
+})
+
+test("a later change has no origin, and discards the one kept", () => {
+  const pasted = createPastedOrigin()
+  pasted.keep(clip, 7)
+  assert.equal(pasted.take(8), null)
+  assert.equal(pasted.take(7), null)
+})
+
+test("an earlier change that is handled late leaves the origin for its own", () => {
+  const pasted = createPastedOrigin()
+  pasted.keep(clip, 7)
+  assert.equal(pasted.take(6), null)
+  assert.deepEqual(pasted.take(7), origin)
 })

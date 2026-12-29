@@ -86,6 +86,7 @@ The cloak is a black cover over one screen, the OLED, named by its `uuid`.
 
 - Opening the history reads the private key and decrypts every clip into memory. Formatting is decrypted only when it is asked for.
 - The clips are forgotten when the history has gone unused for the minutes given in `config.ts`, and when the Mac locks, sleeps or changes user.
+- After a paste only the clip's app and a reference to its formatting are kept, until the change to the clipboard has been handled.
 - A lock also gives up an unlock that is waiting for the private key: a key that arrives later opens nothing.
 - A lock cancels a paste that has not been sent yet. The chosen clip stays on the clipboard.
 - A paste is skipped, and logged, when something else was copied after the clip was chosen.

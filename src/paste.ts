@@ -1,3 +1,5 @@
+import type { Clip } from "./clips"
+
 interface Paste {
   // Pastes what is on the clipboard now after the delay, in place of a paste that is still waiting
   start: () => void
@@ -34,5 +36,31 @@ export function createPaste({ seconds, after, changeCount, send, skip }: Means):
       })
     },
     cancel,
+  }
+}
+
+type Origin = Pick<Clip, "app" | "rich">
+
+interface PastedOrigin {
+  // Keeps where a clip came from, for the change to the clipboard that pasting it made
+  keep: (clip: Clip, changeCount: number) => void
+  // The origin of a change that a paste made, or null for any other. It is given once, and a later change discards it.
+  take: (changeCount: number) => Origin | null
+}
+
+// Where the last pasted clip came from. Its text is left out, since this outlives a lock.
+export function createPastedOrigin(): PastedOrigin {
+  let kept: { origin: Origin; changeCount: number } | null = null
+
+  return {
+    keep: ({ app, rich }, changeCount) => {
+      kept = { origin: { app, rich }, changeCount }
+    },
+    take: (changeCount) => {
+      if (!kept || changeCount < kept.changeCount) return null
+      const { origin, changeCount: pastedAt } = kept
+      kept = null
+      return changeCount === pastedAt ? origin : null
+    },
   }
 }
