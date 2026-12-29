@@ -22,10 +22,15 @@ export function fullDateText(day: Date): string {
   return `${weekday.format(day)}, ${day.getDate()} ${month.format(day)} ${day.getFullYear()}`
 }
 
+const hourMs = 3_600_000
+
+// Counted back from the moment, as setting the hours would take the second of two equal hours for the first
+function startOfHour(moment: Date): number {
+  return moment.getTime() - moment.getMinutes() * 60_000 - moment.getSeconds() * 1000 - moment.getMilliseconds()
+}
+
 export function nextFullHour(after: Date): Date {
-  const next = new Date(after)
-  next.setHours(after.getHours() + 1, 0, 0, 0)
-  return next
+  return new Date(startOfHour(after) + hourMs)
 }
 
 // A timer can fire a moment early, so the wait ends a second into the minute
@@ -37,8 +42,7 @@ const toleranceMs = 60_000
 
 // A timer can fire a moment early, or long after its hour when the Mac has slept through it.
 export function hourToShow(firedAt: Date, lastShown: Date | null): Date | null {
-  const nearest = new Date(firedAt)
-  nearest.setHours(firedAt.getHours() + (firedAt.getMinutes() >= 30 ? 1 : 0), 0, 0, 0)
+  const nearest = new Date(startOfHour(firedAt) + (firedAt.getMinutes() >= 30 ? hourMs : 0))
 
   const offBy = Math.abs(firedAt.getTime() - nearest.getTime())
   const alreadyShown = lastShown?.getTime() === nearest.getTime()

@@ -71,17 +71,50 @@ test("the wait for the next minute ends a second into it, so that a timer that i
   assert.equal(secondsUntilNextMinute(at(23, 59, 59)), 2)
 })
 
-test("the wait for the next minute is no longer than usual while daylight saving ends", (t) => {
+// Daylight saving ends there at 06:00 UTC on 7 November 2027, so that the hour from 1:00 comes twice
+function inNewYork(t) {
   const { TZ } = process.env
   t.after(() => {
     if (TZ === undefined) delete process.env.TZ
     else process.env.TZ = TZ
   })
   process.env.TZ = "America/New_York"
+}
 
+test("the wait for the next minute is no longer than usual while daylight saving ends", (t) => {
+  inNewYork(t)
   const lastMinuteBefore = new Date("2027-11-07T05:59:30Z")
   const inRepeatedHour = new Date("2027-11-07T06:30:20Z")
   assert.deepEqual([lastMinuteBefore, inRepeatedHour].map(timeText), ["01:59", "01:30"])
   assert.equal(secondsUntilNextMinute(lastMinuteBefore), 31)
   assert.equal(secondsUntilNextMinute(inRepeatedHour), 41)
+})
+
+test("both of the hours that repeat when daylight saving ends are next in their turn", (t) => {
+  inNewYork(t)
+  const next = ["05:30", "06:00", "06:30"].map((time) => nextFullHour(new Date(`2027-11-07T${time}:00Z`)))
+  assert.deepEqual(next, [
+    new Date("2027-11-07T06:00:00Z"),
+    new Date("2027-11-07T07:00:00Z"),
+    new Date("2027-11-07T07:00:00Z"),
+  ])
+})
+
+test("both of the hours that repeat when daylight saving ends are shown, once each", (t) => {
+  inNewYork(t)
+  const first = new Date("2027-11-07T05:00:00Z")
+  const second = new Date("2027-11-07T06:00:00Z")
+  assert.deepEqual([first, second].map(timeText), ["01:00", "01:00"])
+  assert.deepEqual(hourToShow(first, null), first)
+  assert.deepEqual(hourToShow(second, first), second)
+  assert.deepEqual(hourToShow(new Date("2027-11-07T05:59:59Z"), first), second)
+  assert.equal(hourToShow(new Date("2027-11-07T06:00:20Z"), second), null)
+})
+
+test("the hour that daylight saving skips when it starts is not shown", (t) => {
+  inNewYork(t)
+  const three = new Date("2027-03-14T07:00:00Z")
+  assert.equal(timeText(three), "03:00")
+  assert.deepEqual(nextFullHour(new Date("2027-03-14T06:30:00Z")), three)
+  assert.deepEqual(hourToShow(new Date("2027-03-14T06:59:59Z"), null), three)
 })
