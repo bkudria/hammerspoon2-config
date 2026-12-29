@@ -26,12 +26,6 @@ function isHidden(status: string, { blink, slowBlink }: Blinking): boolean {
   return needsAttention(status) && (status === "done" ? slowBlink : blink)
 }
 
-// The mascot blinks with the fastest of the sessions
-function isMascotHidden(sessions: Session[], { blink, slowBlink }: Blinking): boolean {
-  const needing = sessions.filter(({ status }) => needsAttention(status))
-  return needing.some(({ status }) => status !== "done") ? blink : slowBlink
-}
-
 const margin = 6
 const widestStep = 46
 const circlesAt = 80
@@ -84,8 +78,7 @@ export const sessionsTile: Tile = ({ deck, style }) => {
   const palette = gruvbox[style]
   if (!sessions) return [block(palette.background), dash(palette)]
   if (sessions.length === 0) return buttonElements(null, style)
-  const above = isMascotHidden(sessions, deck) ? [] : mascotBlocks()
-  return [block(palette.background), ...above, ...circles(sessions, style, deck)]
+  return [block(palette.background), ...mascotBlocks(), ...circles(sessions, style, deck)]
 }
 
 const statusAt = { x: buttonSize.w / 2, y: 24 }

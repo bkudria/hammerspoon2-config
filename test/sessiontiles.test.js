@@ -102,11 +102,12 @@ test("the circles sit side by side on the button, however many sessions there ar
   }
 })
 
-test("in a blink, the mascot and the circles of the sessions that need attention are not drawn", () => {
+test("in a blink, the circles of the sessions that need attention are not drawn, and the mascot stays", () => {
   const sessions = [session("a", "working"), session("b", "waiting"), session("c", "idle"), session("d", "done")]
-  const steady = circles(sessionsTile(showing(sessions)))
+  const unblinked = sessionsTile(showing(sessions))
+  const steady = circles(unblinked)
   const blinked = sessionsTile(showing(sessions, "dark", true))
-  assert.deepEqual(mascot(blinked), [])
+  assert.deepEqual(mascot(blinked), mascot(unblinked))
   assert.deepEqual(circles(blinked), [steady[0], steady[2]])
   assert.equal(blinked[0].fillColor.hex, gruvbox.dark.background)
 })
@@ -126,22 +127,6 @@ test("a session that is done blinks slowly, and the others that need attention d
   const onButton = (blink, slowBlink) =>
     circles(buttons[1].tile(showing([session("a", "done")], "dark", blink, slowBlink))).length
   assert.deepEqual([onButton(true, false), onButton(false, true)], [1, 0])
-})
-
-test("the mascot blinks slowly when all that need attention are done, and otherwise fast", () => {
-  const drawn = (statuses, blink, slowBlink) =>
-    mascot(
-      sessionsTile(
-        showing(
-          statuses.map((status) => session(status, status)),
-          "dark",
-          blink,
-          slowBlink,
-        ),
-      ),
-    ).length > 0
-  assert.deepEqual([drawn(["done", "working"], true, false), drawn(["done", "working"], false, true)], [true, false])
-  assert.deepEqual([drawn(["done", "waiting"], true, false), drawn(["done", "waiting"], false, true)], [false, true])
 })
 
 // The buttons of the menu for these sessions, and the sessions that their presses jumped to
