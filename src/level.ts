@@ -99,43 +99,36 @@ export function createLevel(source: Source): Level {
   const device = reportingDevice(source, reportFailure)
   let actual: Reading | null = null
   let target: Reading | null = null
-  let writing = false
-  let refreshing = false
-  let refreshAgain = false
+  // Whether the device may have changed since it was last read
+  let stale = false
+  let busy = false
 
   const reading = (): Reading | null => target ?? actual
   const { add, tell } = createAudience(name, reading, reportFailure)
 
-  const refresh = async (): Promise<void> => {
-    refreshAgain = true
-    if (refreshing || writing) return
-    refreshing = true
-    while (refreshAgain) {
-      refreshAgain = false
+  // One call to the device at a time, so an old answer can't arrive after a newer one, and the turns made during a
+  // call are written together after it
+  const catchUp = async (): Promise<void> => {
+    if (busy) return
+    busy = true
+    while (target || stale) {
+      const asked: Reading | null = target
+      if (asked) await device.write(asked)
+      if (target !== asked) continue
+
+      stale = false
       const found = await device.read()
-      // A turn that began during the read knows better, and reads again once it is written
-      if (target === null) actual = found
+      if (target !== asked) continue
+      actual = found
+      target = null
     }
-    refreshing = false
+    busy = false
     tell()
   }
 
-  // One write at a time, so the turns made during one are written together after it
-  const writeTarget = async (): Promise<void> => {
-    if (writing) return
-    writing = true
-    while (target) {
-      const asked: Reading = target
-      await device.write(asked)
-      if (target !== asked) continue
-
-      const kept = await device.read()
-      if (target !== asked) continue
-      actual = kept
-      target = null
-    }
-    writing = false
-    tell()
+  const refresh = (): void => {
+    stale = true
+    void catchUp()
   }
 
   return {
@@ -145,12 +138,12 @@ export function createLevel(source: Source): Level {
       if (!from) return
       target = turned(from, by)
       tell()
-      void writeTarget()
+      void catchUp()
     },
     watch: (listener) => {
       if (!add(listener)) return
-      observe(() => void refresh())
-      void refresh()
+      observe(refresh)
+      refresh()
     },
   }
 }

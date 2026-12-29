@@ -106,6 +106,56 @@ test("a change made elsewhere does not move a value that is being turned", async
   assert.deepEqual(level.reading(), { value: 75 })
 })
 
+// A device that is written at once, whose reads finish only when the test says so
+function slowToRead(value) {
+  const device = { value, finish: [] }
+  device.read = () => {
+    const read = { value: device.value }
+    return new Promise((resolve) => device.finish.push(() => resolve(read)))
+  }
+  device.write = async (reading) => {
+    device.value = reading.value
+  }
+  device.finishReads = async () => {
+    for (const finish of device.finish.splice(0)) finish()
+    await settle()
+  }
+  return device
+}
+
+test("a read that began before a turn does not undo it", async () => {
+  const device = slowToRead(50)
+  let changed
+  const { level } = await watched(device, { observe: (refresh) => (changed = refresh) })
+  await device.finishReads()
+
+  changed()
+  const finishOldRead = device.finish.shift()
+  level.change(5)
+  await settle()
+  await device.finishReads()
+  finishOldRead()
+  await settle()
+  await device.finishReads()
+  assert.deepEqual(level.reading(), { value: 55 })
+})
+
+test("a change made elsewhere while a write is read back is shown", async () => {
+  const device = slowToRead(50)
+  let changed
+  const { level, shown } = await watched(device, { observe: (refresh) => (changed = refresh) })
+  await device.finishReads()
+
+  level.change(5)
+  await settle()
+  device.value = 70
+  changed()
+  await device.finishReads()
+  await device.finishReads()
+  assert.deepEqual(level.reading(), { value: 70 })
+  assert.deepEqual(shown, [50, 55, 70])
+})
+
 test("a write that fails is reported, and the level goes back to what the device has", async () => {
   const device = slowDevice(80)
   const failures = []
