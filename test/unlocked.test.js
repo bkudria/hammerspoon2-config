@@ -1,0 +1,146 @@
+"use strict"
+
+const test = require("node:test")
+const assert = require("node:assert/strict")
+const { createUnlocked } = require("../out/src/unlocked")
+
+const key = new Uint8Array([1])
+
+// A history that takes a key to read, and a keychain that answers only when the test says so
+function setUp() {
+  const world = { time: 0, asked: [], choosers: [], timers: [], reads: 0 }
+  const unlocked = createUnlocked({
+    seconds: 300,
+    askForKey: () => new Promise((resolve, reject) => world.asked.push({ resolve, reject })),
+    read: () => {
+      world.reads += 1
+      return { clips: [{ text: "copied", at: 1 }], richOf: () => ({ html: "<b>copied</b>" }) }
+    },
+    show: (onHide) => {
+      const chooser = { open: true }
+      chooser.hide = () => {
+        chooser.open = false
+        onHide()
+      }
+      world.choosers.push(chooser)
+      return chooser
+    },
+    after: (seconds, action) => {
+      const timer = { at: world.time + seconds * 1000, action, stopped: false }
+      world.timers.push(timer)
+      return { stop: () => (timer.stopped = true) }
+    },
+    now: () => world.time,
+  })
+
+  const texts = () => unlocked.clips().map(({ clip }) => clip.text)
+  const open = () => world.choosers.filter((chooser) => chooser.open).length
+  // Moves the time on, and runs the timers that have come due
+  const pass = (seconds) => {
+    world.time += seconds * 1000
+    for (const timer of world.timers.filter(({ at, stopped }) => !stopped && at <= world.time)) {
+      timer.stopped = true
+      timer.action()
+    }
+  }
+  const unlock = async () => {
+    const toggled = unlocked.toggle()
+    world.asked.at(-1).resolve(key)
+    await toggled
+  }
+  return { world, unlocked, texts, open, pass, unlock }
+}
+
+test("the history opens once the keychain gives the key", async () => {
+  const { world, unlocked, texts, open } = setUp()
+  const toggled = unlocked.toggle()
+  assert.equal(open(), 0)
+  assert.deepEqual(texts(), [])
+
+  world.asked[0].resolve(key)
+  await toggled
+  assert.equal(open(), 1)
+  assert.deepEqual(texts(), ["copied"])
+  assert.deepEqual(unlocked.richOf({ text: "copied", at: 1 }), { html: "<b>copied</b>" })
+})
+
+test("cancelling leaves the history closed, and it can be asked for again", async () => {
+  const { world, unlocked, open, unlock } = setUp()
+  const toggled = unlocked.toggle()
+  world.asked[0].resolve(null)
+  await toggled
+  assert.equal(world.reads, 0)
+  assert.equal(open(), 0)
+
+  await unlock()
+  assert.equal(open(), 1)
+})
+
+test("a keychain that fails is reported, and can be asked again", async () => {
+  const { world, unlocked, open, unlock } = setUp()
+  const toggled = unlocked.toggle()
+  world.asked[0].reject(new Error("no key"))
+  await assert.rejects(toggled, /no key/)
+
+  await unlock()
+  assert.equal(open(), 1)
+})
+
+test("asking again while the keychain is waiting does not ask it twice", async () => {
+  const { world, unlocked } = setUp()
+  void unlocked.toggle()
+  await unlocked.toggle()
+  assert.equal(world.asked.length, 1)
+})
+
+test("toggling closes an open chooser, and opens it again without the keychain", async () => {
+  const { world, unlocked, open, unlock } = setUp()
+  await unlock()
+  await unlocked.toggle()
+  assert.equal(open(), 0)
+  await unlocked.toggle()
+  assert.equal(open(), 1)
+  assert.equal(world.asked.length, 1)
+})
+
+test("a lock forgets the clips and closes the chooser", async () => {
+  const { world, unlocked, texts, open, unlock } = setUp()
+  await unlock()
+  unlocked.lock()
+  assert.equal(open(), 0)
+  assert.deepEqual(texts(), [])
+  assert.equal(unlocked.richOf({ text: "copied", at: 1 }), null)
+
+  void unlocked.toggle()
+  assert.equal(world.asked.length, 2)
+})
+
+test("the history locks once it has gone unused for its time, and each use starts the time again", async () => {
+  const { unlocked, texts, open, pass, unlock } = setUp()
+  await unlock()
+  pass(200)
+  unlocked.used()
+  pass(200)
+  assert.equal(open(), 1)
+  pass(100)
+  assert.equal(open(), 0)
+  assert.deepEqual(texts(), [])
+})
+
+test("the time is up even when the timer is late", async () => {
+  const { world, unlocked, unlock } = setUp()
+  await unlock()
+  await unlocked.toggle()
+  world.time += 300_000
+  void unlocked.toggle()
+  assert.equal(world.asked.length, 2)
+})
+
+test("a copy joins the clips only while the history is unlocked", async () => {
+  const { unlocked, texts, unlock } = setUp()
+  unlocked.add({ text: "while locked", at: 2 })
+  assert.deepEqual(texts(), [])
+  await unlock()
+  unlocked.add({ text: "newer", at: 3 })
+  assert.deepEqual(texts(), ["newer", "copied"])
+})

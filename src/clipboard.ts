@@ -1,17 +1,7 @@
-import {
-  type Clip,
-  clipRow,
-  isPrivate,
-  type Rich,
-  richToKeep,
-  search,
-  searchable,
-  type SearchableClip,
-  type SourceApp,
-  withClip,
-} from "./clips"
+import { type Clip, clipRow, isPrivate, type Rich, richToKeep, search, type SourceApp } from "./clips"
 import { type History, openHistory, randomBytesToOpen, type Reading, statsText } from "./history"
 import { showBroken } from "./overlay"
+import { createUnlocked } from "./unlocked"
 import { drawFrom, fromHex, toHex } from "./vault"
 
 const directory = "~/Library/Application Support/hammerspoon2-config"
@@ -23,11 +13,7 @@ const richLimit = 1_000_000
 const pasteDelaySeconds = 0.1
 
 let history: History | null = null
-let chooser: HSChooser | null = null
-let unlocking = false
-let unlockedSeconds = 0
-// The decrypted clips, while the history is unlocked
-let unlocked: { clips: SearchableClip[]; richOf: Reading["richOf"]; lockTimer: HSTimer; lockAt: number } | null = null
+let unlocked: ReturnType<typeof createUnlocked> | null = null
 // The clip last pasted from the history, and the change to the clipboard that pasting it made
 let pasted: { clip: Clip; changeCount: number } | null = null
 
@@ -53,29 +39,7 @@ function recordCopy(changeCount: number): void {
     pasted?.changeCount === changeCount
       ? history.record({ ...pasted.clip, at: Date.now() })
       : history.record({ text, at: Date.now(), app: appInFront() }, rich)
-  if (recorded && unlocked) unlocked.clips = withClip(unlocked.clips, recorded)
-}
-
-// Forgets the decrypted clips, and closes the chooser that shows them
-function lock(): void {
-  unlocked?.lockTimer.stop()
-  unlocked = null
-  chooser?.hide()
-}
-
-// Holds the clips until nobody has used them for a while
-function keepUnlocked(clips: SearchableClip[], richOf: Reading["richOf"]): void {
-  unlocked?.lockTimer.stop()
-  unlocked = {
-    clips,
-    richOf,
-    lockTimer: hs.timer.doAfter(unlockedSeconds, lock),
-    lockAt: Date.now() + unlockedSeconds * 1000,
-  }
-}
-
-function used(): void {
-  if (unlocked) keepUnlocked(unlocked.clips, unlocked.richOf)
+  if (recorded) unlocked?.add(recorded)
 }
 
 async function openAndRecord(): Promise<void> {
@@ -96,7 +60,15 @@ async function openAndRecord(): Promise<void> {
 // Records each text that is copied, unless its app marked it as private. Once unlocked, the history stays so until it
 // has gone unused for the minutes given, or the Mac locks, sleeps or changes user.
 export function startClipboardHistory({ unlockedMinutes }: { unlockedMinutes: number }): void {
-  unlockedSeconds = unlockedMinutes * 60
+  unlocked = createUnlocked({
+    seconds: unlockedMinutes * 60,
+    askForKey: async () => privateKeyOf(opened()),
+    read: (key) => readAll(opened(), key),
+    show: showChooser,
+    after: (seconds, action) => hs.timer.doAfter(seconds, action),
+    now: Date.now,
+  })
+  const { lock } = unlocked
   hs.power.on("screensDidLock", lock)
   hs.power.on("systemWillSleep", lock)
   hs.power.on("sessionDidResignActive", lock)
@@ -116,7 +88,7 @@ function write({ text }: Clip, rich: Rich | null): boolean {
 }
 
 function paste(clip: Clip, formatted: boolean): void {
-  const rich = formatted && unlocked ? unlocked.richOf(clip) : null
+  const rich = formatted ? (unlocked?.richOf(clip) ?? null) : null
   if (formatted && clip.rich && !rich) console.error("Clipboard history: a clip's formatting could not be read")
   if (!write(clip, rich)) throw new Error("The clip could not be put on the clipboard")
   pasted = { clip, changeCount: hs.pasteboard.changeCount }
@@ -130,32 +102,29 @@ function iconOf(app: SourceApp): HSImage | undefined {
   return icons.get(app.id) ?? undefined
 }
 
-function choose(): void {
+function showChooser(onHide: () => void): HSChooser {
   const shown = hs.chooser.create()
   shown.placeholder = "Search the clipboard history"
   shown.querySize = 26
   shown.textSize = 18
   shown.subTextSize = 14
   shown.setChoices((query) =>
-    search(unlocked?.clips ?? [], query, rowsShown).map((clip) => ({
+    search(unlocked?.clips() ?? [], query, rowsShown).map((clip) => ({
       ...clipRow(clip),
       image: clip.app && iconOf(clip.app),
     })),
   )
-  shown.onQueryChange = used
+  shown.onQueryChange = () => unlocked?.used()
   shown.onSelect = (row) => {
     if (row) paste(row.clip, hs.eventtap.currentModifiers().includes("shift"))
   }
-  shown.onHide = () => {
-    chooser = null
-    used()
-  }
-  chooser = shown
+  shown.onHide = onHide
   shown.show()
+  return shown
 }
 
 // The private key, or null when the user cancels
-async function unlock(from: History): Promise<Uint8Array | null> {
+async function privateKeyOf(from: History): Promise<Uint8Array | null> {
   try {
     const key = await hs.keychain.get(keychainService, from.keyName, "show your clipboard history")
     if (key === null) throw new Error("the keychain no longer holds the key to the clipboard history")
@@ -166,32 +135,18 @@ async function unlock(from: History): Promise<Uint8Array | null> {
   }
 }
 
+function readAll(from: History, privateKey: Uint8Array): Reading {
+  const reading = from.read(privateKey)
+  if (reading.unreadable > 0) console.error(`Clipboard history: ${reading.unreadable} clips could not be read`)
+  return reading
+}
+
+function opened(): History {
+  if (!history) throw new Error("the clipboard history is not open")
+  return history
+}
+
 // Shows the history to search and paste from, after Touch ID when it is locked. Closes it when it is open.
 export async function toggleClipboardHistory(): Promise<void> {
-  if (chooser) {
-    chooser.hide()
-    return
-  }
-  if (unlocking) return
-  if (!history) throw new Error("the clipboard history is not open")
-
-  // The time is checked too, since a timer can be late
-  if (unlocked && Date.now() < unlocked.lockAt) {
-    used()
-    choose()
-    return
-  }
-  lock()
-
-  unlocking = true
-  try {
-    const privateKey = await unlock(history)
-    if (privateKey === null) return
-    const { clips, unreadable, richOf } = history.read(privateKey)
-    if (unreadable > 0) console.error(`Clipboard history: ${unreadable} clips could not be read`)
-    keepUnlocked(searchable(clips), richOf)
-    choose()
-  } finally {
-    unlocking = false
-  }
+  await unlocked?.toggle()
 }
