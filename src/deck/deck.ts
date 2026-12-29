@@ -3,8 +3,8 @@ import { backlight, button, keyElements, segment, stripElements, touchedDial } f
 import {
   type Binding,
   bindingFor,
-  type Controls,
-  createControls,
+  type Control,
+  createGestureHandler,
   createLayers,
   type DeckState,
   type Dial,
@@ -12,6 +12,7 @@ import {
   type DialNumber,
   dialNumbers,
   type Gesture,
+  type GestureHandler,
   type KeyNumber,
   keyNumbers,
   type Layer,
@@ -68,15 +69,15 @@ interface DeckInteraction {
 
 // Keeps up with the hands on the deck: whether they touch it, and the dial they turn
 export function createDeckInteraction(
-  controls: Controls,
+  handler: GestureHandler,
   touched: TemporaryValue<true>,
   turned: TemporaryValue<Dial>,
 ): DeckInteraction {
-  const touch = (): void => touched.show(true, controls.anyHeld())
+  const touch = (): void => touched.show(true, handler.anyHeld())
 
   return {
     gesture: (slot, gesture) => {
-      const control = controls.handle(slot, gesture)?.control
+      const control = handler.handle(slot, gesture)?.control
       touch()
       if (control?.level && gesture.startsWith("turned")) turned.show(control)
     },
@@ -110,7 +111,12 @@ interface Face {
   keys: HSCanvasElement[][]
 }
 
-function faceOf(controlOf: (slot: Slot) => Dial | null, isTouched: boolean, turned: Dial | null, style: Style): Face {
+function faceOf(
+  controlOf: (slot: Slot) => Control | null,
+  isTouched: boolean,
+  turned: Dial | null,
+  style: Style,
+): Face {
   return {
     backlight: isTouched ? fullBacklight : backlight(brightness.reading(), contrast.reading()),
     strip: stripElements(
@@ -266,7 +272,7 @@ export function startDeck(listed: Layer[]): void {
     (connected) => {
       device = connected
       logLayers(layers.active())
-      listenTo(connected, createDeckInteraction(createControls(find, log), touched, turned), show)
+      listenTo(connected, createDeckInteraction(createGestureHandler(find, log), touched, turned), show)
       showAfresh()
     },
     () => {

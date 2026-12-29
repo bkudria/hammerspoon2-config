@@ -4,7 +4,7 @@ const test = require("node:test")
 const assert = require("node:assert/strict")
 const { setImmediate: settle } = require("node:timers/promises")
 const { createDeckInteraction, createTemporaryValue, soon } = require("../out/src/deck/deck")
-const { bindingFor, createControls } = require("../out/src/deck/decklayers")
+const { bindingFor, createGestureHandler } = require("../out/src/deck/decklayers")
 
 const key = (number) => ({ kind: "key", number })
 const dial = (number) => ({ kind: "dial", number })
@@ -73,11 +73,11 @@ function interaction() {
   const turned = createTemporaryValue(after, () => {})
   const volume = { label: "Volume", level: { change: () => {} } }
   const base = { name: "base", keys: { 1: { label: "Go" } }, dials: { 1: volume } }
-  const controls = createControls(
+  const handler = createGestureHandler(
     (slot) => bindingFor([base], slot),
     () => {},
   )
-  return { ...createDeckInteraction(controls, touched, turned), touched, turned, volume, runOut }
+  return { ...createDeckInteraction(handler, touched, turned), touched, turned, volume, runOut }
 }
 
 test("the deck counts as touched for as long as a control is held, and a second more", () => {

@@ -3,7 +3,13 @@
 const test = require("node:test")
 const assert = require("node:assert/strict")
 const { setImmediate: settle } = require("node:timers/promises")
-const { activeLayers, bindingFor, createControls, createLayers, dialGesture } = require("../out/src/deck/decklayers")
+const {
+  activeLayers,
+  bindingFor,
+  createGestureHandler,
+  createLayers,
+  dialGesture,
+} = require("../out/src/deck/decklayers")
 
 const key = (number) => ({ kind: "key", number })
 const dial = (number) => ({ kind: "dial", number })
@@ -47,10 +53,10 @@ test("the first layer that lists a control answers for it, and what it leaves ou
   assert.equal(bindingFor([media, base], dial(1)), null)
 })
 
-function controls(find) {
+function gestureHandler(find) {
   const logged = []
   const failures = []
-  const { handle, anyHeld } = createControls(
+  const { handle, anyHeld } = createGestureHandler(
     find,
     (message) => logged.push(message),
     (message) => failures.push(message),
@@ -59,7 +65,7 @@ function controls(find) {
 }
 
 test("every gesture is logged with the layer and control that answer, or that none does", () => {
-  const { handle, logged } = controls((slot) => bindingFor([base], slot))
+  const { handle, logged } = gestureHandler((slot) => bindingFor([base], slot))
   handle(dial(4), "turned right")
   handle(key(1), "pressed")
   handle(key(1), "released")
@@ -74,7 +80,7 @@ test("every gesture is logged with the layer and control that answer, or that no
 
 test("turning a dial moves its level by 5, up to the right and down to the left", () => {
   const volume = level({ value: 50 })
-  const { handle } = controls(() => ({ layer: "base", control: { label: "Volume", level: volume } }))
+  const { handle } = gestureHandler(() => ({ layer: "base", control: { label: "Volume", level: volume } }))
   handle(dial(4), "turned right")
   handle(dial(4), "turned left")
   assert.deepEqual(volume.changes, [5, -5])
@@ -82,7 +88,7 @@ test("turning a dial moves its level by 5, up to the right and down to the left"
 
 test("a press runs once, when the control goes down", () => {
   let presses = 0
-  const { handle } = controls(() => ({ layer: "base", control: { label: "Go", press: () => presses++ } }))
+  const { handle } = gestureHandler(() => ({ layer: "base", control: { label: "Go", press: () => presses++ } }))
   handle(key(1), "pressed")
   handle(key(1), "released")
   assert.equal(presses, 1)
@@ -90,7 +96,7 @@ test("a press runs once, when the control goes down", () => {
 
 test("a control that is held keeps its meaning until it is released, though the layers change", () => {
   let active = [media, base]
-  const { handle, logged } = controls((slot) => bindingFor(active, slot))
+  const { handle, logged } = gestureHandler((slot) => bindingFor(active, slot))
   handle(key(1), "pressed")
   active = [base]
   handle(key(1), "released")
@@ -104,7 +110,7 @@ test("a control that is held keeps its meaning until it is released, though the 
 
 test("a control that no layer lists when it is pressed answers to none until it is released", () => {
   let active = []
-  const { handle } = controls((slot) => bindingFor(active, slot))
+  const { handle } = gestureHandler((slot) => bindingFor(active, slot))
   handle(dial(4), "pressed")
   active = [base]
   assert.equal(handle(dial(4), "turned right"), null)
@@ -113,7 +119,7 @@ test("a control that no layer lists when it is pressed answers to none until it 
 })
 
 test("a control counts as held from its press to its release, whether or not a layer lists it", () => {
-  const { handle, anyHeld } = controls((slot) => bindingFor([base], slot))
+  const { handle, anyHeld } = gestureHandler((slot) => bindingFor([base], slot))
   handle(dial(4), "turned right")
   assert.equal(anyHeld(), false)
   handle(key(1), "pressed")
@@ -133,7 +139,7 @@ test("a press that throws or rejects is reported", async () => {
       throw new Error("rejected")
     },
   }
-  const { handle, failures } = controls((slot) => ({
+  const { handle, failures } = gestureHandler((slot) => ({
     layer: "base",
     control: { label: "Go", press: slot.number === 1 ? press.throws : press.rejects },
   }))
@@ -154,7 +160,7 @@ test("a dial's event is a turn when it has a direction, and otherwise a press or
 })
 
 test("a gesture gives back the binding it went to", () => {
-  const { handle } = controls((slot) => bindingFor([base], slot))
+  const { handle } = gestureHandler((slot) => bindingFor([base], slot))
   assert.equal(handle(dial(4), "turned right").control.label, "Volume")
   assert.equal(handle(dial(1), "turned right"), null)
 })

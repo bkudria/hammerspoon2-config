@@ -20,6 +20,9 @@ export interface Dial extends Key {
   level?: Level
 }
 
+// What a slot is assigned, whichever kind it is: a key's control has no level
+export type Control = Dial
+
 export const keyNumbers = [1, 2, 3, 4, 5, 6, 7, 8] as const
 export const dialNumbers = [1, 2, 3, 4] as const
 export type KeyNumber = (typeof keyNumbers)[number]
@@ -40,7 +43,7 @@ export const slotName = ({ kind, number }: Slot): string => `${kind} ${number}`
 
 export interface Binding {
   layer: string
-  control: Dial
+  control: Control
 }
 
 export type Gesture = "pressed" | "released" | "turned left" | "turned right"
@@ -82,7 +85,7 @@ export function createLayers(layers: Layer[], start: DeckState): Layers {
   }
 }
 
-function controlIn({ keys, dials }: Layer, slot: Slot): Dial | undefined {
+function controlIn({ keys, dials }: Layer, slot: Slot): Control | undefined {
   return slot.kind === "key" ? keys?.[slot.number] : dials?.[slot.number]
 }
 
@@ -95,7 +98,7 @@ export function bindingFor(active: Layer[], slot: Slot): Binding | null {
   return null
 }
 
-async function runPress(name: string, { label, press }: Key, reportFailure: Report): Promise<void> {
+async function runPress(name: string, { label, press }: Control, reportFailure: Report): Promise<void> {
   try {
     await press?.()
   } catch (error) {
@@ -103,18 +106,18 @@ async function runPress(name: string, { label, press }: Key, reportFailure: Repo
   }
 }
 
-export interface Controls {
+export interface GestureHandler {
   handle: (slot: Slot, gesture: Gesture) => Binding | null
   // Whether any control is held, listed by a layer or not
   anyHeld: () => boolean
 }
 
 // A control that is held keeps the binding it was pressed with, so a change of layers can't give its release to another
-export function createControls(
+export function createGestureHandler(
   find: (slot: Slot) => Binding | null,
   log: Report,
   reportFailure: Report = reportError,
-): Controls {
+): GestureHandler {
   const held = new Map<string, Binding | null>()
 
   const handle = (slot: Slot, gesture: Gesture): Binding | null => {

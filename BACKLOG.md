@@ -4,7 +4,6 @@ What to do next, one item at a time, small and well-defined items first. `CLAUDE
 
 ## Stream Deck and Lunar
 
-- Use `Control` for a binding that can refer to either a button or a dial. Keep `level` specific to dials in the layer definitions.
 - Keep each rendered element list with its `Slot` so the display can send it without reconstructing key and dial numbers from array positions and type assertions.
 
 ## Shared code and tooling
