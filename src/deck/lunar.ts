@@ -50,11 +50,10 @@ async function runLunar(...args: string[]): Promise<string> {
   return stdout
 }
 
-const refreshers: Record<Property, (() => void)[]> = { brightness: [], contrast: [] }
+// Each property has one level, which gives its refresh once it is watched
+const refreshers: Partial<Record<Property, () => void>> = {}
 
-function refreshAll(property: Property): void {
-  for (const refresh of refreshers[property]) refresh()
-}
+const refreshLevel = (property: Property): void => refreshers[property]?.()
 
 // What it prints is scaled to each screen's own range, so it only says when to read the values again.
 // It starts by printing every value, and a command run before that can be given those lines as its answer.
@@ -69,7 +68,7 @@ const listen = createListener({
     // The command is a script, and stopping it alone would leave the program that it runs
     return { stop: () => task.terminateProcessGroup() }
   },
-  reader: (onWholeLine) => createOutputReader(onWholeLine, refreshAll),
+  reader: (onWholeLine) => createOutputReader(onWholeLine, refreshLevel),
   inTurn,
   after: (seconds, action) => hs.timer.doAfter(seconds, action),
   answerSeconds,
@@ -91,7 +90,7 @@ function lunarLevel(property: Property): Level {
       } catch (error) {
         // Nothing else would say that Lunar can answer again
         retry?.stop()
-        retry = hs.timer.doAfter(retrySeconds, () => refreshAll(property))
+        retry = hs.timer.doAfter(retrySeconds, () => refreshLevel(property))
         throw error
       }
     },
@@ -99,7 +98,7 @@ function lunarLevel(property: Property): Level {
       await runLunar("displays", "all", property, `${Math.round(value)}`)
     },
     observe: (refresh) => {
-      refreshers[property].push(refresh)
+      refreshers[property] = refresh
       if (listening) return
       listening = true
       listen()
