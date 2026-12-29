@@ -1,4 +1,5 @@
 import { appForBundleID } from "../apps"
+import { everyMinute } from "../clock"
 import { backlight, buttonSize, type Drawing, drawings, segment, touchedDial } from "./deckface"
 import {
   backlightOf,
@@ -182,7 +183,7 @@ export function startDeck(listed: Layer[]): void {
   const find = (slot: Slot): Binding | null => bindingFor(layers.active(), slot)
   const face = (): Face => ({
     backlight: backlightOf(layers.active()),
-    drawings: drawings(layers.active(), { style, turned: state.turned() }),
+    drawings: drawings(layers.active(), { style, turned: state.turned(), time: new Date() }),
   })
   const show = soon(
     () => device && display.show(device, face()),
@@ -204,7 +205,11 @@ export function startDeck(listed: Layer[]): void {
     style = hs.hostinfo.interfaceStyle()
     show()
   })
-  hs.power.on("systemDidWake", showAfresh)
+  hs.power.on("systemDidWake", () => {
+    state.refresh()
+    showAfresh()
+  })
+  everyMinute(show)
   for (const level of levelsShown(listed)) level.watch(show)
 
   followDevice(

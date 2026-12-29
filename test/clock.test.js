@@ -2,7 +2,7 @@
 
 const test = require("node:test")
 const assert = require("node:assert/strict")
-const { timeText, dateText, nextFullHour, hourToShow } = require("../out/src/clock")
+const { timeText, dateText, nextFullHour, hourToShow, secondsUntilNextMinute } = require("../out/src/clock")
 
 const at = (hours, minutes, seconds = 0, milliseconds = 0) =>
   new Date(2026, 0, 15, hours, minutes, seconds, milliseconds)
@@ -42,4 +42,11 @@ test("a timer that fires further from a full hour shows nothing", () => {
 test("no hour is shown twice", () => {
   assert.equal(hourToShow(at(14, 0, 20), at(14, 0)), null)
   assert.deepEqual(hourToShow(at(15, 0), at(14, 0)), at(15, 0))
+})
+
+test("the wait for the next minute ends a second into it, so that a timer that is early still finds it", () => {
+  assert.equal(secondsUntilNextMinute(at(9, 5, 30)), 31)
+  assert.equal(secondsUntilNextMinute(at(9, 5, 0)), 61)
+  assert.equal(secondsUntilNextMinute(at(9, 5, 59, 500)), 1.5)
+  assert.equal(secondsUntilNextMinute(at(23, 59, 59)), 2)
 })

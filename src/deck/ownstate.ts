@@ -8,34 +8,44 @@ export interface OwnStateKeeper {
   touch: (held: boolean) => void
   turn: (dial: Dial) => void
   forget: () => void
+  // Works the state out again, for when a timer may have missed its time
+  refresh: () => void
 }
 
 const lingerMs = 1000
+const quietAfterMs = 2 * 60 * 1000
 
 // Works the deck's own state out from when it was last touched and turned, and tells of each change in it
 export function createOwnState(onChange: () => void, now: () => number = Date.now, after?: After): OwnStateKeeper {
   let touchedAt: number | null = null
   let held = false
   let lastTurn: { at: number; dial: Dial } | null = null
-  const nextEnd = createDelay(after)
+  const nextChange = createDelay(after)
 
-  const lingers = (at: number | null): at is number => at !== null && now() - at < lingerMs
+  const since = (at: number | null): number => (at === null ? Infinity : now() - at)
   const current = (): OwnState => ({
-    touched: held || lingers(touchedAt),
-    turning: lingers(lastTurn?.at ?? null),
+    touched: held || since(touchedAt) < lingerMs,
+    turning: since(lastTurn?.at ?? null) < lingerMs,
+    quiet: !held && since(touchedAt) >= quietAfterMs,
   })
-  const turned = (): Dial | null => (lastTurn && lingers(lastTurn.at) ? lastTurn.dial : null)
+  const turned = (): Dial | null => (lastTurn && since(lastTurn.at) < lingerMs ? lastTurn.dial : null)
+
+  // The times at which the state changes by itself
+  const changes = (): number[] => [
+    ...(held || touchedAt === null ? [] : [touchedAt + lingerMs, touchedAt + quietAfterMs]),
+    ...(lastTurn ? [lastTurn.at + lingerMs] : []),
+  ]
 
   let told = { ...current(), turned: turned() }
 
   const settle = (): void => {
-    const ends = [held ? null : touchedAt, lastTurn?.at ?? null].filter(lingers).map((at) => at + lingerMs)
-    // Before the change is told, so that a failure there doesn't keep the state from ending
-    if (ends.length > 0) nextEnd.start((Math.min(...ends) - now()) / 1000, settle)
-    else nextEnd.cancel()
+    const ahead = changes().filter((at) => at > now())
+    // Before the change is told, so that a failure there doesn't keep the state from changing again
+    if (ahead.length > 0) nextChange.start((Math.min(...ahead) - now()) / 1000, settle)
+    else nextChange.cancel()
 
     const state = { ...current(), turned: turned() }
-    const changed = state.touched !== told.touched || state.turning !== told.turning || state.turned !== told.turned
+    const changed = Object.entries(state).some(([name, value]) => told[name as keyof typeof state] !== value)
     told = state
     if (changed) onChange()
   }
@@ -58,5 +68,6 @@ export function createOwnState(onChange: () => void, now: () => number = Date.no
       lastTurn = null
       settle()
     },
+    refresh: settle,
   }
 }

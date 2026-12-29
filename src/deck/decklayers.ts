@@ -10,6 +10,8 @@ export interface OwnState {
   touched: boolean
   // Until a second after a dial with a level was last turned
   turning: boolean
+  // From two minutes after the last touch, and before the first
+  quiet: boolean
 }
 
 // What a layer's condition can ask about
@@ -42,6 +44,7 @@ export interface Showing {
   style: Style
   // The dial that is turning
   turned: Dial | null
+  time: Date
 }
 
 // Gives the picture of the whole strip, 800 by 100, with each element placed by a frame

@@ -20,6 +20,13 @@ export function nextFullHour(after: Date): Date {
   return next
 }
 
+// A timer can fire a moment early, so the wait ends a second into the minute
+export function secondsUntilNextMinute(now: Date): number {
+  const next = new Date(now)
+  next.setMinutes(now.getMinutes() + 1, 1, 0)
+  return (next.getTime() - now.getTime()) / 1000
+}
+
 const toleranceMs = 60_000
 
 // A timer can fire a moment early, or long after its hour when the Mac has slept through it.
@@ -67,4 +74,18 @@ function showHourIfDue(): void {
 export function startHourlyTime(): void {
   scheduleNextHour()
   hs.power.on("systemDidWake", scheduleNextHour)
+}
+
+// Runs each time the minute changes, for what shows the time
+export function everyMinute(run: () => void): void {
+  const next = createDelay()
+  const wait = (): void =>
+    next.start(secondsUntilNextMinute(new Date()), () => {
+      wait()
+      run()
+    })
+
+  wait()
+  // A timer that was set before the Mac slept may not fire at its time
+  hs.power.on("systemDidWake", wait)
 }

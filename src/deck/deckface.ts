@@ -11,6 +11,7 @@ import {
   type Strip,
   stripOf,
 } from "./decklayers"
+import { timeText } from "../clock"
 import { gruvbox, type Palette, type Style } from "./gruvbox"
 import type { Reading } from "./level"
 
@@ -120,6 +121,22 @@ function meterOn(dial: Dial | null, layout: Layout, style: Style): HSCanvasEleme
 }
 
 export const turningMeter: Strip = ({ turned, style }) => meterOn(turned, whole, style)
+
+export const clock: Strip = ({ time, style }) => {
+  const palette = gruvbox[style]
+  return [
+    block(palette.background),
+    {
+      type: "text",
+      text: timeText(time),
+      textFont,
+      textSize: 56,
+      textAlignment: "center",
+      textColor: { hex: palette.text },
+      frame: { x: 0, y: 14, w: whole.width, h: 72 },
+    },
+  ]
+}
 
 // Each part of the strip draws its share of the picture: the same elements, moved left by the parts before it
 function quarters(picture: HSCanvasElement[]): HSCanvasElement[][] {

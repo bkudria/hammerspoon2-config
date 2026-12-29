@@ -12,8 +12,10 @@ function ownState() {
   const clock = createTestClock()
   let changes = 0
   const state = createOwnState(() => changes++, clock.now, clock.after)
-  return { ...state, pass: clock.pass, changes: () => changes }
+  return { ...state, pass: clock.pass, passWithTimersLate: clock.passWithTimersLate, changes: () => changes }
 }
+
+const minutes = (count) => count * 60
 
 test("the deck is touched until a second after its last touch", () => {
   const { touch, current, pass } = ownState()
@@ -64,9 +66,57 @@ test("a touch and a turn each end in their own time", () => {
   pass(0.5)
   touch(false)
   pass(0.5)
-  assert.deepEqual(current(), { touched: true, turning: false })
+  assert.deepEqual(current(), { touched: true, turning: false, quiet: false })
   pass(0.5)
-  assert.deepEqual(current(), { touched: false, turning: false })
+  assert.deepEqual(current(), { touched: false, turning: false, quiet: false })
+})
+
+test("the deck is quiet from two minutes after its last touch, until the next one", () => {
+  const { touch, current, pass, changes } = ownState()
+  touch(false)
+  pass(1)
+  pass(minutes(2) - 1.5)
+  assert.equal(current().quiet, false)
+
+  const told = changes()
+  pass(0.5)
+  assert.equal(current().quiet, true)
+  assert.equal(changes(), told + 1)
+
+  touch(false)
+  assert.deepEqual(current(), { touched: true, turning: false, quiet: false })
+})
+
+test("a deck that has not been touched is quiet", () => {
+  const { current } = ownState()
+  assert.deepEqual(current(), { touched: false, turning: false, quiet: true })
+})
+
+test("a deck with a control held is not quiet, however long it is held", () => {
+  const { touch, current, pass } = ownState()
+  touch(true)
+  pass(minutes(10))
+  assert.equal(current().quiet, false)
+
+  touch(false)
+  pass(minutes(2))
+  assert.equal(current().quiet, true)
+})
+
+test("a change that its timer missed is told when the state is worked out again", () => {
+  const { touch, refresh, current, pass, passWithTimersLate, changes } = ownState()
+  touch(false)
+  pass(1)
+  const told = changes()
+
+  passWithTimersLate(minutes(5))
+  assert.equal(current().quiet, true)
+  assert.equal(changes(), told)
+  refresh()
+  assert.equal(changes(), told + 1)
+
+  pass(minutes(5))
+  assert.equal(changes(), told + 1)
 })
 
 test("each change is told once, when it happens", () => {
@@ -91,7 +141,7 @@ test("what is forgotten is gone at once, and nothing ends later", () => {
   touch(true)
   turn(volume)
   forget()
-  assert.deepEqual(current(), { touched: false, turning: false })
+  assert.deepEqual(current(), { touched: false, turning: false, quiet: true })
   assert.equal(turned(), null)
 
   const told = changes()

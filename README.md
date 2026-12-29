@@ -13,7 +13,7 @@ In the background, the config:
 - replaces short keys with longer text as you type, from yasnippet files;
 - shows the time on the hour;
 - gives a remote's buttons a meaning in each app;
-- gives the dials of a Stream Deck Plus the brightness and contrast of the screens and the volume, and shows them on its strip.
+- gives the dials of a Stream Deck Plus the brightness and contrast of the screens and the volume, and shows them on its strip. Left alone for two minutes, the deck dims and shows only the time.
 
 `config.ts` lists every key with a description of what it does, and starts the modules. `BACKLOG.md` says what comes next.
 

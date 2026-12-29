@@ -6,24 +6,13 @@ What to do next, one item at a time, small and well-defined items first. `CLAUDE
 
 The deck is to stay quiet, showing less and shining less, until it is touched or a session needs attention. These build on each other, in this order.
 
-- Make the deck quiet, with wider layers to say it in:
-  - A layer can also give the strip's whole picture and the backlight, and can cover the buttons or dials of the layers below it. Each falls through on its own, as a button or dial does now.
-  - A layer's condition can ask the deck about its own state by name: touched, turning, quiet, dark. The deck works these out from when it was last touched and turned. They stay in one module, so that a statechart could take its place if a press ever comes to depend on the ones before it.
-  - The full light after a touch and the meter that fills the strip become layers in `config.ts`, so that the list shows everything that outranks something else:
+- Settle on the deck how it looks when quiet: the backlight, which starts at 3, and the clock, which starts as the time alone in the color of the text.
+- Make the deck dark while the screens are asleep or the Mac is locked: it shows nothing and its buttons do nothing. Dials still turn their levels. It is one more layer, above the rest, on one more state of the deck's own:
 
-    ```ts
-    const deckLayers: Layer[] = [
-      { name: "dark", when: (deck) => deck.dark, backlight: 0, strip: blank, covers: ["buttons"] },
-      { name: "touched", when: (deck) => deck.touched, backlight: 100 },
-      { name: "turning", when: (deck) => deck.turning, strip: turningMeter },
-      { name: "quiet", when: (deck) => deck.quiet, backlight: 3, strip: clock },
-      { name: "base", backlight: followScreens, dials: {} },
-    ]
-    ```
+  ```ts
+  { name: "dark", when: (deck) => deck.dark, backlight: 0, strip: blank, covers: ["buttons"] },
+  ```
 
-  - The deck is quiet two minutes after it was last touched, whatever the mode: the backlight is lower, and the strip shows only the time. A touch ends it, and the first turn of a dial changes its level at once.
-  - The deck is dark while the screens are asleep or the Mac is locked: it shows nothing and its buttons do nothing. Dials still turn their levels.
-  - The backlight when quiet and the look of the clock are to be settled on the deck.
 - Show the Claude Code sessions on the deck, and jump to one:
   - The status comes from iTerm, which keeps one for each session; `docs/notes.md` says how to read it. A module of its own holds the sessions, so that a Hyper key or an overlay could show them too.
   - A button can draw itself from what it shows, as a tile, and a layer can work out its buttons from a list.

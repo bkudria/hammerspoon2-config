@@ -6,7 +6,7 @@ import { showDate, showTime, startHourlyTime } from "./src/clock"
 import { startColorTemperature } from "./src/colortemp/colortemp"
 import { toggleConsole } from "./src/console"
 import { followScreens, startDeck } from "./src/deck/deck"
-import { turningMeter } from "./src/deck/deckface"
+import { clock, turningMeter } from "./src/deck/deckface"
 import type { Layer } from "./src/deck/decklayers"
 import { type HyperKeys, startHyper } from "./src/hyper"
 import { startLinks } from "./src/links"
@@ -62,6 +62,7 @@ const hyperKeys: HyperKeys = {
 const deckLayers: Layer[] = [
   { name: "touched", when: (deck) => deck.touched, backlight: 100 },
   { name: "turning", when: (deck) => deck.turning, strip: turningMeter },
+  { name: "quiet", when: (deck) => deck.quiet, backlight: 3, strip: clock },
   {
     name: "base",
     backlight: followScreens,

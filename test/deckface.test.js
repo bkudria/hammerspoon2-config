@@ -2,7 +2,15 @@
 
 const test = require("node:test")
 const assert = require("node:assert/strict")
-const { backlight, dialView, drawings, buttonElements, touchedDial, turningMeter } = require("../out/src/deck/deckface")
+const {
+  backlight,
+  buttonElements,
+  clock,
+  dialView,
+  drawings,
+  touchedDial,
+  turningMeter,
+} = require("../out/src/deck/deckface")
 
 const level = (reading) => ({ reading: () => reading, change: () => {}, watch: () => {} })
 
@@ -99,6 +107,15 @@ test("the turning meter fills the strip with the dial that is turning", () => {
 test("the turning meter is only the background when no dial is turning", () => {
   const picture = turningMeter(resting)
   assert.equal(picture.length, 1)
+  assert.equal(picture[0].fillColor.hex, "#32302f")
+})
+
+test("the clock shows the time alone, across the middle of the strip", () => {
+  const picture = clock({ style: "dark", turned: volume, time: new Date(2026, 0, 15, 9, 5) })
+  assert.deepEqual(texts(picture), ["09:05"])
+  const time = picture.find(({ type }) => type === "text")
+  assert.equal(time.textAlignment, "center")
+  assert.deepEqual([time.frame.x, time.frame.w], [0, 800])
   assert.equal(picture[0].fillColor.hex, "#32302f")
 })
 
