@@ -17,9 +17,9 @@ In the background, the config:
 
 `config.ts` lists every key with a description of what it does, and starts the modules. `BACKLOG.md` says what comes next.
 
-## Setup
+## Installation
 
-Hammerspoon 2 loads `init.js` from its config directory, typically `~/.config/Hammerspoon2/`. Clone this repo there, or symlink it, then build:
+Hammerspoon 2 loads `init.js` from its config directory, typically `~/.config/Hammerspoon2/`. Clone this repo there, or symlink it, then build with Node 26 or later:
 
 ```sh
 npm install
@@ -40,6 +40,12 @@ Reload Hammerspoon 2 to pick up a new build.
 - **Location Services**, for Hammerspoon 2: the color temperature follows the sun where the Mac is. Until there is a first location the screens stay as they are, and the config logs an error as it loads, which `npm run reload` reports.
 - **Automation**, which macOS asks about at first use: Hammerspoon 2 controls Chrome to open links, and HazeOver to change modes.
 - **Allow JavaScript from Apple Events**, in Chrome's View > Developer menu: opening links behind the app in front needs it.
+
+### Privacy
+
+The config itself sends nothing over the network, and collects no telemetry. Links that you open go to Chrome, and clips and snippets go to the app that they are pasted in.
+
+What it keeps stays on the Mac: the clipboard history, described below, and in Hammerspoon 2's settings the mode, whether the OLED screen was covered, and the last location, for the color temperature. The clipboard history is kept until you delete its file.
 
 ### The clipboard history
 
@@ -78,16 +84,21 @@ This config is made for one person's Mac. To use it on another, look at these:
 
 `npm run reload` and `npm run logs-tail` use `hs2`, Hammerspoon 2's command-line tool. Run `hs.ipc.installBinary()` in the Hammerspoon 2 console to install it. `npm run logs-tail` also needs `jq`.
 
-## Commands
+## Usage
 
-| Command             | What it does                                                                                         |
-| ------------------- | ---------------------------------------------------------------------------------------------------- |
-| `npm run build`     | Compiles the TypeScript into `out/`. A build that fails type-checking writes nothing.                |
-| `npm run reload`    | Builds, reloads Hammerspoon 2, and reports a config that failed to load, or that loaded with errors. |
-| `npm test`          | Builds, then runs the tests.                                                                         |
-| `npm run watch`     | Recompiles on save.                                                                                  |
-| `npm run logs-tail` | Prints the history of Hammerspoon 2's console, one JSON object to a line.                            |
-| `npm run clean`     | Removes `out/`.                                                                                      |
+Hold Hyper and press a key listed in `config.ts`. After a change, run `npm run reload`.
+
+| Command                 | What it does                                                                                         |
+| ----------------------- | ---------------------------------------------------------------------------------------------------- |
+| `npm run build`         | Compiles the TypeScript into `out/`. A build that fails type-checking writes nothing.                |
+| `npm run reload`        | Builds, reloads Hammerspoon 2, and reports a config that failed to load, or that loaded with errors. |
+| `npm test`              | Builds, then runs the tests.                                                                         |
+| `npm run test:coverage` | Runs the tests, and fails when they cover too little.                                                |
+| `npm run lint`          | Lints with oxlint.                                                                                   |
+| `npm run format`        | Formats everything with oxfmt.                                                                       |
+| `npm run watch`         | Recompiles on save.                                                                                  |
+| `npm run logs-tail`     | Prints the history of Hammerspoon 2's console, one JSON object to a line.                            |
+| `npm run clean`         | Removes `out/`.                                                                                      |
 
 ## Layout
 
@@ -96,8 +107,13 @@ This config is made for one person's Mac. To use it on another, look at these:
 - `src/` holds the modules.
 - `test/` holds the tests. They cover the logic that needs no Mac, and run in Node against the compiled output.
 - `scripts/` holds the tooling that runs in Node.
+- `SPEC.md` says how the config behaves.
 - `docs/hs2/` records what Hammerspoon 2's documentation doesn't say, or says unclearly or wrongly.
 - `docs/notes.md` records how other software behaves where it meets this config.
+
+## Security
+
+[SECURITY.md](SECURITY.md) says how to report a flaw.
 
 ## License
 

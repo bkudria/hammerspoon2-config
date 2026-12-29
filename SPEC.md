@@ -1,0 +1,119 @@
+# Specification
+
+How the config behaves. `CLAUDE.md` says how the code is laid out.
+
+The keys, the settings and the texts that apps are sent are data. They live in `config.ts` and `src/`, and are not repeated here. This document gives the rules around them.
+
+## Loading and starting
+
+- Hammerspoon 2 loads `init.js`, which starts IPC before anything that can fail and then loads the compiled config.
+- If the compiled config fails to load, the console opens and `!!!` shows on screen. When the overlay itself can't be loaded, the console is the only sign.
+- `config.ts` binds the keys and then starts the modules. A module that fails to start doesn't stop the others.
+- A start with a problem, whether in a key or a module, logs each problem, opens the console and shows `!!!`. A start without one shows nothing.
+
+## Keys
+
+- Hyper is `cmd+alt+shift+ctrl`. Each entry has a description and holds an action, an app or a menu.
+- These are problems of a key: macOS holds it, it could not be bound, or it is inside a menu and is not a key at all.
+- An entry that holds an app opens it or brings it forward. With the app already in front, the app's own action runs, if it has one.
+- An action that throws, or that answers `false`, is logged as failed with its key and description.
+- An arrow does what the app in front gives it, and nothing in an app that gives it no meaning.
+
+### Menus
+
+- A menu shows its name for as long as it is open. Its keys work without modifiers, and menus can be nested.
+- Every key press closes the menu, except one that opens a menu inside it. A key the menu doesn't list closes it and does not reach the app.
+- A Hyper key pressed while a menu is open closes the menu and does nothing else.
+- A menu does not open while Secure Input is on, as its keys could not be caught.
+
+## Modes
+
+- The mode is normal or media. It is saved, and lasts across reloads. Until one is chosen there is none.
+- Choosing a mode shows its name and sets how far HazeOver dims the windows behind the active one.
+- Media mode keeps the OLED screen uncovered and the screens' color neutral.
+
+## The clock
+
+- The time shows on each full hour. An hour is shown once, and only within a minute of it: an hour that the Mac slept through is skipped.
+
+## Windows
+
+- Moving a window to the neighboring screen keeps its size, except that a window that fills its screen fills the neighbor. With no screen on that side it stays.
+
+## The cloak
+
+The cloak is a black cover over one screen, the OLED, named by its `uuid`.
+
+- The screen is in use when it holds the focused window or the pointer. A cover never goes up while it is in use or in media mode.
+- Use is checked when the focus changes, a window moves or the screens change. Moving the pointer alone is not noticed.
+- It fades to black 5 minutes after the last thing that restarted the wait: a check that found it in use, the choice of media mode, or either of the cloak's keys.
+- It is uncovered when a check finds it in use, when media mode is chosen, and by its key.
+- When the screens change, the cover follows the OLED to its new place, and goes when the OLED is disconnected.
+- A cover that was up when the config last ran is put back at the start if the screen may be covered, and otherwise given up.
+
+## The color temperature
+
+- The curve gives a temperature at chosen elevations of the sun. Between two of them the temperature is interpolated in mireds, and beyond the first and last it stays level. It depends on the elevation alone, so mornings mirror evenings.
+- The sun's elevation is computed on the Mac, from the location that Location Services gives. The last location is saved for a start that comes before a new one.
+- With no location yet, the screens stay as they are, and this is logged as an error once.
+- The temperature follows the curve every minute. A change of mode, waking and a first location that comes late fade to it over 5 seconds. A start applies it at once.
+
+## Links
+
+- Starting the module asks macOS to make Hammerspoon 2 the default browser.
+- A web link opens in a new tab of Chrome's front window, without bringing Chrome forward. With Chrome closed or without a window, it opens in front.
+- A file opened with Hammerspoon 2 opens in Chrome and brings it forward.
+- An address comes from any app, so it can't end the string of the script that carries it.
+
+## The clipboard history
+
+### Recording
+
+- Each text copied is recorded with the time and the app in front. Blank text is not.
+- A copy that its app marks as concealed, transient or generated is not recorded. Neither is one that was replaced before it had been read, since the new one may be marked.
+- Formatting, as HTML and RTF, is kept when the two together are at most 1,000,000 characters. Otherwise only the text is kept.
+- A clip pasted from the history is recorded anew with its original app and formatting.
+
+### Encryption
+
+- The history has one key pair. The private key is in the keychain, which asks for the user's presence at each read, and nowhere else. A new history keeps its private key there before it records anything.
+- Each run of the config makes a session key when it opens the history. It is sealed with the public key, so recording never needs the private key.
+- Clips and formatting are encrypted with the session key. A session's places are numbered, no place is used twice, and the place makes the nonce.
+- Without the private key the file tells how many clips there are, their sizes, how many have formatting, and how they fall into sessions.
+- A clip that can't be decrypted is counted and reported, and the rest are still read.
+
+### Unlocking and pasting
+
+- Opening the history reads the private key and decrypts every clip into memory. Formatting is decrypted only when it is asked for.
+- The clips are forgotten when the history has gone unused for the minutes given in `config.ts`, and when the Mac locks, sleeps or changes user.
+- A search finds the clips that hold every word typed, ignoring case, newest first and at most 50. Each text is listed once, as it was last copied.
+- Return pastes a clip as plain text, and Shift-Return with its formatting.
+
+## Snippets
+
+- The snippets are the yasnippet files in one directory, read when the config starts. Hidden files and editors' backups are ignored.
+- A file is left out, and logged, when it can't be read, its key is not one word or is already taken, it has no text, or it has fields or Lisp.
+- A snippet expands as soon as the word being typed equals its key. A space, a control key, an opening bracket or quote, a shortcut, a click and a change of app each start a new word.
+- The key is deleted, the text is pasted, and the cursor goes to `$0`. Nothing expands in the apps that `config.ts` excepts.
+- The clipboard is put back half a second later, unless something else was copied by then. Neither change is recorded in the clipboard history.
+
+## The remote
+
+- Another program passes on a button by calling the global `remoteButton` with the button's name. A name that is not a button is logged as an error.
+- A running app that takes a button whichever app is in front gets it first. After it comes the app in front, and then the button's default. The default applies only in apps that this config lists.
+
+## The deck
+
+- Only a Stream Deck Plus is used. It can be connected and disconnected at any time.
+- Layers are listed from the highest down, each with an optional condition on the app in front and the mode. The first active layer that lists a button or dial answers for it.
+- A control that is held keeps the answer it was pressed with, even if the layers change before it is released.
+- A dial turns its level by 5, from 0 to 100. Turning a muted volume up unmutes it.
+- The strip shows the level above each dial. While a dial is turned, and for a second after, its meter fills the strip.
+- The deck's backlight follows the screens' brightness and contrast, and is full while the deck is touched and for a second after.
+
+### Levels
+
+- The device owns the value, so a change made elsewhere shows on the deck too. While a turn is on its way, the level shows what was asked for.
+- One write is made at a time. Turns made during it are written together after it.
+- A level that can't be read is unknown until it can be, and the failure is logged once.
+- Brightness and contrast are set to one value on every screen through Lunar, and read as the average of the screens.

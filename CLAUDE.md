@@ -1,6 +1,6 @@
 This repo is a Hammerspoon 2 configuration, written in TypeScript. Hammerspoon 2 is a rewrite of Hammerspoon: a Swift app that runs a JavaScript config in JavaScriptCore, where Hammerspoon 1 ran Lua.
 
-`BACKLOG.md` says what comes next.
+`SPEC.md` says how the config behaves, and `BACKLOG.md` what comes next. A change to the behavior changes the spec with it.
 
 ## How it loads and builds
 
@@ -11,7 +11,8 @@ Hammerspoon 2 loads `init.js` from its config directory, and nothing else. On th
 - A build that fails type-checking writes nothing, so `out/` keeps the last build that passed.
 - A new build takes effect when Hammerspoon 2 reloads, which it does not do on its own. `npm run reload` builds, reloads, and waits for the config to load. If the load fails, it prints the errors and exits with status 1. If the config loads but logs an error on the way, such as a module that failed to start, it prints the errors and exits with status 3. `node scripts/reload.js --help` has the details.
 - `npm test` builds, then runs the tests in `test/` with Node's built-in runner.
-- `hammerspoon.d.ts` is a symlink into the app bundle, so the types match the installed version. It declares `hs`, `console` and the `HS*` types as globals; nothing imports them.
+- `npm run lint` runs oxlint and `npm run format` runs oxfmt. CI runs both, and the tests with `npm run test:coverage`, which fails when they cover less than the thresholds in `package.json`. Raise a threshold when the coverage has grown, and don't lower one.
+- `hammerspoon.d.ts` is a symlink into the app bundle, so the types match the installed version. CI has no app, and takes the types from the release that `.github/workflows/ci.yml` names by version and checksum: update both when the app is updated. It declares `hs`, `console` and the `HS*` types as globals; nothing imports them.
 - `tsconfig.json` compiles `*.ts` and `src/**/*.ts` as CommonJS, in strict mode.
 - `scripts/` holds the tooling that runs in Node, in plain JavaScript.
 
@@ -69,4 +70,4 @@ Where code needs such a value, ask how to supply it. `~/CLAUDE.local.md` lists t
 
 ## Committing
 
-Commit in place on `main`: no worktree, no PR. A change to the config can only be tried in the working tree that Hammerspoon 2 loads.
+Commit in place on `main`: no worktree, no PR. A git hook checks each message: a Conventional Commits type, then a subject that starts with a capital. A change to the config can only be tried in the working tree that Hammerspoon 2 loads.
