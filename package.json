@@ -33,7 +33,7 @@
     "lint": "oxlint",
     "prepare": "husky",
     "quality": "npm run --silent build && fallow dead-code --quiet && fallow health --complexity --quiet && fallow health --min-score 100 --summary --quiet",
-    "test:coverage": "npm run build && node --test --experimental-test-coverage --test-coverage-lines=79 --test-coverage-branches=98 --test-coverage-functions=78 test/*.test.js"
+    "test:coverage": "npm run build && node --test --experimental-test-coverage --test-coverage-lines=79 --test-coverage-branches=98 --test-coverage-functions=79 test/*.test.js"
   },
   "dependencies": {
     "tweetnacl": "1.0.3"

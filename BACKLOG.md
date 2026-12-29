@@ -32,5 +32,4 @@ The history holds text and its formatting. What it could do next:
 
 ## Tests
 
-- Test the configured deck layers together, including which layer wins when several give a backlight, a strip or a binding for the same control.
 - Replay a sequence of deck events with explicit times through `advance` and `sample`. Skip past several deadlines in one step and check the resulting state, both blink rates and the next deadline without running timers.
