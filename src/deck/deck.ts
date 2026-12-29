@@ -24,19 +24,19 @@ import { brightness, contrast } from "./lunar"
 import { onModeChange, savedMode } from "../mode"
 import { reportError } from "../report"
 
-interface Linger<T> {
+interface TemporaryValue<T> {
   current: () => T | null
   // Until a second from now, or until it is shown again if it is kept
   show: (value: T, keep?: boolean) => void
   clear: () => void
 }
 
-const lingerSeconds = 1
+const shownSeconds = 1
 
-export function createLinger<T>(
+export function createTemporaryValue<T>(
   after: (seconds: number, end: () => void) => { stop: () => void },
   onEnd: () => void,
-): Linger<T> {
+): TemporaryValue<T> {
   let current: T | null = null
   let timer: { stop: () => void } | null = null
 
@@ -52,7 +52,7 @@ export function createLinger<T>(
       clear()
       current = value
       if (keep) return
-      timer = after(lingerSeconds, () => {
+      timer = after(shownSeconds, () => {
         clear()
         onEnd()
       })
@@ -61,13 +61,17 @@ export function createLinger<T>(
   }
 }
 
-interface Hands {
+interface DeckInteraction {
   gesture: (slot: Slot, gesture: Gesture) => void
   touchStrip: () => void
 }
 
 // Keeps up with the hands on the deck: whether they touch it, and the dial they turn
-export function createHands(controls: Controls, touched: Linger<true>, turned: Linger<Dial>): Hands {
+export function createDeckInteraction(
+  controls: Controls,
+  touched: TemporaryValue<true>,
+  turned: TemporaryValue<Dial>,
+): DeckInteraction {
   const touch = (): void => touched.show(true, controls.anyHeld())
 
   return {
@@ -170,7 +174,7 @@ function logLayers(active: Layer[]): void {
   log(`layers ${active.map(({ name }) => name).join(", ") || "none"}`)
 }
 
-function listenTo(device: HSStreamDeckDevice, { gesture, touchStrip }: Hands, onTouch: () => void): void {
+function listenTo(device: HSStreamDeckDevice, { gesture, touchStrip }: DeckInteraction, onTouch: () => void): void {
   const handle = (slot: Slot, made: Gesture): void => {
     gesture(slot, made)
     onTouch()
@@ -241,8 +245,8 @@ export function startDeck(listed: Layer[]): void {
   }
 
   const after = (seconds: number, end: () => void): HSTimer => hs.timer.doAfter(seconds, end)
-  const touched = createLinger<true>(after, show)
-  const turned = createLinger<Dial>(after, show)
+  const touched = createTemporaryValue<true>(after, show)
+  const turned = createTemporaryValue<Dial>(after, show)
 
   const update = (change: Partial<DeckState>): void => {
     if (!layers.update(change)) return
@@ -262,7 +266,7 @@ export function startDeck(listed: Layer[]): void {
     (connected) => {
       device = connected
       logLayers(layers.active())
-      listenTo(connected, createHands(createControls(find, log), touched, turned), show)
+      listenTo(connected, createDeckInteraction(createControls(find, log), touched, turned), show)
       showAfresh()
     },
     () => {
