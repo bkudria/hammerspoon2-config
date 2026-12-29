@@ -2,7 +2,7 @@
 
 const test = require("node:test")
 const assert = require("node:assert/strict")
-const { parseSnippet, isSnippetFile } = require("../out/src/snippets")
+const { parseSnippet, isSnippetFile } = require("../out/src/snippets/snippets")
 
 const file = (body, header = "# key: k\n") => `# -*- mode: snippet -*-\n# name: a name\n${header}# --\n${body}`
 const parsed = (body, header) => parseSnippet("file-name", file(body, header))

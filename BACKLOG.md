@@ -2,13 +2,6 @@
 
 What to do next, one item at a time, small and well-defined items first. `CLAUDE.md` says how an item is worked. Remove completed items in the same commit that completes them.
 
-## File layout
-
-- Group the clipboard history, clip index, unlocked session, paste, vault and NaCl modules under `src/clipboard/`.
-- Group the deck, face, layers, levels, Lunar and volume modules under `src/deck/`.
-- Group color temperature, the curve, fades, temperatures and the sun calculation under `src/colortemp/`.
-- Group snippet parsing, typing and clipboard restoration under `src/snippets/`.
-
 ## Stream Deck and Lunar
 
 - Rename `Answer` to `Binding` to describe the layer and control assigned to a slot.

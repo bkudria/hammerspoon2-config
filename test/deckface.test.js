@@ -2,7 +2,7 @@
 
 const test = require("node:test")
 const assert = require("node:assert/strict")
-const { backlight, dialView, keyElements, stripElements, touchedDial } = require("../out/src/deckface")
+const { backlight, dialView, keyElements, stripElements, touchedDial } = require("../out/src/deck/deckface")
 
 const level = (reading) => ({ reading: () => reading, change: () => {}, watch: () => {} })
 

@@ -3,7 +3,7 @@
 const test = require("node:test")
 const assert = require("node:assert/strict")
 const { setImmediate: settle } = require("node:timers/promises")
-const { createLevel, turned } = require("../out/src/level")
+const { createLevel, turned } = require("../out/src/deck/level")
 
 test("turning moves the value, and stops at 0 and 100", () => {
   assert.deepEqual(turned({ value: 50 }, 5), { value: 55 })

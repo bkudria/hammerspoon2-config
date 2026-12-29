@@ -1,4 +1,4 @@
-import { reportError } from "./report"
+import { reportError } from "../report"
 
 // What a level reads as: from 0 to 100, and whether it is muted where it can be
 export interface Reading {

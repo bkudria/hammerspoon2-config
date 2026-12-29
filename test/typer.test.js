@@ -2,7 +2,7 @@
 
 const test = require("node:test")
 const assert = require("node:assert/strict")
-const { wordAfter, collectSnippets } = require("../out/src/typer")
+const { wordAfter, collectSnippets } = require("../out/src/snippets/typer")
 
 const press = (characters, flags = []) => ({ characters, flags, isDelete: false })
 const erase = (flags = []) => ({ characters: "\u007f", flags, isDelete: true })

@@ -2,7 +2,7 @@
 
 const test = require("node:test")
 const assert = require("node:assert/strict")
-const { createUnlocked } = require("../out/src/unlocked")
+const { createUnlocked } = require("../out/src/clipboard/unlocked")
 
 const key = new Uint8Array([1])
 

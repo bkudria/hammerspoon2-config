@@ -2,7 +2,7 @@
 
 const test = require("node:test")
 const assert = require("node:assert/strict")
-const { isMajorStep } = require("../out/src/temperature")
+const { isMajorStep } = require("../out/src/colortemp/temperature")
 
 test("a change of 10 mireds or more is a major step, in either direction", () => {
   assert.equal(isMajorStep(4000, 1_000_000 / (250 + 10)), true)

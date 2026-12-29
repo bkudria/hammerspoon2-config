@@ -2,7 +2,7 @@
 
 const test = require("node:test")
 const assert = require("node:assert/strict")
-const { average, createOutputReader, takeLines } = require("../out/src/lunar")
+const { average, createOutputReader, takeLines } = require("../out/src/deck/lunar")
 
 const displays = JSON.stringify({
   "serial-1": { name: "One", brightness: 60, contrast: 80 },

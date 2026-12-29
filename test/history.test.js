@@ -7,7 +7,7 @@ const { mkdtempSync, readdirSync, readFileSync, rmSync } = require("node:fs")
 const { tmpdir } = require("node:os")
 const { join } = require("node:path")
 const { DatabaseSync } = require("node:sqlite")
-const { openHistory, statsText } = require("../out/src/history")
+const { openHistory, statsText } = require("../out/src/clipboard/history")
 
 const random = (length) => new Uint8Array(randomBytes(length))
 

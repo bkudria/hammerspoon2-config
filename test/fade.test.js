@@ -2,8 +2,8 @@
 
 const test = require("node:test")
 const assert = require("node:assert/strict")
-const { fadeTemperature, isFadeOver, createFader } = require("../out/src/fade")
-const { neutral } = require("../out/src/temperature")
+const { fadeTemperature, isFadeOver, createFader } = require("../out/src/colortemp/fade")
+const { neutral } = require("../out/src/colortemp/temperature")
 
 const assertNear = (actual, expected, tolerance) =>
   assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} is not within ${tolerance} of ${expected}`)

@@ -2,7 +2,7 @@
 
 const test = require("node:test")
 const assert = require("node:assert/strict")
-const { createPaste, createPastedOrigin } = require("../out/src/paste")
+const { createPaste, createPastedOrigin } = require("../out/src/clipboard/paste")
 
 // A paste whose delay is over only when the test says so
 function setUp() {

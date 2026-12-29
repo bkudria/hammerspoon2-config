@@ -2,7 +2,7 @@
 
 const test = require("node:test")
 const assert = require("node:assert/strict")
-const { createClipIndex, isPrivate, clipRow, richToKeep } = require("../out/src/clips")
+const { createClipIndex, isPrivate, clipRow, richToKeep } = require("../out/src/clipboard/clips")
 
 const clip = (text, at) => ({ text, at })
 const textsIn = (index, query, limit = 10) => index.search(query, limit).map(({ text }) => text)

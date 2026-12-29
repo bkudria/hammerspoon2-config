@@ -1,7 +1,7 @@
-import type { App } from "./app"
+import type { App } from "../app"
 import type { Level } from "./level"
-import type { Mode } from "./mode"
-import { reportError } from "./report"
+import type { Mode } from "../mode"
+import { reportError } from "../report"
 
 // What a layer's condition can ask about
 export interface DeckState {

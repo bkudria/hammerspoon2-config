@@ -2,7 +2,7 @@
 
 const test = require("node:test")
 const assert = require("node:assert/strict")
-const { createLoan } = require("../out/src/loan")
+const { createLoan } = require("../out/src/snippets/loan")
 
 // A clipboard that holds "original", and a clock that moves only when the test says so.
 // The next write can be refused, before the clipboard is touched or after it was cleared.

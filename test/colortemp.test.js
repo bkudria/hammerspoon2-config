@@ -9,9 +9,9 @@ const {
   fadeCause,
   fadeSeconds,
   createJournal,
-} = require("../out/src/colortemp")
-const { toCurve } = require("../out/src/curve")
-const { neutral } = require("../out/src/temperature")
+} = require("../out/src/colortemp/colortemp")
+const { toCurve } = require("../out/src/colortemp/curve")
+const { neutral } = require("../out/src/colortemp/temperature")
 
 const assertNear = (actual, expected, tolerance) =>
   assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} is not within ${tolerance} of ${expected}`)

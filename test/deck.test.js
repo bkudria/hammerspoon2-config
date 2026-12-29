@@ -3,8 +3,8 @@
 const test = require("node:test")
 const assert = require("node:assert/strict")
 const { setImmediate: settle } = require("node:timers/promises")
-const { createHands, createLinger, soon } = require("../out/src/deck")
-const { answerFor, createControls } = require("../out/src/decklayers")
+const { createHands, createLinger, soon } = require("../out/src/deck/deck")
+const { answerFor, createControls } = require("../out/src/deck/decklayers")
 
 const key = (number) => ({ kind: "key", number })
 const dial = (number) => ({ kind: "dial", number })

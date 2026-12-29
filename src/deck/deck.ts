@@ -1,4 +1,4 @@
-import { appForBundleID } from "./apps"
+import { appForBundleID } from "../apps"
 import { backlight, button, keyElements, segment, stripElements, touchedDial } from "./deckface"
 import {
   type Answer,
@@ -21,8 +21,8 @@ import {
 import type { Style } from "./gruvbox"
 import type { Level } from "./level"
 import { brightness, contrast } from "./lunar"
-import { onModeChange, savedMode } from "./mode"
-import { reportError } from "./report"
+import { onModeChange, savedMode } from "../mode"
+import { reportError } from "../report"
 
 interface Linger<T> {
   current: () => T | null

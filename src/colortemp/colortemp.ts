@@ -1,6 +1,6 @@
 import { crossings, type Curve, curveTemperature, type EventTemperatures, toCurve, whereOnCurve } from "./curve"
 import { createFader } from "./fade"
-import { type Mode, onModeChange, savedMode } from "./mode"
+import { type Mode, onModeChange, savedMode } from "../mode"
 import { type Place, sunElevation } from "./sun"
 import { isMajorStep, neutral } from "./temperature"
 

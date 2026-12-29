@@ -2,7 +2,7 @@
 
 const test = require("node:test")
 const assert = require("node:assert/strict")
-const { sunElevation } = require("../out/src/sun")
+const { sunElevation } = require("../out/src/colortemp/sun")
 
 const greenwich = { latitude: 51.4769, longitude: 0 }
 const sydney = { latitude: -33.86, longitude: 151.21 }

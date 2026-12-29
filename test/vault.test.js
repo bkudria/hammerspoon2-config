@@ -3,7 +3,16 @@
 const test = require("node:test")
 const assert = require("node:assert/strict")
 const { randomBytes } = require("node:crypto")
-const { keyPair, startSession, openSession, encrypt, decrypt, toHex, fromHex, drawFrom } = require("../out/src/vault")
+const {
+  keyPair,
+  startSession,
+  openSession,
+  encrypt,
+  decrypt,
+  toHex,
+  fromHex,
+  drawFrom,
+} = require("../out/src/clipboard/vault")
 
 const random = (length) => new Uint8Array(randomBytes(length))
 

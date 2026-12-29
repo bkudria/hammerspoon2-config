@@ -2,9 +2,9 @@
 
 const test = require("node:test")
 const assert = require("node:assert/strict")
-const { createListener } = require("../out/src/listener")
-const { createOutputReader } = require("../out/src/lunar")
-const { createQueue } = require("../out/src/queue")
+const { createListener } = require("../out/src/deck/listener")
+const { createOutputReader } = require("../out/src/deck/lunar")
+const { createQueue } = require("../out/src/deck/queue")
 
 const settled = () => new Promise(setImmediate)
 

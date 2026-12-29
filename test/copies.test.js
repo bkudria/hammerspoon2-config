@@ -2,7 +2,7 @@
 
 const test = require("node:test")
 const assert = require("node:assert/strict")
-const { createCopies } = require("../out/src/copies")
+const { createCopies } = require("../out/src/clipboard/copies")
 
 const concealed = "org.nspasteboard.ConcealedType"
 const slack = { id: "com.tinyspeck.slackmacgap", name: "Slack" }
