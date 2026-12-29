@@ -103,15 +103,21 @@ async function runPress(name: string, { label, press }: Key, reportFailure: Repo
   }
 }
 
+export interface Controls {
+  handle: (slot: Slot, gesture: Gesture) => Answer | null
+  // Whether any control is held, listed by a layer or not
+  anyHeld: () => boolean
+}
+
 // A control that is held keeps the answer it was pressed with, so a change of layers can't give its release to another
 export function createControls(
   find: (slot: Slot) => Answer | null,
   log: Report,
   reportFailure: Report = reportError,
-): (slot: Slot, gesture: Gesture) => Answer | null {
+): Controls {
   const held = new Map<string, Answer | null>()
 
-  return (slot, gesture) => {
+  const handle = (slot: Slot, gesture: Gesture): Answer | null => {
     const name = slotName(slot)
     const answer = held.has(name) && gesture !== "pressed" ? (held.get(name) ?? null) : find(slot)
     if (gesture === "pressed") held.set(name, answer)
@@ -125,6 +131,8 @@ export function createControls(
     if (gesture === "turned right") answer.control.level?.change(step)
     return answer
   }
+
+  return { handle, anyHeld: () => held.size > 0 }
 }
 
 export function dialGesture(isDown: boolean, turningLeft: boolean, turningRight: boolean): Gesture {

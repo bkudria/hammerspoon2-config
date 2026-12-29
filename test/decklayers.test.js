@@ -50,12 +50,12 @@ test("the first layer that lists a control answers for it, and what it leaves ou
 function controls(find) {
   const logged = []
   const failures = []
-  const handle = createControls(
+  const { handle, anyHeld } = createControls(
     find,
     (message) => logged.push(message),
     (message) => failures.push(message),
   )
-  return { handle, logged, failures }
+  return { handle, anyHeld, logged, failures }
 }
 
 test("every gesture is logged with the layer and control that answer, or that none does", () => {
@@ -110,6 +110,18 @@ test("a control that no layer lists when it is pressed answers to none until it 
   assert.equal(handle(dial(4), "turned right"), null)
   assert.equal(handle(dial(4), "released"), null)
   assert.equal(handle(dial(4), "turned right").layer, "base")
+})
+
+test("a control counts as held from its press to its release, whether or not a layer lists it", () => {
+  const { handle, anyHeld } = controls((slot) => answerFor([base], slot))
+  handle(dial(4), "turned right")
+  assert.equal(anyHeld(), false)
+  handle(key(1), "pressed")
+  handle(key(7), "pressed")
+  handle(key(1), "released")
+  assert.equal(anyHeld(), true)
+  handle(key(7), "released")
+  assert.equal(anyHeld(), false)
 })
 
 test("a press that throws or rejects is reported", async () => {

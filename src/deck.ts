@@ -3,6 +3,7 @@ import { backlight, button, keyElements, segment, stripElements, touchedDial } f
 import {
   type Answer,
   answerFor,
+  type Controls,
   createControls,
   createLayers,
   type DeckState,
@@ -66,21 +67,13 @@ interface Hands {
 }
 
 // Keeps up with the hands on the deck: whether they touch it, and the dial they turn
-export function createHands(
-  act: (slot: Slot, gesture: Gesture) => Answer | null,
-  touched: Linger<true>,
-  turned: Linger<Dial>,
-): Hands {
-  const held = new Set<string>()
-  const touch = (): void => touched.show(true, held.size > 0)
+export function createHands(controls: Controls, touched: Linger<true>, turned: Linger<Dial>): Hands {
+  const touch = (): void => touched.show(true, controls.anyHeld())
 
   return {
     gesture: (slot, gesture) => {
-      if (gesture === "pressed") held.add(slotName(slot))
-      if (gesture === "released") held.delete(slotName(slot))
+      const control = controls.handle(slot, gesture)?.control
       touch()
-
-      const control = act(slot, gesture)?.control
       if (control?.level && gesture.startsWith("turned")) turned.show(control)
     },
     touchStrip: touch,

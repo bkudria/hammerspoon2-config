@@ -4,6 +4,7 @@ const test = require("node:test")
 const assert = require("node:assert/strict")
 const { setImmediate: settle } = require("node:timers/promises")
 const { createHands, createLinger, soon } = require("../out/src/deck")
+const { answerFor, createControls } = require("../out/src/decklayers")
 
 const key = (number) => ({ kind: "key", number })
 const dial = (number) => ({ kind: "dial", number })
@@ -70,13 +71,13 @@ function hands() {
   const { after, runOut } = timers()
   const touched = createLinger(after, () => {})
   const turned = createLinger(after, () => {})
-  const volume = { label: "Volume", level: {} }
-  const controls = { "dial 1": volume, "key 1": { label: "Go" } }
-  const answer = ({ kind, number }) => {
-    const control = controls[`${kind} ${number}`]
-    return control ? { layer: "base", control } : null
-  }
-  return { ...createHands(answer, touched, turned), touched, turned, volume, runOut }
+  const volume = { label: "Volume", level: { change: () => {} } }
+  const base = { name: "base", keys: { 1: { label: "Go" } }, dials: { 1: volume } }
+  const controls = createControls(
+    (slot) => answerFor([base], slot),
+    () => {},
+  )
+  return { ...createHands(controls, touched, turned), touched, turned, volume, runOut }
 }
 
 test("the deck counts as touched for as long as a control is held, and a second more", () => {
