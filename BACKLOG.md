@@ -41,10 +41,6 @@ The history holds text and its formatting. What it could do next:
 - Let `answerFor` look up a control by kind and number without building and splitting a string such as `"dial 1"`. Keep the readable names in the logs.
 - Remove the `Media test` placeholder from `config.ts` once it has served its purpose.
 
-## Lunar
-
-- Wait for the first complete line from `lunar listen` before releasing queued commands. Test that a partial line leaves the commands waiting and that the rest of the line releases them.
-
 ## Keys and apps
 
 - Resolve Hyper menu key names to codes when binding the keys or opening the menu. Preserve support for different names for the same key.

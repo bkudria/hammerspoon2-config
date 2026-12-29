@@ -24,6 +24,23 @@ export function takeLines(output: string): { lines: string[]; rest: string } {
   return { lines, rest }
 }
 
+// Takes in the output of the listener as it comes, which can be cut anywhere
+export function createOutputReader(
+  onWholeLine: () => void,
+  onChange: (property: Property) => void,
+): (output: string) => void {
+  let rest = ""
+
+  return (output) => {
+    const taken = takeLines(rest + output)
+    rest = taken.rest
+    if (taken.lines.length > 0) onWholeLine()
+    for (const property of ["brightness", "contrast"] as const) {
+      if (taken.lines.some((line) => line.includes(`"${property}"`))) onChange(property)
+    }
+  }
+}
+
 // Lunar mixes up the answers to commands that overlap
 const inTurn = createQueue()
 
@@ -45,17 +62,13 @@ function listen(): void {
     () =>
       new Promise<void>((started) => {
         let printed = false
-        let rest = ""
-
-        const onOutput = (stream: string, data: string): void => {
-          if (stream !== "stdout") return
+        const read = createOutputReader(() => {
           printed = true
           started()
-          const taken = takeLines(rest + data)
-          rest = taken.rest
-          for (const property of ["brightness", "contrast"] as const) {
-            if (taken.lines.some((line) => line.includes(`"${property}"`))) refreshAll(property)
-          }
+        }, refreshAll)
+
+        const onOutput = (stream: string, data: string): void => {
+          if (stream === "stdout") read(data)
         }
 
         const onTermination = (exitCode: number, exitReason: string, error?: string): void => {
