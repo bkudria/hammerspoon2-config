@@ -1,4 +1,4 @@
-import { characters } from "../characters"
+import { characters, startOf } from "../characters"
 import type { App } from "../app"
 import { createLoan } from "./loan"
 import { isSnippetFile, parseSnippet, type Snippet, wordBreak } from "./snippets"
@@ -12,7 +12,7 @@ interface KeyPress {
 // The word being typed, after one more key
 export function wordAfter(word: string, { characters: typed, flags, isDelete }: KeyPress): string {
   const shortcut = flags.includes("cmd") || flags.includes("ctrl")
-  if (isDelete) return shortcut || flags.includes("alt") ? "" : characters(word).slice(0, -1).join("")
+  if (isDelete) return shortcut || flags.includes("alt") ? "" : startOf(word, word.length - 1)
   if (shortcut || !typed || wordBreak.test(typed)) return ""
   return word + typed
 }

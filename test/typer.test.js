@@ -29,6 +29,7 @@ test("an opening bracket or quote starts a new word, and other punctuation does 
 test("delete takes off the last character, as it is seen", () => {
   assert.equal(wordOf(...typing("emk"), erase()), "em")
   assert.equal(wordOf(press("a"), press("👍🏽"), erase(["shift"])), "a")
+  assert.equal(wordOf(press("a"), press("e"), press("\u0301"), erase()), "a")
   assert.equal(wordOf(erase(), ...typing("eml")), "eml")
 })
 

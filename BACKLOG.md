@@ -25,7 +25,6 @@ Remove resolved items in the same commit that resolves them.
 ## Snippets
 
 - When a snippet key starts with several other keys, name the one that actually expands first. With `sig2`, `sig` and `sig23` read in that order, the warning for `sig23` names the rejected `sig2`. Looking up prefixes from shortest to longest could also avoid comparing every pair of keys.
-- Consider using the segmenter's `containing()` in `src/characters.ts` to drop the last character on Backspace. That would spare the keyboard callback an array of every character in the word. Check empty words, emoji and combining marks.
 - Expand snippets with fields or Lisp through Emacs: a small frame opens on the snippet, and what it holds when the last field is left is pasted into the app that was in front. A blocking `emacsclient` on a temporary file can carry it, without emacs-everywhere: it exits with status 0 when the snippet is finished, and 1 when it is aborted with `server-edit-abort`.
 
 ## Clipboard history
