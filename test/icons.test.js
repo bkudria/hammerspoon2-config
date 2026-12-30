@@ -5,7 +5,7 @@ const assert = require("node:assert/strict")
 const { iconElements } = require("../out/src/deck/icons")
 
 const place = { x: 100, y: 50, size: 40, hex: "#a89984" }
-const names = ["sun", "contrast", "speaker"]
+const names = ["sun", "contrast", "speaker", "cross", "question", "bulb", "hourglass", "check"]
 
 // Where an element reaches to on each side, without the width of its lines
 function reach({ type, center, radius, coordinates }) {
@@ -33,4 +33,10 @@ test("the speaker shows whether it is muted, and keeps its body", () => {
   const [mutedBody, ...cross] = iconElements("speaker", { ...place, muted: true })
   assert.deepEqual(mutedBody, body)
   assert.notDeepEqual(cross, waves)
+})
+
+test("each icon is drawn in a way of its own, and the same with nothing said of whether it is muted", () => {
+  const drawn = names.map((name) => JSON.stringify(iconElements(name, place)))
+  assert.equal(new Set(drawn).size, names.length)
+  for (const name of names) assert.deepEqual(iconElements(name, place), iconElements(name, { ...place, muted: false }))
 })

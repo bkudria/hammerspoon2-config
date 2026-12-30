@@ -3,6 +3,7 @@
 const test = require("node:test")
 const assert = require("node:assert/strict")
 const { gruvbox } = require("../out/src/deck/gruvbox")
+const { iconElements } = require("../out/src/deck/icons")
 const { anyBlinks, createSessionButtons, nudgeLights } = require("../out/src/deck/sessiontiles")
 
 const session = (id, status) => ({ id, name: `name of ${id}`, status, folder: `folder of ${id}` })
@@ -29,6 +30,9 @@ const labels = (buttons) => Object.values(buttons).map(({ label }) => label)
 const texts = (elements) => elements.filter(({ type }) => type === "text")
 // The block in the color of the status, which has a place of its own, as the background has not
 const fill = (elements) => elements.find(({ type, frame }) => type === "rectangle" && frame) ?? null
+
+// What is drawn on the fill
+const icon = (elements) => elements.filter(({ type }) => type !== "rectangle" && type !== "text")
 
 // The tile of an idle session in a folder of this name, and the lines that it breaks the name into
 const tileNamed = (folder) =>
@@ -85,6 +89,34 @@ test("a session's tile is the name of its folder, over a fill in the color that 
       )
     }
   }
+})
+
+test("each status has an icon of its own in the middle of the fill, in the color of the background", () => {
+  const icons = { error: "cross", waiting: "question", idle: "bulb", background: "hourglass", done: "check" }
+  for (const style of ["dark", "light"]) {
+    for (const [status, name] of Object.entries(icons)) {
+      const tile = tileOf(status, style)
+      const { x, y, w, h } = fill(tile).frame
+      const middle = { x: x + w / 2, y: y + h / 2 }
+      assert.deepEqual(
+        icon(tile),
+        iconElements(name, { ...middle, size: 60, hex: gruvbox[style].background }),
+        `${status} has the ${name} when ${style}`,
+      )
+    }
+  }
+})
+
+test("the icon is three quarters as tall as the fill, and 60 at most", () => {
+  const sizes = ["dotfiles", "hammerspoon2-config", "a-very-long-name-of-a-project"].map((folder) => {
+    const tile = tileNamed(folder)
+    const { x, y, w, h } = fill(tile).frame
+    const middle = { x: x + w / 2, y: y + h / 2 }
+    const size = Math.min(60, 0.75 * h)
+    assert.deepEqual(icon(tile), iconElements("bulb", { ...middle, size, hex: gruvbox.dark.background }))
+    return size
+  })
+  assert.ok(sizes[0] === 60 && sizes[2] < 60)
 })
 
 test("the name is at the top of the button, and the fill takes the rest of the button below it", () => {
@@ -144,7 +176,9 @@ test("in a blink, the fill of a session that is waiting is not drawn, and its na
   const steady = tileOf("waiting", "dark", false, true)
   const blinked = tileOf("waiting", "dark", true, false)
   assert.notEqual(fill(steady), null)
+  assert.notDeepEqual(icon(steady), [])
   assert.equal(fill(blinked), null)
+  assert.deepEqual(icon(blinked), [])
   assert.deepEqual(texts(blinked), texts(steady))
   assert.equal(blinked[0].fillColor.hex, gruvbox.dark.background)
 })
@@ -229,6 +263,7 @@ test("stale sessions keep their buttons, with the fill and the name in one gray"
       const { background, faint } = gruvbox[style]
       assert.equal(tile[0].fillColor.hex, background)
       assert.equal(fill(tile).fillColor.hex, faint)
+      assert.deepEqual(icon(tile), [], "a stale session's status is not known, so it has no icon")
       assert.deepEqual(
         texts(tile).map(({ text, textColor }) => [text, textColor.hex]),
         [["folder of a", faint]],

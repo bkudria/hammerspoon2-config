@@ -1,14 +1,16 @@
 import { block, buttonSize, textFont } from "./deckface"
 import { type Button, buttonNumbers, type DeckState, type LayerButtons } from "./decklayers"
 import { gruvbox, type Palette } from "./gruvbox"
+import { iconElements, type IconName } from "./icons"
 import { byUrgency, focusSession, type Ranked, type Session, sessions } from "../sessions"
 
-const colors: Record<Ranked["status"], keyof Palette> = {
-  error: "orange",
-  waiting: "blue",
-  idle: "faint",
-  background: "purple",
-  done: "aqua",
+// How each status shows: the color that fills its button, and the icon on that
+const marks: Record<Ranked["status"], { color: keyof Palette; icon: IconName }> = {
+  error: { color: "orange", icon: "cross" },
+  waiting: { color: "blue", icon: "question" },
+  idle: { color: "faint", icon: "bulb" },
+  background: { color: "purple", icon: "hourglass" },
+  done: { color: "aqua", icon: "check" },
 }
 
 type Blinking = Pick<DeckState, "blink" | "slowBlink">
@@ -73,22 +75,38 @@ function shortened(lines: string[]): string[] {
 // Keeps the fill clear of the letters that reach below the line
 const gapBelowName = 4
 
+interface Fill {
+  hex: string
+  icon?: IconName
+}
+
 interface Look {
   background: string
   name: string
   // Null leaves the fill out
-  fill: string | null
+  fill: Fill | null
+}
+
+// Of the height of the fill
+const iconShare = 0.75
+const largestIcon = 60
+
+// The button from the top given down, in the fill's color, with its icon in the middle in the color of the background
+function filled({ hex, icon }: Fill, top: number, background: string): HSCanvasElement[] {
+  const height = buttonSize.h - top
+  const fill = block(hex, { x: 0, y: top, w: buttonSize.w, h: height })
+  if (!icon) return [fill]
+  const size = Math.min(largestIcon, iconShare * height)
+  return [fill, ...iconElements(icon, { x: buttonSize.w / 2, y: top + height / 2, size, hex: background })]
 }
 
 // The title at the top, broken into lines here so that the rest of the button below it can be filled
 function tileOf(title: string, look: Look): HSCanvasElement[] {
   const lines = shortened(linesOf(title))
   const nameHeight = lines.length * letter.h
-  const fillAt = nameHeight + gapBelowName
-  const fill = look.fill ? [block(look.fill, { x: 0, y: fillAt, w: buttonSize.w, h: buttonSize.h - fillAt })] : []
   return [
     block(look.background),
-    ...fill,
+    ...(look.fill ? filled(look.fill, nameHeight + gapBelowName, look.background) : []),
     {
       type: "text",
       text: lines.join("\n"),
@@ -105,28 +123,29 @@ function tileOf(title: string, look: Look): HSCanvasElement[] {
 // What a session is called on its button: by its folder, where that has a name
 const titleOf = ({ folder, name }: Session): string => folder || name
 
-// The session's name over a fill in the color of its status, which jumps to it
+// The session's name over a fill in the color of its status, with the icon of its status, which jumps to it
 function sessionButton(session: Ranked, jump: Jump): Button {
   const title = titleOf(session)
   return {
     label: title,
     tile: ({ deck, style }) => {
       const palette = gruvbox[style]
-      const fill = inBlink(session.status, deck) ? null : palette[colors[session.status]]
+      const { color, icon } = marks[session.status]
+      const fill = inBlink(session.status, deck) ? null : { hex: palette[color], icon }
       return tileOf(title, { background: palette.background, name: palette.text, fill })
     },
     press: () => jump(session.id),
   }
 }
 
-// The same in one gray, as its status may have changed since. It dismisses the stale sessions.
+// The same in one gray and without an icon, as its status may have changed since. It dismisses the stale sessions.
 function staleButton(session: Ranked, dismiss: () => void): Button {
   const title = titleOf(session)
   return {
     label: title,
     tile: ({ style }) => {
       const { background, faint } = gruvbox[style]
-      return tileOf(title, { background, name: faint, fill: faint })
+      return tileOf(title, { background, name: faint, fill: { hex: faint } })
     },
     press: dismiss,
   }
