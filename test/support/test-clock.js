@@ -27,6 +27,11 @@ function createTestClock(start = 0) {
     after: (seconds, action) => add(seconds, action, false),
     every: (seconds, action) => add(seconds, action, true),
     passWithTimersLate,
+    // Sets the clock back, which leaves the timers as long to wait as before
+    setBack: (seconds) => {
+      time -= seconds * 1000
+      for (const timer of waiting) timer.due -= seconds * 1000
+    },
     // Moves the time on in one step, and then fires each timer that has come due, once
     pass: (seconds) => {
       passWithTimersLate(seconds)

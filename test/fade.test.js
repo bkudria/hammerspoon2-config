@@ -38,7 +38,7 @@ function fader() {
   const clock = createTestClock(1_000_000)
   const shown = []
   const { fadeTo, follow } = createFader((kelvin) => shown.push(kelvin), clock.every, clock.now)
-  return { fadeTo, follow, shown, pass: clock.pass }
+  return { fadeTo, follow, shown, pass: clock.pass, setBack: clock.setBack }
 }
 
 test("a fade of no length is shown at once, and only then", () => {
@@ -97,4 +97,27 @@ test("a fade whose last step fails stops all the same", () => {
   assert.throws(() => clock.pass(5), /oops/)
   clock.pass(1)
   assert.equal(steps, 1)
+})
+
+test("a temperature that is followed after a fade shows at once when the clock is set back, to within it or before it", () => {
+  for (const seconds of [58, 3600]) {
+    const { fadeTo, follow, shown, pass, setBack } = fader()
+    fadeTo(3000, 5)
+    pass(5)
+    pass(55)
+    setBack(seconds)
+    follow(2900)
+    assert.deepEqual(shown, [3000, 2900], `set back ${seconds} seconds`)
+  }
+})
+
+test("a fade goes on from where it was when the clock is set back", () => {
+  const { fadeTo, shown, pass, setBack } = fader()
+  fadeTo(3000, 5)
+  pass(2.5)
+  setBack(3600)
+  pass(0.04)
+  assertNear(shown[1], shown[0], 20)
+  pass(5)
+  assert.equal(shown[2], 3000)
 })

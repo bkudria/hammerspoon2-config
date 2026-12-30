@@ -13,7 +13,8 @@ function ownState() {
   const clock = createTestClock()
   let changes = 0
   const state = createOwnState(() => changes++, clock.now, clock.after)
-  return { ...state, pass: clock.pass, passWithTimersLate: clock.passWithTimersLate, changes: () => changes }
+  const { pass, passWithTimersLate, setBack } = clock
+  return { ...state, pass, passWithTimersLate, setBack, changes: () => changes }
 }
 
 const minutes = (count) => count * 60
@@ -359,4 +360,29 @@ test("a nudge during a nudge makes it last 5 seconds from then", () => {
   assert.equal(current().nudged, true)
   pass(2)
   assert.equal(current().nudged, false)
+})
+
+test("what has ended stays ended when the clock is set back, to within it or to before it", () => {
+  for (const seconds of [minutes(2) - 0.5, minutes(60)]) {
+    const { touch, turn, nudge, attend, refresh, current, pass, setBack } = ownState()
+    touch(false)
+    turn(volume)
+    nudge()
+    attend([waiting])
+    pass(minutes(1))
+    pass(minutes(1))
+    setBack(seconds)
+    refresh()
+    assert.deepEqual(current(), resting, `set back ${seconds} seconds`)
+  }
+})
+
+test("a blink goes on when the clock is set back", () => {
+  const { attend, current, pass, setBack } = ownState()
+  attend([waiting])
+  pass(blink)
+  setBack(minutes(60))
+  assert.equal(current().blink, true)
+  pass(blink)
+  assert.equal(current().blink, false)
 })

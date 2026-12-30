@@ -1,3 +1,4 @@
+import { createForwardClock } from "../forwardclock"
 import { neutral, temperatureBetween } from "./temperature"
 
 // A move from one temperature to another, starting at a moment in milliseconds
@@ -29,8 +30,9 @@ const fadeStepSeconds = 1 / 30
 export function createFader(
   show: (kelvin: number) => void,
   every: (seconds: number, step: () => void) => { stop: () => void },
-  now: () => number = Date.now,
+  clock?: () => number,
 ): Fader {
+  const now = createForwardClock(clock)
   // Hammerspoon 2 gives the screens back their own colors as the config starts, so they begin neutral
   let fade: Fade = { fromKelvin: neutral, toKelvin: neutral, start: 0, seconds: 0 }
   let timer: { stop: () => void } | null = null

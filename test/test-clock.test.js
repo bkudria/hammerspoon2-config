@@ -75,3 +75,16 @@ test("time can pass with the timers late, which then fire the next time that it 
   clock.pass(0)
   assert.deepEqual(fired, [2000])
 })
+
+test("a clock that is set back leaves a timer as long to wait as before", () => {
+  const clock = createTestClock(10_000)
+  const fired = []
+  clock.after(2, () => fired.push(clock.now()))
+  clock.pass(1)
+  clock.setBack(5)
+  assert.equal(clock.now(), 6000)
+  clock.pass(0.5)
+  assert.deepEqual(fired, [])
+  clock.pass(0.5)
+  assert.deepEqual(fired, [7000])
+})

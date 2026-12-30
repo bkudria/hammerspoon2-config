@@ -1,4 +1,5 @@
 import { type After, createDelay } from "../delay"
+import { createForwardClock } from "../forwardclock"
 import type { Session } from "../sessions"
 import type { Dial, OwnState } from "./decklayers"
 
@@ -91,7 +92,8 @@ function sameState({ blinking, ...rest }: OwnState, { blinking: otherBlinking, .
 }
 
 // Works the deck's own state out from when it was last touched and turned, and tells of each change in it
-export function createOwnState(onChange: () => void, now: () => number = Date.now, after?: After): OwnStateKeeper {
+export function createOwnState(onChange: () => void, clock?: () => number, after?: After): OwnStateKeeper {
+  const now = createForwardClock(clock)
   let past: Past = { ...untouched, asleep: false, locked: false, calls: [], blinksFrom: 0, nudgedAt: null }
   let told = stateAt(now(), past)
   const nextChange = createDelay(after)

@@ -43,7 +43,6 @@ The history holds text and its formatting. What it could do next:
 
 ## Time
 
-- Check which waits should measure elapsed time independently of the clock on the wall. Setting the clock back can bring back an old turn or blink on the deck and stall a color fade. Check the clipboard's unlock period and the reload timeout too. Decide how sleep should count for each, since `hs.timer.absoluteTime()` leaves it out.
 - Keep the weekday, date and time in the same local time zone after a change of zone without a reload. Check the clock, the deck and the clipboard's timestamps across midnight and the end of a month.
 
 ## Names

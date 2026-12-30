@@ -58,7 +58,7 @@ The cloak is a black cover over one screen, the OLED, named by its `uuid`.
 - The curve gives a temperature at chosen elevations of the sun. Between two of them the temperature is interpolated in mireds, and beyond the first and last it stays level. It depends on the elevation alone, so mornings mirror evenings.
 - The sun's elevation is computed on the Mac, from the location that Location Services gives. The last location is saved for a start that comes before a new one.
 - With no location yet, the screens stay as they are, and this is logged as an error once.
-- The temperature follows the curve every minute. A change of mode, waking and a first location that comes late fade to it over 5 seconds. A start applies it at once.
+- The temperature follows the curve every minute. A change of mode, waking and a first location that comes late fade to it over 5 seconds. A start applies it at once. Setting the clock back neither holds up a fade nor starts one over.
 
 ## Links
 
@@ -135,6 +135,7 @@ The cloak is a black cover over one screen, the OLED, named by its `uuid`.
 - The deck is dark while the screens are asleep or the Mac is locked.
 - A session blinks for a minute after it comes to be waiting or done, or is first read as such. Each has its own minute, which a reading that fails doesn't start over. While any session blinks, the deck is in a blink for 0.4 seconds and out of it for 0.4, starting out of it. The slow blink goes along with it, at 0.8 seconds each.
 - The deck is nudged for 5 seconds after a session calls. A nudge is not a touch: a quiet deck stays quiet under it.
+- Setting the clock back brings back nothing that has ended: no touch, turn, blink or nudge.
 - A control that is held keeps the answer it was pressed with, even if the layers change before it is released.
 - A dial turns its level by 5, from 0 to 100. Turning a muted volume up unmutes it.
 - As the layers are listed, the backlight is full while the deck is touched, which outlasts the start of quiet by 20 seconds. After that it follows the screens' brightness and contrast, from 4 to 44. While a dial is turning, its meter fills the strip, with the icon, the label, and the number or "Muted". While the deck is quiet, the strip shows only the clock: the time by a 12-hour clock with no leading zero and a small "am" or "pm", and the weekday, day, month and year. While it is nudged, the backlight is full whenever the fill of the first blinking session is drawn, and with no session blinking, for as long as one has an error. The strip stays as it is, so a quiet deck still shows the clock, and stale sessions light nothing. While it is dark, the backlight is off, the strip is blank and the buttons answer to nothing; the dials still turn their levels.
