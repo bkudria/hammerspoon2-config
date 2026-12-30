@@ -1,3 +1,4 @@
+import { characters } from "../characters"
 import { block, buttonSize, textFont } from "./deckface"
 import { type Button, buttonNumbers, type DeckState, type LayerButtons } from "./decklayers"
 import { gruvbox, type Palette } from "./gruvbox"
@@ -55,23 +56,18 @@ const mostLines = 3
 const breaksAfter = ["-", "_", ".", " "]
 
 // Where the first line of a text ends: after the last mark that the line has room for, or where the line is full
-function lineEnd(text: string): number {
-  const line = text.slice(0, lineLength)
-  const mark = Math.max(...breaksAfter.map((kind) => line.lastIndexOf(kind)))
+function lineEnd(text: string[]): number {
+  const mark = text.slice(0, lineLength).findLastIndex((character) => breaksAfter.includes(character))
   return mark > 0 ? mark + 1 : lineLength
 }
 
-function linesOf(text: string): string[] {
-  if (text.length <= lineLength) return [text]
+// The lines that there is room for, given the text's characters, the last ending in an ellipsis where the text goes on
+function linesOf(text: string[], room = mostLines): string[] {
+  if (text.length <= lineLength) return [text.join("")]
   const end = lineEnd(text)
-  return [text.slice(0, end).trimEnd(), ...linesOf(text.slice(end))]
-}
-
-// The lines that there is room for, the last ending in an ellipsis where the text goes on
-function shortened(lines: string[]): string[] {
-  if (lines.length <= mostLines) return lines
-  const isLast = (index: number): boolean => index === mostLines - 1
-  return lines.slice(0, mostLines).map((line, index) => (isLast(index) ? `${line.slice(0, lineLength - 1)}…` : line))
+  const lineTo = (last: number): string => text.slice(0, last).join("").trimEnd()
+  if (room === 1) return [`${lineTo(Math.min(end, lineLength - 1))}…`]
+  return [lineTo(end), ...linesOf(text.slice(end), room - 1)]
 }
 
 // Keeps the fill clear of the letters that reach below the line
@@ -102,7 +98,7 @@ function filled({ background, fill, icon, blinked }: Look, top: number): HSCanva
 
 // The title at the top, broken into lines here so that the rest of the button below it can be filled
 function tileOf(title: string, look: Look): HSCanvasElement[] {
-  const lines = shortened(linesOf(title))
+  const lines = linesOf(characters(title))
   const nameHeight = lines.length * letter.h
   return [
     block(look.background),

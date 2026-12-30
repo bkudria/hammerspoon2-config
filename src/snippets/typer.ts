@@ -1,6 +1,7 @@
+import { characters } from "../characters"
 import type { App } from "../app"
 import { createLoan } from "./loan"
-import { characters, isSnippetFile, parseSnippet, type Snippet, wordBreak } from "./snippets"
+import { isSnippetFile, parseSnippet, type Snippet, wordBreak } from "./snippets"
 
 interface KeyPress {
   characters: string | null

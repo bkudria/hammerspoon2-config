@@ -51,6 +51,14 @@ test("a row shows a clip on one line, cut short, and holds all of it", () => {
   assert.equal(row.clip.text, text)
 })
 
+test("a row's text is never cut inside a character, whether an emoji or a letter with a combining mark", () => {
+  const rowText = (text) => clipRow({ text, at: 0 }).text
+  const start = "y".repeat(199)
+  for (const character of ["😀", "👩‍👩‍👧", "e\u0301"]) assert.equal(rowText(`${start}${character} and more`), start)
+  assert.equal(rowText(`${start.slice(1)}😀 and more`), `${start.slice(1)}😀`)
+  assert.equal(rowText(`y${" ".repeat(1998)}😀 and more`), "y ")
+})
+
 test("a row of one line says nothing about lines", () => {
   assert.equal(
     clipRow({ text: "git status", at: new Date(2026, 0, 2, 23, 59).getTime() }).subText,

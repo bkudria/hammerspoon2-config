@@ -17,14 +17,12 @@ Remove resolved items in the same commit that resolves them.
 The history holds text and its formatting. What it could do next:
 
 - Check whether the intended window has focus when the delayed paste is sent. Try switching windows as the chooser closes and allowing focus to return slowly. If the destination has changed, consider skipping the paste, logging why and leaving the clip on the clipboard.
-- Cut chooser previews at a whole character, including an emoji or a letter with a combining mark. The snippets' `characters()` already knows those boundaries.
 - Construct the clipboard components together once the database opens. Keep their references local, replace the nullable globals and `opened()` checks, and give the Hyper key a single toggle that handles startup and failure.
 - Delete a clip from the chooser, for a secret that was recorded by mistake.
 - Search by the app that a clip was copied from. It is recorded and shown.
 
 ## The deck
 
-- Break and shorten session names at whole characters, as counted by the snippets' `characters()`. Stop wrapping once the three lines and the need for an ellipsis are known.
 - Use the same code to assemble the deck in `startDeck` and in the configured deck tests. A test can now supply the sessions shown while the buttons still act on the real session module. Check that a press dismisses the stale sessions that the test supplied.
 
 ## Names

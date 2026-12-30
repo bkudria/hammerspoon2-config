@@ -159,6 +159,14 @@ test("a name of more than three lines is cut to three, and ends in an ellipsis",
   assert.ok(fill(tileNamed("a-very-long-name-of-a-project-with-more-to-it")).frame.h > 0)
 })
 
+test("a name is measured and broken in characters as they are seen", () => {
+  const accented = "e\u0301"
+  assert.deepEqual(linesOf(accented.repeat(12)), [accented.repeat(12)])
+  assert.deepEqual(linesOf(accented.repeat(13)), [accented.repeat(12), accented])
+  assert.deepEqual(linesOf("abcdefghijk👩‍👩‍👧mno"), ["abcdefghijk👩‍👩‍👧", "mno"])
+  assert.deepEqual(linesOf(accented.repeat(37)), [accented.repeat(12), accented.repeat(12), `${accented.repeat(11)}…`])
+})
+
 test("a session whose folder has no name shows its own name", () => {
   const nameless = { id: "a", name: "config", status: "idle", folder: "" }
   const { buttons } = buttonsFor([nameless])

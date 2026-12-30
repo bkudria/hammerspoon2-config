@@ -1,3 +1,5 @@
+import { characters } from "../characters"
+
 export interface Snippet {
   key: string
   text: string
@@ -12,13 +14,6 @@ interface Unusable {
 
 // What a word can't hold: spaces, the characters of keys such as Tab and the arrows, and what opens a bracket or quote
 export const wordBreak = /[\s\p{Cc}\p{Co}([{<"“`]/u
-
-const segmenter = new Intl.Segmenter()
-
-// The characters as they are seen, so that an emoji of several code points counts once, as it does for the Left key
-export function characters(text: string): string[] {
-  return [...segmenter.segment(text)].map(({ segment }) => segment)
-}
 
 // Whether yasnippet takes a file for a snippet: not when it is hidden, or a backup of an editor
 export function isSnippetFile(path: string): boolean {
