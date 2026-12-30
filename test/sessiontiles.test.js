@@ -66,18 +66,16 @@ test("pressing a session's button jumps to that session", () => {
   assert.deepEqual(pressed, { jumps: ["b"], dismissals: 0 })
 })
 
-// Gruvbox's bright orange, blue, purple and aqua, and its gray
+// Orange, blue, gray, purple and aqua. Of the two that Gruvbox has of a color in each style, the brighter: the bright
+// one when dark, and the neutral one when light.
 const statusColors = {
-  error: "#fe8019",
-  waiting: "#83a598",
-  idle: "#928374",
-  background: "#d3869b",
-  done: "#8ec07c",
+  dark: { error: "#fe8019", waiting: "#83a598", idle: "#928374", background: "#d3869b", done: "#8ec07c" },
+  light: { error: "#d65d0e", waiting: "#458588", idle: "#928374", background: "#b16286", done: "#689d6a" },
 }
 
-test("a session's tile is the name of its folder, over a fill in the color of its status, the same in either style", () => {
+test("a session's tile is the name of its folder, over a fill in the color that its status has in the style", () => {
   for (const style of ["dark", "light"]) {
-    for (const [status, color] of Object.entries(statusColors)) {
+    for (const [status, color] of Object.entries(statusColors[style])) {
       const tile = tileOf(status, style)
       assert.equal(tile[0].fillColor.hex, gruvbox[style].background)
       assert.equal(fill(tile).fillColor.hex, color, `${status} when ${style}`)

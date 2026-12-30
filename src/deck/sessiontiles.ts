@@ -1,15 +1,14 @@
 import { block, buttonSize, textFont } from "./deckface"
 import { type Button, buttonNumbers, type DeckState, type LayerButtons } from "./decklayers"
-import { bright, gray, gruvbox } from "./gruvbox"
+import { gruvbox, type Palette } from "./gruvbox"
 import { byUrgency, focusSession, type Ranked, type Session, sessions } from "../sessions"
 
-// The same in either style
-const colors: Record<Ranked["status"], string> = {
-  error: bright.orange,
-  waiting: bright.blue,
-  idle: gray,
-  background: bright.purple,
-  done: bright.aqua,
+const colors: Record<Ranked["status"], keyof Palette> = {
+  error: "orange",
+  waiting: "blue",
+  idle: "faint",
+  background: "purple",
+  done: "aqua",
 }
 
 type Blinking = Pick<DeckState, "blink" | "slowBlink">
@@ -112,9 +111,9 @@ function sessionButton(session: Ranked, jump: Jump): Button {
   return {
     label: title,
     tile: ({ deck, style }) => {
-      const { background, text } = gruvbox[style]
-      const fill = inBlink(session.status, deck) ? null : colors[session.status]
-      return tileOf(title, { background, name: text, fill })
+      const palette = gruvbox[style]
+      const fill = inBlink(session.status, deck) ? null : palette[colors[session.status]]
+      return tileOf(title, { background: palette.background, name: palette.text, fill })
     },
     press: () => jump(session.id),
   }
@@ -125,7 +124,10 @@ function staleButton(session: Ranked, dismiss: () => void): Button {
   const title = titleOf(session)
   return {
     label: title,
-    tile: ({ style }) => tileOf(title, { background: gruvbox[style].background, name: gray, fill: gray }),
+    tile: ({ style }) => {
+      const { background, faint } = gruvbox[style]
+      return tileOf(title, { background, name: faint, fill: faint })
+    },
     press: dismiss,
   }
 }
