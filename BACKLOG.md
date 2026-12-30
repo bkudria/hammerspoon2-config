@@ -6,7 +6,6 @@ Remove resolved items in the same commit that resolves them.
 
 ## Sessions
 
-- Reconcile the order of urgency in `SPEC.md`, `test/sessions.test.js` and `test/sessiontiles.test.js` with the change that put `done` ahead of `background` in `src/sessions.ts`. Both tests still expect the old order.
 - Consider keeping one independent test of the full order in the session tests. The tile tests could check which sessions get buttons and where a press goes without repeating the entire ranking.
 - Check whether it would be easier to understand a status if its urgency and whether it calls were listed together, and its color, icon and blink were listed together on the deck. Keep the separate lists if they make the individual rules clearer.
 

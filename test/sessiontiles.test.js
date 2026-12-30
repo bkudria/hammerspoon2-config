@@ -45,7 +45,7 @@ test("each session that is not working has a button, the most urgent first", () 
   assert.deepEqual(Object.keys(buttons), ["1", "2", "3", "4", "5"])
   assert.deepEqual(
     labels(buttons),
-    ["error", "waiting", "idle", "background", "done"].map((status) => `folder of ${status}`),
+    ["error", "waiting", "idle", "done", "background"].map((status) => `folder of ${status}`),
   )
 })
 

@@ -73,7 +73,7 @@ test("output that does not list sessions is an error", () => {
 
 const ids = (sessions) => sessions.map(({ id }) => id)
 
-test("the sessions come by urgency: failed, waiting, idle, in the background and done, each kind in its order", () => {
+test("the sessions come by urgency: failed, waiting, idle, done and in the background, each kind in its order", () => {
   const sessions = [
     session("a", "done"),
     session("b", "idle"),
@@ -83,7 +83,7 @@ test("the sessions come by urgency: failed, waiting, idle, in the background and
     session("f", "error"),
     session("g", "waiting"),
   ]
-  assert.deepEqual(ids(byUrgency(sessions)), ["f", "d", "g", "b", "e", "c", "a"])
+  assert.deepEqual(ids(byUrgency(sessions)), ["f", "d", "g", "b", "e", "a", "c"])
   assert.equal(sessions[0].id, "a")
 })
 
