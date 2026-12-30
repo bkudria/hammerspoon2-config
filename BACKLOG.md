@@ -7,7 +7,6 @@ Remove resolved items in the same commit that resolves them.
 ## BetterTouchTool
 
 - Distinguish a missing preset from an export the config can't understand. Today even `{}` leads to an import, which replaces the whole preset of that name. Check how BetterTouchTool exports a missing preset, allow time for a partial file to finish, and leave the preset alone with an error if the export remains unrecognizable.
-- Detect a trigger that was switched off. [BetterTouchTool leaves out `BTTEnabled2` when it is 1](docs/notes.md#bettertouchtool), and `presetProblems` accepts an explicit 0 as well. The remote's icon setting, `BTTEnabled`, is independent of this.
 - Check which app a trigger belongs to. Flattening the apps' lists makes a global trigger moved to Finder alone look unchanged.
 - Report a repeated trigger ID in an export. Building a `Map` by ID silently drops all but the last occurrence, so an extra trigger can pass verification.
 - Detect a condition added to a trigger that should always fire. The comparison checks a condition only when the config supplies one.

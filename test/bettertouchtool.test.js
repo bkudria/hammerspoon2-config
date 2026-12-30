@@ -92,6 +92,14 @@ test("a trigger with another action added differs", () => {
   assert.deepEqual(presetProblems(preset, exported), [`trigger ${trigger.BTTUUID} differs`])
 })
 
+test("a trigger that was switched off is a problem, and one that says it is on is not", () => {
+  const exported = exportOf(preset)
+  const [off, on] = triggersOf(exported)
+  off.BTTEnabled2 = 0
+  on.BTTEnabled2 = 1
+  assert.deepEqual(presetProblems(preset, exported), [`trigger ${off.BTTUUID} is switched off`])
+})
+
 test("a trigger whose actions are gone, or are no list, differs", () => {
   const { BTTUUID: id } = remoteTriggers[0]
   for (const actions of [undefined, "none", { 0: preset.BTTPresetContent[0].BTTTriggers[0].BTTActionsToExecute[0] }]) {

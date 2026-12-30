@@ -116,8 +116,8 @@ The cloak is a black cover over one screen, the OLED, named by its `uuid`.
 
 ## BetterTouchTool
 
-- When the config starts, BetterTouchTool is given a preset of the triggers listed here, in place of the one of that name. It is left alone when it already holds the same triggers. Otherwise what was changed in that preset by hand is lost. Its other presets are never touched. The triggers are the buttons of the remote, the extra buttons and the settings of the mouse, and events of the Mac that are felt in the mouse. A press on the remote shows none of BetterTouchTool's icons on screen.
-- The preset is read back. One that is missing a trigger, holds one differently or holds one too many is a failed start, and so is an export that hasn't come after 5 seconds.
+- When the config starts, BetterTouchTool is given a preset of the triggers listed here, in place of the one of that name. It is left alone when it already holds the same triggers, all switched on. Otherwise what was changed in that preset by hand is lost, and a trigger that was switched off is on again. Its other presets are never touched. The triggers are the buttons of the remote, the extra buttons and the settings of the mouse, and events of the Mac that are felt in the mouse. A press on the remote shows none of BetterTouchTool's icons on screen.
+- The preset is read back. One that is missing a trigger, holds one differently or switched off, or holds one too many is a failed start, and so is an export that hasn't come after 5 seconds.
 - With BetterTouchTool not running, nothing is applied until the config next loads with it running, and that is logged. It is not launched.
 
 ## Sessions
