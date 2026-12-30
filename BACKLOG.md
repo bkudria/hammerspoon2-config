@@ -39,7 +39,6 @@ The history holds text and its formatting. What it could do next:
 
 ## Design questions
 
-- Would Hyper be simpler if an entry held an action or a menu, with an app turned into an action in `config.ts`? Keep app entries if the shorter bindings are worth the special handling in Hyper.
 - Would keeping each app's Hyper key beside its arrows and remote buttons make the mappings easier to edit? Keep the single list of Hyper keys if seeing every binding together is more useful.
 - Would a function of the deck's state that gives its buttons, dials, backlight and strip be easier to follow than the layers? Keep the layers if their order and the ability to override individual controls are worth the machinery.
 - Would a startup report read through IPC make reloads more reliable? The console can discard a message about a module still starting. Compare the cost of a separate report with the current parser, and account for errors from Hammerspoon itself and loads that fail before a report is available.

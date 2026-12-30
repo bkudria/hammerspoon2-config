@@ -79,35 +79,6 @@ test("with Secure Input on, a Hyper key still closes a menu that is open", () =>
   assert.deepEqual(hyperPress(windowOpen, "a", keys.a, secureInput), { menu: null })
 })
 
-const chromeKey = ["Open Chrome", { bundleID: "com.google.Chrome" }]
-
-// The action an app is turned into calls Hammerspoon, so only its kind can be told here
-const withKindOfAction = (run) => ({ ...run, action: typeof run.action })
-
-test("a Hyper key that holds an app runs an action for it, and opens no menu", () => {
-  const pressed = hyperPress(null, "b", chromeKey, !secureInput)
-  assert.equal(pressed.menu, null)
-  assert.deepEqual(withKindOfAction(pressed.run), { key: "b", description: "Open Chrome", action: "function" })
-})
-
-test("with Secure Input on, a Hyper key that holds an app still runs its action", () => {
-  const pressed = hyperPress(null, "b", chromeKey, secureInput)
-  assert.equal(pressed.error, undefined)
-  assert.equal(typeof pressed.run.action, "function")
-})
-
-test("a key of the open menu that holds an app runs an action for it, and closes the menu", () => {
-  const openMenu = { key: "o", name: "Open", keys: { c: chromeKey } }
-  const pressed = menuPress(openMenu, keys, "c", [])
-  assert.equal(pressed.menu, null)
-  assert.equal(pressed.swallow, true)
-  assert.deepEqual(withKindOfAction(pressed.run), { key: "o c", description: "Open Chrome", action: "function" })
-})
-
-test("an app is not a menu, so it has no keys inside it", () => {
-  assert.deepEqual(menuKeys({ b: chromeKey, o: ["Open", { c: chromeKey }] }), [["o", "c"]])
-})
-
 // Hammerspoon 2 reports each modifier under its general name and its side's
 const hyper = ["cmd", "rightCmd", "alt", "rightAlt", "shift", "rightShift", "ctrl", "rightCtrl"]
 

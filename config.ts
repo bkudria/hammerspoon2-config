@@ -1,4 +1,4 @@
-import { apps } from "./src/apps"
+import { apps, openApp } from "./src/apps"
 import { arrow } from "./src/arrows"
 import { startClipboardHistory, toggleClipboardHistory } from "./src/clipboard/clipboard"
 import { cloak, startCloaking, uncloak } from "./src/cloak"
@@ -26,13 +26,13 @@ export const hyperKeys: HyperKeys = {
   "`": ["Show the time", showTime],
   "1": ["Show the date", showDate],
 
-  b: ["Open Chrome", apps.chrome],
-  e: ["Open Emacs", apps.emacs],
-  k: ["Open Slack", apps.slack],
-  r: ["Open Reeder", apps.reeder],
-  t: ["Open iTerm", apps.iterm],
+  b: ["Open Chrome", openApp(apps.chrome)],
+  e: ["Open Emacs", openApp(apps.emacs)],
+  k: ["Open Slack", openApp(apps.slack)],
+  r: ["Open Reeder", openApp(apps.reeder)],
+  t: ["Open iTerm", openApp(apps.iterm)],
   v: ["Search the clipboard history, and paste from it", toggleClipboardHistory],
-  z: ["Open Zoom", apps.zoom],
+  z: ["Open Zoom", openApp(apps.zoom)],
 
   s: [
     "System",

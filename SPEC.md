@@ -14,9 +14,9 @@ The keys, the settings and the texts that apps are sent are data. They live in `
 
 ## Keys
 
-- Hyper is `cmd+alt+shift+ctrl`. Each entry has a description and holds an action, an app or a menu.
+- Hyper is `cmd+alt+shift+ctrl`. Each entry has a description and holds an action or a menu.
 - These are problems of a key: macOS holds it, it could not be bound, or it is inside a menu and is not a key at all.
-- An entry that holds an app opens it or brings it forward. With the app already in front, the app's own action runs, if it has one.
+- An app's key opens it or brings it forward. With the app already in front, the app's own action runs, if it has one.
 - An action that throws, or that answers `false`, is logged as failed with its key and description.
 - An arrow does what the app in front gives it, and nothing in an app that gives it no meaning.
 

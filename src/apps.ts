@@ -9,16 +9,12 @@ import type { HyperAction } from "./hyper"
 
 export const apps = { chrome, emacs, iterm, reeder, slack, zoom } satisfies Record<string, App>
 
-export function isApp(value: object): value is App {
-  return typeof (value as App).bundleID === "string"
-}
-
 export function appForBundleID(bundleID: string | null): App | null {
   return Object.values<App>(apps).find((app) => app.bundleID === bundleID) ?? null
 }
 
-// What an app does when no more is asked of it than the app itself, as by a Hyper key that holds one
-export function defaultAction(app: App): HyperAction {
+// Opens the app or brings it forward, or takes its own action when it is in front already
+export function openApp(app: App): HyperAction {
   return () => {
     const action = actionWhenFrontmost(app, hs.application.frontmost()?.bundleID ?? null)
     return action ? action() : hs.application.launchOrFocus(app.bundleID)
