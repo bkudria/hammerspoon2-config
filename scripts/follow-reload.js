@@ -2,6 +2,7 @@
 
 const CALL_TIMEOUT_MS = 2_000
 const POLL_MS = 200
+const LATE_MESSAGES_MS = 100
 
 const done = (message) => ({ exitCode: 0, message })
 
@@ -31,6 +32,33 @@ function result({ report, errors }, timeoutSeconds, lastFailure = "") {
 }
 
 const hasEnded = ({ report }) => report?.status === "started" || report?.status === "failed"
+
+// Reads how far the load has come until it has ended or no time is left. Gives the last that it read, and what the last
+// read that wasn't cut short said if it failed.
+async function followLoad(read, wait, timeLeft) {
+  let latest
+  let load = { report: null, errors: [] }
+  while (!hasEnded(load) && timeLeft() > 0) {
+    await wait(Math.min(POLL_MS, timeLeft()))
+    if (timeLeft() <= 0) break
+
+    const reply = read()
+    // The deadline ended this call, so what the one before it said still stands
+    if (reply.cutShort && latest) break
+    latest = reply
+    if (reply.ok) load = JSON.parse(reply.answer)
+  }
+  if (hasEnded(load)) load = { ...load, errors: await lateErrors(load, read, wait) }
+  return { load, lastFailure: latest?.detail }
+}
+
+// A message reaches the console's history only some time after it was logged, so the read that saw the load end can have
+// missed its last errors
+async function lateErrors({ errors }, read, wait) {
+  await wait(LATE_MESSAGES_MS)
+  const reply = read()
+  return reply.ok ? JSON.parse(reply.answer).errors : errors
+}
 
 // Reloads Hammerspoon 2 and follows the load until it has ended or the timeout has passed. Resolves to the exit code and
 // the message that say how it went. How far the load has come is what the config publishes as startupReport, and its
@@ -65,20 +93,8 @@ async function followReload({ ask, now, wait, timeoutSeconds }) {
   const errors = `hs.consoleHistory({since: ${since}}).filter(({level}) => level === "error").map(({message}) => message)`
   const progress = `({report: globalThis.isReloading ? null : globalThis.startupReport ?? null, errors: ${errors}})`
 
-  let latest
-  let load = { report: null, errors: [] }
-  while (!hasEnded(load) && timeLeft() > 0) {
-    await wait(Math.min(POLL_MS, timeLeft()))
-    if (timeLeft() <= 0) break
-
-    const reply = call(progress)
-    // The deadline ended this call, so what the one before it said still stands
-    if (reply.cutShort && latest) break
-    latest = reply
-    if (reply.ok) load = JSON.parse(reply.answer)
-  }
-
-  return result(load, timeoutSeconds, latest?.detail)
+  const { load, lastFailure } = await followLoad(() => call(progress), wait, timeLeft)
+  return result(load, timeoutSeconds, lastFailure)
 }
 
 module.exports = { followReload, CALL_TIMEOUT_MS, POLL_MS }

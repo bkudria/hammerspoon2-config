@@ -24,7 +24,8 @@ const thrown = "Error: Deliberate failure\nOn standard error\n"
 
 // Follows a reload of a Hammerspoon 2 that evaluates the lines it is asked, on a clock that only the calls and the
 // waits move. Its globals and its console hold what an earlier load left. Each thing that happens does so once its
-// seconds have passed since the reload was asked for: the config publishes a report, or a message is logged. The reload
+// seconds have passed since the reload was asked for: the config publishes a report, or a message is logged, which
+// the console holds only from the call after the first that could have seen it, as messages reach it late. The reload
 // itself comes after reloadSeconds, and starts with new globals. A call that hangs is one it never answers. With
 // relaunches, a reload starts the app anew after a second in which it can't be reached: its console is then empty, and
 // counts from the start again.
@@ -40,6 +41,7 @@ async function follow({
   const clock = createTestClock()
   let console = []
   let sequence = 0
+  const onTheWay = []
   let reloaded = false
 
   const hs = {
@@ -63,9 +65,13 @@ async function follow({
   let globals = vm.createContext({ hs })
   const take = (event) => {
     if ("startupReport" in event) globals.startupReport = event.startupReport
-    else console.push({ ...event, sequence: (sequence += 1) })
+    else onTheWay.push(event)
+  }
+  const deliver = () => {
+    for (const logged of onTheWay.splice(0)) console.push({ ...logged, sequence: (sequence += 1) })
   }
   earlier.forEach(take)
+  deliver()
 
   let reachableAt = 0
   let ahead = []
@@ -87,7 +93,9 @@ async function follow({
     if (reachableAt > clock.now()) return { ok: false, detail: "no connection" }
     catchUp()
     if (throws === calls) return { ok: false, threw: true, detail: thrown }
-    return { ok: true, answer: JSON.stringify(vm.runInContext(line, globals)) ?? "" }
+    const answer = JSON.stringify(vm.runInContext(line, globals)) ?? ""
+    deliver()
+    return { ok: true, answer }
   }
   const wait = async (ms) => clock.passWithTimersLate(ms / 1000)
 
@@ -220,6 +228,12 @@ for (const [call, throws, reason] of [
 test("a call that fails while the load is followed does not end the wait", async () => {
   const { exitCode } = await follow({ throws: 3, happens: atOnce(started) })
   assert.equal(exitCode, 0)
+})
+
+test("a load that has ended is reported even when the errors can't be read once more", async () => {
+  const { exitCode, said } = await follow({ throws: 4, happens: atOnce(started) })
+  assert.equal(exitCode, 0)
+  assert.equal(said, "Hammerspoon 2 loaded the config.")
 })
 
 test("a last call that the timeout cuts short does not hide an error from the call before it", async () => {

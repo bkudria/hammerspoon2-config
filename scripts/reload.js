@@ -24,6 +24,8 @@ What it does:
   3. Reads how far the new config has come, and the errors logged since, every
      ${POLL_MS / 1000} seconds, until the load has ended, and every module that was still
      starting then has finished, or the timeout has passed.
+  4. Reads the errors once more when the load has ended, since a message
+     reaches the console a moment after it was logged.
 
 A load has one of three ends:
   It completed, and no error was logged before its last module had started.
@@ -69,8 +71,9 @@ Limits:
   publishes none, as when init.js itself can't be read, is waited for until the
   timeout, and then said not to have finished.
   It counts as an error of the load every message that the console holds at
-  the level "error" from its first call of hs2 until it sees that the load has
-  ended, whatever logged it. A later error is not counted.
+  the level "error" from its first call of hs2 until its last, which comes just
+  after it sees that the load has ended, whatever logged it. A later error is
+  not counted.
 
 Options:
   --timeout <seconds>  How long the whole run may take, from the first call

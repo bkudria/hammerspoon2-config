@@ -12,7 +12,7 @@
 
 ## History
 
-- Messages arrive asynchronously: one logged by a function is not yet in the history that the same function reads. The type declarations break off in the middle of saying so.
+- Messages arrive asynchronously: one logged by a function is not yet in the history that the same function reads. The type declarations break off in the middle of saying so. Another program that reads the history through `hs2` can also come too early: just after a load failed, its errors can still be missing. Read once more a moment later.
 - To read what one action logged, note the last `sequence`, act, and then ask for what came `since`.
 - The history and its `sequence` carry on across a reload. They start again when the app relaunches, which "Relaunch on reload" makes every reload do _(source)_.
 - A load logs "Loading user config from: …" and then "User config complete", both at `debug`, or "User config failed to load", at `error`.
