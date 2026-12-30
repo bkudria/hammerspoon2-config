@@ -34,7 +34,7 @@ const untouched = { touchedAt: null, held: false, lastTurn: null }
 
 const touchMs = 30_000
 const turnMs = 1000
-const quietAfterMs = 2 * 60 * 1000
+const quietAfterMs = 10_000
 const blinkMs = 400
 const nudgeMs = 5000
 

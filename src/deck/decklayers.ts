@@ -12,7 +12,7 @@ export interface OwnState {
   touched: boolean
   // The dial with a level that was last turned, until a second after
   turning: Dial | null
-  // From two minutes after the last touch, and before the first
+  // From 10 seconds after the last touch, and before the first
   quiet: boolean
   // While the screens are asleep or the Mac is locked
   dark: boolean

@@ -99,7 +99,7 @@ test("a session that is not working has a button, in the order of urgency, and g
 })
 
 // With the screens' levels unknown, as they are here
-const light = { dark: 0, quiet: 44, resting: 50, full: 100 }
+const light = { dark: 0, quiet: 44, full: 100 }
 
 test("a session that starts to wait lights a quiet deck in time with its blink, for 5 seconds, and leaves the clock", () => {
   const { shown, read, pass } = configuredDeck()
@@ -154,15 +154,15 @@ test("a session that comes to be idle lights nothing", () => {
   assert.equal(shown().backlight, light.quiet)
 })
 
-test("turning a dial wakes a quiet deck and shows its meter, then the deck rests until it is quiet again", () => {
+test("turning a dial wakes a quiet deck and shows its meter, then the levels, then the clock, and dims last", () => {
   const { shown, turnDial4, pass } = configuredDeck()
   turnDial4()
   assert.deepEqual(shown(), { backlight: light.full, strip: turningMeter })
   pass(1)
   assert.deepEqual(shown(), { backlight: light.full, strip: null })
-  pass(29)
-  assert.deepEqual(shown(), { backlight: light.resting, strip: null })
-  pass(90)
+  pass(9)
+  assert.deepEqual(shown(), { backlight: light.full, strip: clock })
+  pass(20)
   assert.deepEqual(shown(), { backlight: light.quiet, strip: clock })
 })
 

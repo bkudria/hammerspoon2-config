@@ -36,23 +36,20 @@ export function dialView(dial: Dial | null): DialView | null {
   return { label, icon, text: `${Math.round(value)}`, filled: value / 100, muted }
 }
 
-const brightest = 50
-const dimmest = 10
+const brightest = 44
+// Still bright enough to read the clock by
+const dimmest = 4
+// What the brightest screens would call for, and how far the deck stays below what the screens call for
+const matchingBrightest = 50
+const belowScreens = 6
 // The highest contrast that Lunar gives the screens
 const fullContrast = 80
 
-// How bright the deck is at rest, so that it goes with the screens
-export function backlight(brightness: Reading | null, contrast: Reading | null): number {
+// How bright a quiet deck is, so that it goes with the screens
+export function quietBacklight(brightness: Reading | null, contrast: Reading | null): number {
   if (!brightness) return brightest
   const share = (brightness.value / 100) * (contrast ? contrast.value / fullContrast : 1)
-  return Math.min(brightest, Math.max(dimmest, Math.floor(brightest * share)))
-}
-
-const quietDrop = 6
-
-// A little below the backlight at rest, and still bright enough to read the clock by at the dimmest
-export function quietBacklight(brightness: Reading | null, contrast: Reading | null): number {
-  return backlight(brightness, contrast) - quietDrop
+  return Math.min(brightest, Math.max(dimmest, Math.floor(matchingBrightest * share) - belowScreens))
 }
 
 export const segment = { w: 200, h: 100 }

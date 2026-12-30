@@ -19,6 +19,7 @@ const minutes = (count) => count * 60
 
 // How long the deck stays touched after a touch
 const touchLasts = 30
+const quietAfter = 10
 
 // A deck that has not been touched, with nothing going on around it
 const resting = {
@@ -79,19 +80,18 @@ test("a touch and a turn each end in their own time", () => {
   pass(0.5)
   assert.deepEqual(current(), { ...resting, touched: true, quiet: false })
   pass(touchLasts - 0.5)
-  assert.deepEqual(current(), { ...resting, quiet: false })
+  assert.deepEqual(current(), resting)
 })
 
-test("the deck is quiet from two minutes after its last touch, until the next one", () => {
+test("the deck is quiet from 10 seconds after its last touch, until the next one", () => {
   const { touch, current, pass, changes } = ownState()
   touch(false)
-  pass(touchLasts)
-  pass(minutes(2) - touchLasts - 0.5)
+  pass(quietAfter - 0.5)
   assert.equal(current().quiet, false)
 
   const told = changes()
   pass(0.5)
-  assert.equal(current().quiet, true)
+  assert.deepEqual(current(), { ...resting, touched: true })
   assert.equal(changes(), told + 1)
 
   touch(false)
@@ -110,14 +110,13 @@ test("a deck with a control held is not quiet, however long it is held", () => {
   assert.equal(current().quiet, false)
 
   touch(false)
-  pass(minutes(2))
+  pass(quietAfter)
   assert.equal(current().quiet, true)
 })
 
 test("a change that its timer missed is told when the state is worked out again", () => {
   const { touch, refresh, current, pass, passWithTimersLate, changes } = ownState()
   touch(false)
-  pass(touchLasts)
   const told = changes()
 
   passWithTimersLate(minutes(5))

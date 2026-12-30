@@ -3,7 +3,6 @@
 const test = require("node:test")
 const assert = require("node:assert/strict")
 const {
-  backlight,
   quietBacklight,
   blank,
   buttonElements,
@@ -46,23 +45,17 @@ test("a dial without a level shows its name alone, and no dial shows nothing", (
   assert.equal(dialView(null), null)
 })
 
-test("the resting backlight is the brightness and the contrast of the screens multiplied, from 10 to 50", () => {
-  const at = (brightness, contrast) => backlight({ value: brightness }, { value: contrast })
-  assert.equal(at(100, 80), 50)
-  assert.equal(at(60, 60), 22)
-  assert.equal(at(20, 40), 10)
-  assert.equal(at(100, 100), 50)
+test("the quiet backlight follows the brightness and the contrast of the screens multiplied, from 4 to 44", () => {
+  const at = (brightness, contrast) => quietBacklight({ value: brightness }, { value: contrast })
+  assert.equal(at(100, 80), 44)
+  assert.equal(at(60, 60), 16)
+  assert.equal(at(20, 40), 4)
+  assert.equal(at(100, 100), 44)
 })
 
 test("a backlight with no contrast known goes by brightness alone, and with no brightness is the highest", () => {
-  assert.equal(backlight({ value: 60 }, null), 30)
-  assert.equal(backlight(null, { value: 20 }), 50)
-})
-
-test("the quiet backlight is a little below the resting one", () => {
-  const at = (brightness) => quietBacklight({ value: brightness }, { value: 80 })
-  assert.deepEqual([at(100), at(60), at(0)], [44, 24, 4])
-  assert.equal(quietBacklight(null, null), 44)
+  assert.equal(quietBacklight({ value: 60 }, null), 24)
+  assert.equal(quietBacklight(null, { value: 20 }), 44)
 })
 
 test("a touch belongs to the dial below it", () => {
