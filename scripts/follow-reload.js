@@ -15,13 +15,18 @@ const givenUp = (timeoutSeconds) => `Hammerspoon 2 did not finish loading the co
 const stillStarting = (modules, timeoutSeconds) =>
   `Hammerspoon 2 loaded the config, but ${modules.join(", ")} was still starting after ${timeoutSeconds} seconds. The rest of the config is running.`
 
+// Each problem of a start logs an error, so with fewer errors than problems some were not read
+function startedResult(problems, errors) {
+  if (problems === 0 && errors.length === 0) return done("Hammerspoon 2 loaded the config.")
+  const unread = errors.length < problems ? ["The console holds errors that could not be read."] : []
+  return problem(3, "Hammerspoon 2 loaded the config with errors.", [...errors, ...unread].join("\n"))
+}
+
 function result({ report, errors }, timeoutSeconds, lastFailure = "") {
   const logged = errors.join("\n")
   switch (report?.status) {
     case "started":
-      return errors.length > 0
-        ? problem(3, "Hammerspoon 2 loaded the config with errors.", logged)
-        : done("Hammerspoon 2 loaded the config.")
+      return startedResult(report.problems, errors)
     case "failed":
       return problem(1, "Hammerspoon 2 failed to load the config.", logged)
     case "starting":
@@ -61,8 +66,8 @@ async function lateErrors({ errors }, read, wait) {
 }
 
 // Reloads Hammerspoon 2 and follows the load until it has ended or the timeout has passed. Resolves to the exit code and
-// the message that say how it went. How far the load has come is what the config publishes as startupReport, and its
-// errors are those that the console holds.
+// the message that say how it went. How far the load has come, and how many keys and modules failed, is what the config
+// publishes as startupReport. The errors are those that the console holds.
 //
 // ask(line, timeoutMs) has Hammerspoon 2 evaluate one line of JavaScript, since hs2 evaluates its input a line at a
 // time. It gives { ok: true, answer }, or { ok: false, detail } with timedOut when no answer came in time, and threw

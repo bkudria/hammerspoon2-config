@@ -15,7 +15,8 @@ const unboundKey = message("error", "Could not bind Hyper f25 (Open Chrome)")
 const failedLate = message("error", "clipboard failed to start after 48213 µs: Error: Deliberate failure")
 
 const report = (startupReport) => ({ startupReport })
-const started = report({ status: "started" })
+const startedWith = (problems) => report({ status: "started", problems })
+const started = startedWith(0)
 const failed = report({ status: "failed" })
 const stillStarting = (...modules) => report({ status: "starting", modules })
 
@@ -234,6 +235,24 @@ test("a load that has ended is reported even when the errors can't be read once 
   const { exitCode, said } = await follow({ throws: 4, happens: atOnce(started) })
   assert.equal(exitCode, 0)
   assert.equal(said, "Hammerspoon 2 loaded the config.")
+})
+
+test("a failure whose error could not be read still has exit code 3, and the console is pointed to", async () => {
+  const { exitCode, said } = await follow({ throws: 4, happens: atOnce(failedLate, startedWith(1)) })
+  assert.equal(exitCode, 3)
+  assert.equal(said, "Hammerspoon 2 loaded the config with errors.\nThe console holds errors that could not be read.")
+})
+
+test("errors that were read are shown when others could not be", async () => {
+  const { exitCode, said } = await follow({
+    throws: 5,
+    happens: [...atOnce(unboundKey, stillStarting("clipboard")), [0.3, failedLate], [0.3, startedWith(2)]],
+  })
+  assert.equal(exitCode, 3)
+  assert.equal(
+    said,
+    `Hammerspoon 2 loaded the config with errors.\n${unboundKey.message}\nThe console holds errors that could not be read.`,
+  )
 })
 
 test("a last call that the timeout cuts short does not hide an error from the call before it", async () => {

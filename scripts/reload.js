@@ -37,7 +37,8 @@ A load has one of three ends:
 
 Output:
   After a load without errors, one line on standard output.
-  After a load with errors, those errors on standard error.
+  After a load with errors, those errors on standard error, and a line that
+  points to the console when some of them could not be read.
   After a failed load, the errors that Hammerspoon 2 logged, on standard
   error: the exception and its stack trace. A stack trace gives positions in
   the compiled files under out/, and for a required file the line is one too
@@ -55,7 +56,7 @@ Exit status:
      still starting when the time was up, or Hammerspoon 2 couldn't be reached
      or reported an error.
   2  An argument wasn't understood.
-  3  The config loaded with errors.
+  3  The config loaded with errors, or a key or module failed.
 
 Needs:
   hs2, Hammerspoon 2's command-line tool, on the PATH. In the Hammerspoon 2
@@ -73,7 +74,8 @@ Limits:
   It counts as an error of the load every message that the console holds at
   the level "error" from its first call of hs2 until its last, which comes just
   after it sees that the load has ended, whatever logged it. A later error is
-  not counted.
+  not counted. A key or module that failed counts even when its error could
+  not be read, as startupReport says how many there were.
 
 Options:
   --timeout <seconds>  How long the whole run may take, from the first call

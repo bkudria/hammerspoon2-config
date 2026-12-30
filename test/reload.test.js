@@ -47,7 +47,7 @@ function reload(t, args, { load = {}, hangs = false, throws = false } = {}) {
   return { status, stdout, stderr, ms: Date.now() - began, askedHammerspoon: fs.existsSync(called) }
 }
 
-const started = { status: "started" }
+const started = { status: "started", problems: 0 }
 const unboundKey = "Could not bind Hyper f25 (Open Chrome)"
 
 for (const flag of ["--help", "-h"]) {

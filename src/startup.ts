@@ -3,8 +3,8 @@ import { showBroken } from "./overlay"
 // How far the config has come. One that is still loading has no report yet.
 type StartupReport =
   | { status: "starting"; modules: string[] }
-  // Every module has started or failed to
-  | { status: "started" }
+  // Every module has started or failed to. The problems count the keys and modules that failed.
+  | { status: "started"; problems: number }
   // The config threw as it loaded, which init.js reports
   | { status: "failed" }
 
@@ -104,13 +104,17 @@ export function reportStartup(keyProblems: string[], starts: (Finished | Startin
   const starting = starts.filter((start) => start.status === "starting")
 
   const unfinished = new Set(starting.map(({ name }) => name))
+  let problems = startupProblems(keyProblems, finished).length
   const publish = (): void =>
-    signs.publish(unfinished.size > 0 ? { status: "starting", modules: [...unfinished] } : { status: "started" })
+    signs.publish(
+      unfinished.size > 0 ? { status: "starting", modules: [...unfinished] } : { status: "started", problems },
+    )
 
   for (const start of starting) {
     signs.log(`Still starting ${start.name}`)
     void start.finished.then((late) => {
       unfinished.delete(late.name)
+      problems += startupProblems([], [late]).length
       publish()
       reportFinished([], [late], signs)
     })

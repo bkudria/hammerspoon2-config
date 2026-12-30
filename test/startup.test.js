@@ -162,20 +162,22 @@ test("a module that throws or rejects with undefined has still failed", async ()
   ])
 })
 
-test("a start with nothing left to wait for is published as started, even when a module failed", () => {
+test("a start with nothing left to wait for is published as started, with how many keys and modules failed", () => {
   const { published, signs } = recordingSigns()
   const failed = { status: "failed", name: "cloak", microseconds: 12, error: new Error("Deliberate failure") }
-  reportStartup([], [{ status: "started", name: "clock", microseconds: 3 }, failed], signs)
-  assert.deepEqual(published, [{ status: "started" }])
+  reportStartup(["Could not bind Hyper b"], [{ status: "started", name: "clock", microseconds: 3 }, failed], signs)
+  assert.deepEqual(published, [{ status: "started", problems: 2 }])
 })
 
-test("the modules still starting are published until the last has started or failed", async () => {
+test("the modules still starting are published until the last has started or failed, and then every failure counts", async () => {
   const { published, signs } = recordingSigns()
   let finishClipboard
   let failDeck
   const starts = startModules(
     {
-      clock: () => {},
+      clock: () => {
+        throw new Error("Deliberate failure")
+      },
       clipboard: () => new Promise((resolve) => (finishClipboard = resolve)),
       deck: () => new Promise((_, reject) => (failDeck = reject)),
     },
@@ -190,5 +192,5 @@ test("the modules still starting are published until the last has started or fai
 
   failDeck(new Error("Deliberate failure"))
   await starts[2].finished
-  assert.deepEqual(published.slice(2), [{ status: "started" }])
+  assert.deepEqual(published.slice(2), [{ status: "started", problems: 2 }])
 })
