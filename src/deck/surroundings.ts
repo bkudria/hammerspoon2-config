@@ -5,9 +5,9 @@ import type { OwnStateKeeper } from "./ownstate"
 import { sessions, type Watched } from "../sessions"
 import { thoseToBlink } from "./sessiontiles"
 
-const sessionsOf = (kept: Watched): Pick<Surroundings, "sessions" | "sessionsStale"> => ({
-  sessions: kept.current(),
-  sessionsStale: kept.stale(),
+const sessionsOf = (watched: Watched): Pick<Surroundings, "sessions" | "sessionsStale"> => ({
+  sessions: watched.current(),
+  sessionsStale: watched.stale(),
 })
 
 export function surroundings(): Surroundings {
@@ -23,14 +23,14 @@ type AskedOfState = Pick<OwnStateKeeper, "attend" | "nudge">
 
 // Tells of each change in the sessions, and tells the deck's own state what they ask of it: a blink for those
 // that call for one, and a nudge when one comes to call
-export function followSessions(kept: Watched, onChange: OnChange, state: AskedOfState): void {
+export function followSessions(watched: Watched, onChange: OnChange, state: AskedOfState): void {
   // Not while they are stale, so that those that come back as they were don't start to blink again
   const attend = (): void => {
-    if (!kept.stale()) state.attend(thoseToBlink(kept.current()))
+    if (!watched.stale()) state.attend(thoseToBlink(watched.current()))
   }
 
-  kept.watch((called) => {
-    onChange(sessionsOf(kept))
+  watched.watch((called) => {
+    onChange(sessionsOf(watched))
     attend()
     if (called.length > 0) state.nudge()
   })

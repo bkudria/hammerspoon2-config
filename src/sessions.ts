@@ -101,30 +101,30 @@ interface Keeper {
   start: () => void
 }
 
-// What the readings have left
-interface Kept {
+// The list of sessions, as the readings have left it
+interface SessionList {
   // Null before the first reading
   lastRead: Session[] | null
   stale: boolean
   dismissed: boolean
 }
 
-const sessionsOf = ({ lastRead, dismissed }: Kept): Session[] => (dismissed ? [] : (lastRead ?? []))
+const sessionsOf = ({ lastRead, dismissed }: SessionList): Session[] => (dismissed ? [] : (lastRead ?? []))
 
 // A reading that failed leaves the last list in place, and stale
-const afterReading = (kept: Kept, found: Session[] | null): Kept =>
-  found ? { lastRead: found, stale: false, dismissed: false } : { ...kept, stale: true }
+const afterReading = (list: SessionList, found: Session[] | null): SessionList =>
+  found ? { lastRead: found, stale: false, dismissed: false } : { ...list, stale: true }
 
 // Only stale sessions can be dismissed
-const afterDismissal = (kept: Kept): Kept => ({ ...kept, dismissed: kept.stale })
+const afterDismissal = (list: SessionList): SessionList => ({ ...list, dismissed: list.stale })
 
-const toldOf = (kept: Kept): string => JSON.stringify([sessionsOf(kept), kept.stale])
+const toldOf = (list: SessionList): string => JSON.stringify([sessionsOf(list), list.stale])
 
 const readEverySeconds = 2
 
 // Keeps up with iTerm's sessions by reading the list again and again. A reading that keeps failing is reported once.
 export function createSessions({ read, every, isRepository, reportFailure = reportError }: Means): Keeper {
-  let kept: Kept = { lastRead: null, stale: false, dismissed: false }
+  let list: SessionList = { lastRead: null, stale: false, dismissed: false }
   let reading = false
   const listeners: ((called: Session[]) => void)[] = []
 
@@ -138,10 +138,10 @@ export function createSessions({ read, every, isRepository, reportFailure = repo
     }
   }
 
-  // Tells of what is kept now, with the sessions that called, unless the listeners would hear nothing new
-  const keep = (next: Kept, called: Session[] = []): void => {
-    const changed = toldOf(next) !== toldOf(kept)
-    kept = next
+  // Tells of the list as it is now, with the sessions that called, unless the listeners would hear nothing new
+  const update = (next: SessionList, called: Session[] = []): void => {
+    const changed = toldOf(next) !== toldOf(list)
+    list = next
     if (changed) tell(called)
   }
 
@@ -149,7 +149,7 @@ export function createSessions({ read, every, isRepository, reportFailure = repo
     try {
       return parseSessions(await read(), isRepository)
     } catch (error) {
-      if (!kept.stale) reportFailure(`Could not read iTerm's sessions: ${error}`)
+      if (!list.stale) reportFailure(`Could not read iTerm's sessions: ${error}`)
       return null
     }
   }
@@ -161,13 +161,13 @@ export function createSessions({ read, every, isRepository, reportFailure = repo
     const found = await readList()
     reading = false
     // A session calls by the last list that was read, so that a reading that failed in between hides none
-    keep(afterReading(kept, found), found ? callers(kept.lastRead, found) : [])
+    update(afterReading(list, found), found ? callers(list.lastRead, found) : [])
   }
 
   return {
-    current: () => sessionsOf(kept),
-    stale: () => kept.stale,
-    dismiss: () => keep(afterDismissal(kept)),
+    current: () => sessionsOf(list),
+    stale: () => list.stale,
+    dismiss: () => update(afterDismissal(list)),
     watch: (listener) => {
       listeners.push(listener)
     },
@@ -216,17 +216,17 @@ export const sessions = createSessions({
 // What it takes to follow the sessions
 export type Watched = Pick<Keeper, "current" | "stale" | "watch">
 
-function statusesOf(kept: Watched): string {
-  if (kept.stale()) return "unknown"
-  const statuses = kept.current().map(({ status }) => status)
+function statusesOf(watched: Watched): string {
+  if (watched.stale()) return "unknown"
+  const statuses = watched.current().map(({ status }) => status)
   return statuses.join(", ") || "none"
 }
 
 // Logs the statuses whenever they are not those that were last logged
-export function logStatuses(kept: Watched, log: (message: string) => void): void {
+export function logStatuses(watched: Watched, log: (message: string) => void): void {
   let logged: string | null = null
-  kept.watch(() => {
-    const statuses = statusesOf(kept)
+  watched.watch(() => {
+    const statuses = statusesOf(watched)
     if (statuses !== logged) log(`Sessions: ${statuses}`)
     logged = statuses
   })

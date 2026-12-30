@@ -6,7 +6,7 @@ import {
   type Control,
   type Dial,
   dialNumbers,
-  type Showing,
+  type Scene,
   type Slot,
   type Strip,
   stripOf,
@@ -229,18 +229,18 @@ export interface Drawing {
 }
 
 // What to draw in every slot of the deck. The layers are listed from the highest down.
-export function drawings(active: ActiveLayer[], showing: Showing): Drawing[] {
+export function drawings(active: ActiveLayer[], scene: Scene): Drawing[] {
   const controlOf = (slot: Slot): Control | null => bindingFor(active, slot)?.control ?? null
   const dials = dialNumbers.map((number): Slot => ({ kind: "dial", number }))
   const buttons = buttonNumbers.map((number): Slot => ({ kind: "button", number }))
   const strip = stripOf(active)
-  const parts = strip ? quarters(strip(showing)) : dials.map((slot) => meterOn(controlOf(slot), quarter, showing.style))
+  const parts = strip ? quarters(strip(scene)) : dials.map((slot) => meterOn(controlOf(slot), quarter, scene.style))
 
   return [
     ...dials.map((slot, index) => ({ slot, elements: parts[index] ?? [] })),
     ...buttons.map((slot) => {
       const button = controlOf(slot)
-      return { slot, elements: button?.tile?.(showing) ?? buttonElements(button, showing.style) }
+      return { slot, elements: button?.tile?.(scene) ?? buttonElements(button, scene.style) }
     }),
   ]
 }

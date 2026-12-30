@@ -15,7 +15,7 @@ import {
   type Gesture,
   type GestureHandler,
   type Layer,
-  type Showing,
+  type Scene,
   type Slot,
   slotName,
   type Surroundings,
@@ -125,7 +125,7 @@ interface Display {
   show: (device: HSStreamDeckDevice, face: Face) => void
   // Has the next face sent whole
   forget: () => void
-  textWidth: Showing["textWidth"]
+  textWidth: Scene["textWidth"]
 }
 
 // Sends a deck only what has changed since the last face it was sent

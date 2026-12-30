@@ -116,7 +116,7 @@ test("nothing calls in a first reading", () => {
 })
 
 // iTerm's list, which the test changes. It can't be read while it is null.
-function kept(...first) {
+function watched(...first) {
   const clock = createTestClock()
   const iterm = { output: listed(...first), reads: 0 }
   const failures = []
@@ -144,7 +144,7 @@ function kept(...first) {
 }
 
 test("there are no sessions until they are read, and then those that iTerm lists", async () => {
-  const { sessions, told, start } = kept(["a", "config", "working"], ["b", "~", ""])
+  const { sessions, told, start } = watched(["a", "config", "working"], ["b", "~", ""])
   assert.deepEqual(sessions.current(), [])
   assert.equal(sessions.stale(), false)
 
@@ -155,7 +155,7 @@ test("there are no sessions until they are read, and then those that iTerm lists
 })
 
 test("the list is read when the sessions start, and every 2 seconds after", async () => {
-  const { iterm, pass, start } = kept()
+  const { iterm, pass, start } = watched()
   await start()
   assert.equal(iterm.reads, 1)
 
@@ -187,7 +187,7 @@ test("a reading that is still under way is not started again", async () => {
 })
 
 test("a listener hears of a change, and not of a reading that is the same", async () => {
-  const { sessions, iterm, told, pass, start } = kept(["a", "config", "working"])
+  const { sessions, iterm, told, pass, start } = watched(["a", "config", "working"])
   await start()
   await pass(2)
   assert.equal(told.length, 1)
@@ -199,7 +199,7 @@ test("a listener hears of a change, and not of a reading that is the same", asyn
 })
 
 test("a listener is told which sessions called", async () => {
-  const { iterm, told, pass, start } = kept(["a", "config", "working"], ["b", "notes", "done"])
+  const { iterm, told, pass, start } = watched(["a", "config", "working"], ["b", "notes", "done"])
   await start()
 
   iterm.output = listed(["a", "config", "waiting"], ["b", "notes", "done"])
@@ -208,7 +208,7 @@ test("a listener is told which sessions called", async () => {
 })
 
 test("sessions that can't be read stay as they were last read, and stale, and the failure is reported once", async () => {
-  const { sessions, iterm, told, failures, pass, start } = kept(["a", "config", "working"])
+  const { sessions, iterm, told, failures, pass, start } = watched(["a", "config", "working"])
   await start()
   const lastRead = sessions.current()
 
@@ -233,7 +233,7 @@ test("sessions that can't be read stay as they were last read, and stale, and th
 })
 
 test("stale sessions can be dismissed, and there are none then until a reading succeeds", async () => {
-  const { sessions, iterm, told, pass, start } = kept(["a", "config", "idle"])
+  const { sessions, iterm, told, pass, start } = watched(["a", "config", "idle"])
   await start()
   iterm.output = null
   await pass(2)
@@ -254,7 +254,7 @@ test("stale sessions can be dismissed, and there are none then until a reading s
 })
 
 test("sessions that were dismissed and read again are stale again, and not gone, when a later reading fails", async () => {
-  const { sessions, iterm, pass, start } = kept(["a", "config", "idle"])
+  const { sessions, iterm, pass, start } = watched(["a", "config", "idle"])
   await start()
   iterm.output = null
   await pass(2)
@@ -269,7 +269,7 @@ test("sessions that were dismissed and read again are stale again, and not gone,
 })
 
 test("dismissing does nothing to sessions that are not stale, or that were dismissed already", async () => {
-  const { sessions, iterm, told, pass, start } = kept(["a", "config", "idle"])
+  const { sessions, iterm, told, pass, start } = watched(["a", "config", "idle"])
   await start()
   sessions.dismiss()
   assert.equal(sessions.current().length, 1)
@@ -283,7 +283,7 @@ test("dismissing does nothing to sessions that are not stale, or that were dismi
 })
 
 test("a session that called before it was dismissed does not call again when it is read", async () => {
-  const { sessions, iterm, told, pass, start } = kept(["a", "config", "waiting"])
+  const { sessions, iterm, told, pass, start } = watched(["a", "config", "waiting"])
   await start()
   iterm.output = null
   await pass(2)
@@ -295,7 +295,7 @@ test("a session that called before it was dismissed does not call again when it 
 })
 
 test("a session that called before a failed reading does not call again after it", async () => {
-  const { iterm, told, pass, start } = kept(["a", "config", "waiting"])
+  const { iterm, told, pass, start } = watched(["a", "config", "waiting"])
   await start()
   iterm.output = null
   await pass(2)
@@ -306,7 +306,7 @@ test("a session that called before a failed reading does not call again after it
 })
 
 test("a listener that fails is reported, and the others and the reading go on", async () => {
-  const { sessions, iterm, told, failures, pass } = kept(["a", "config", "working"])
+  const { sessions, iterm, told, failures, pass } = watched(["a", "config", "working"])
   const late = []
   sessions.watch(() => {
     throw new Error("can't draw")
@@ -336,7 +336,7 @@ test("the sessions are given the folders of the repositories that they are in", 
 })
 
 test("the statuses are logged when they change, and as unknown while the sessions are stale", async () => {
-  const { sessions, iterm, pass, start } = kept(["a", "config", "working"], ["b", "notes", "idle"])
+  const { sessions, iterm, pass, start } = watched(["a", "config", "working"], ["b", "notes", "idle"])
   const logged = []
   logStatuses(sessions, (message) => logged.push(message))
   await start()

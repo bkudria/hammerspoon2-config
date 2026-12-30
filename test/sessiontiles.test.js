@@ -7,7 +7,7 @@ const { iconElements } = require("../out/src/deck/icons")
 const { createSessionButtons, nudgeLights, thoseToBlink } = require("../out/src/deck/sessiontiles")
 
 const session = (id, status) => ({ id, name: `name of ${id}`, status, folder: `folder of ${id}` })
-const showing = (style = "dark", blink = false, slowBlink = blink) => ({
+const scene = (style = "dark", blink = false, slowBlink = blink) => ({
   style,
   time: new Date(),
   deck: { blinking: ["a"], blink, slowBlink },
@@ -24,7 +24,7 @@ function buttonsFor(sessions, sessionsStale = false) {
 }
 
 // The tile of the one session with this status
-const tileOf = (status, ...shown) => buttonsFor([session("a", status)]).buttons[1].tile(showing(...shown))
+const tileOf = (status, ...shown) => buttonsFor([session("a", status)]).buttons[1].tile(scene(...shown))
 
 const labels = (buttons) => Object.values(buttons).map(({ label }) => label)
 const texts = (elements) => elements.filter(({ type }) => type === "text")
@@ -36,7 +36,7 @@ const icon = (elements) => elements.filter(({ type }) => type !== "rectangle" &&
 
 // The tile of an idle session in a folder of this name, and the lines that it breaks the name into
 const tileNamed = (folder) =>
-  buttonsFor([{ id: "a", name: "session", status: "idle", folder }]).buttons[1].tile(showing())
+  buttonsFor([{ id: "a", name: "session", status: "idle", folder }]).buttons[1].tile(scene())
 const linesOf = (folder) => texts(tileNamed(folder))[0].text.split("\n")
 
 test("each session that is not working has a button", () => {
@@ -172,7 +172,7 @@ test("a session whose folder has no name shows its own name", () => {
   const { buttons } = buttonsFor([nameless])
   assert.equal(buttons[1].label, "config")
   assert.deepEqual(
-    texts(buttons[1].tile(showing())).map(({ text }) => text),
+    texts(buttons[1].tile(scene())).map(({ text }) => text),
     ["config"],
   )
 })
@@ -219,7 +219,7 @@ test("the sessions to blink are those that are waiting or done", () => {
 test("a session whose time to blink is over keeps its fill, while another one blinks", () => {
   const { buttons } = buttonsFor([session("a", "waiting"), session("b", "waiting")])
   const deck = { blinking: ["b"], blink: true, slowBlink: true }
-  const drawn = Object.values(buttons).map(({ tile }) => fill(tile({ ...showing(), deck })) !== null)
+  const drawn = Object.values(buttons).map(({ tile }) => fill(tile({ ...scene(), deck })) !== null)
   assert.deepEqual(drawn, [true, false])
 })
 
@@ -271,7 +271,7 @@ test("a deck that is not nudged is not lit, whatever its sessions", () => {
 })
 
 // The tile of the one session with this status, when it is stale
-const staleTileOf = (status, ...shown) => buttonsFor([session("a", status)], true).buttons[1].tile(showing(...shown))
+const staleTileOf = (status, ...shown) => buttonsFor([session("a", status)], true).buttons[1].tile(scene(...shown))
 
 test("stale sessions keep their buttons, with the fill and the name in one gray", () => {
   const statuses = ["done", "idle", "error", "waiting"]

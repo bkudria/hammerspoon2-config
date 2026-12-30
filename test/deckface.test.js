@@ -66,8 +66,8 @@ const texts = (elements) => elements.filter(({ type }) => type === "text").map((
 const volume = { label: "Volume", level: level({ value: 40 }) }
 
 const resting = { style: "dark", deck: { turning: null } }
-const stripParts = (active, showing = resting) =>
-  drawings(active, showing)
+const stripParts = (active, scene = resting) =>
+  drawings(active, scene)
     .filter(({ slot }) => slot.kind === "dial")
     .map(({ elements }) => elements)
 
@@ -223,7 +223,7 @@ test("each slot is drawn with its own control", () => {
   ])
 })
 
-test("a button with a tile shows what the tile draws from what is showing, in place of its label", () => {
+test("a button with a tile shows what the tile draws from the scene, in place of its label", () => {
   const tile = ({ style }) => [{ type: "text", text: `drawn ${style}` }]
   const base = { name: "base", buttons: { 1: { label: "Sessions", tile }, 2: { label: "Go" } } }
   const [first, second] = drawings([base], resting).filter(({ slot }) => slot.kind === "button")

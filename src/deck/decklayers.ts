@@ -68,7 +68,7 @@ export type DialNumber = (typeof dialNumbers)[number]
 type Font = Required<Pick<HSCanvasElement, "textFont" | "textSize">>
 
 // What a picture is drawn from
-export interface Showing {
+export interface Scene {
   style: Style
   time: Date
   deck: DeckState
@@ -76,10 +76,10 @@ export interface Showing {
 }
 
 // Gives the picture of the whole strip, 800 by 100, with each element placed by a frame
-export type Strip = (showing: Showing) => HSCanvasElement[]
+export type Strip = (scene: Scene) => HSCanvasElement[]
 
 // Gives the picture of a button, 120 by 120, in place of its label
-type Tile = (showing: Showing) => HSCanvasElement[]
+type Tile = (scene: Scene) => HSCanvasElement[]
 
 export type LayerButtons = Partial<Record<ButtonNumber, Button>>
 

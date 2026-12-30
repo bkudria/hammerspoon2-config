@@ -20,10 +20,6 @@ The history holds text and its formatting. What it could do next:
 - Delete a clip from the chooser, for a secret that was recorded by mistake.
 - Search by the app that a clip was copied from. It is recorded and shown.
 
-## Names
-
-- Review names such as `Means`, `Kept` and `Showing` where a signature is hard to understand on its own. Rename only where the new name says more about the role of the value.
-
 ## Design questions
 
 - Would keeping each app's Hyper key beside its arrows and remote buttons make the mappings easier to edit? Keep the single list of Hyper keys if seeing every binding together is more useful.
