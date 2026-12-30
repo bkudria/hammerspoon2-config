@@ -21,7 +21,6 @@ Remove resolved items in the same commit that resolves them.
 ## Startup and reload
 
 - Make `npm run reload` report a known startup failure even if it misses the console message. A late module can fail just before the first read that sees startup finish. If its error hasn't reached the console yet and the final read fails, the command exits with 0 instead of 3. A count of key and module failures in `startupReport` could cover this case. Keep reading the console for details and Hammerspoon's own errors.
-- Let the other modules start when SQLite or TweetNaCl fails to load. Both are required before `startModules` can catch a failure. Try loading them when the clipboard starts and test that a missing dependency is reported against the clipboard alone.
 - Show TypeScript positions alongside stack frames in `npm run reload`. Node's `SourceMap.findOrigin` can read the maps the build already writes. Account for [the extra line in required files](docs/hs2/errors.md#stack-traces), leave `init.js` alone, and keep the original frame when a map is missing or unusable.
 
 ## Snippets

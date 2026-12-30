@@ -1,5 +1,6 @@
+import { type RandomBytes, toHex } from "./bytes"
 import type { Clip, Rich } from "./clips"
-import { decrypt, encrypt, keyPair, openSession, type RandomBytes, startSession, toHex } from "./vault"
+import { decrypt, encrypt, keyPair, openSession, startSession } from "./vault"
 
 declare const require: (path: string) => unknown
 

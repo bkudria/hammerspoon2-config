@@ -1,9 +1,8 @@
+import type { RandomBytes } from "./bytes"
 import { nacl } from "./nacl"
 
 // Text is encrypted with the key of a session, and the session's key is sealed with a public key. So writing
 // needs no secret from the keychain, and reading what earlier sessions wrote needs the private key.
-
-export type RandomBytes = (length: number) => Uint8Array
 
 interface KeyPair {
   publicKey: Uint8Array
@@ -73,23 +72,4 @@ export function encrypt(key: Uint8Array, place: number, text: string): Uint8Arra
 export function decrypt(key: Uint8Array, place: number, box: Uint8Array): string | null {
   const bytes = nacl.secretbox.open(box, nonceFor(place), key)
   return bytes && fromUtf8(bytes)
-}
-
-export function toHex(bytes: Uint8Array): string {
-  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("")
-}
-
-export function fromHex(hex: string): Uint8Array {
-  if (!/^([0-9a-f]{2})*$/.test(hex)) throw new Error("Not bytes written as hex")
-  return Uint8Array.from(hex.match(/../g) ?? [], (byte) => parseInt(byte, 16))
-}
-
-// Hands out bytes that were random to begin with, each of them once
-export function drawFrom(pool: Uint8Array): RandomBytes {
-  let drawn = 0
-  return (length) => {
-    if (drawn + length > pool.length) throw new Error("Out of random bytes")
-    drawn += length
-    return pool.slice(drawn - length, drawn)
-  }
 }

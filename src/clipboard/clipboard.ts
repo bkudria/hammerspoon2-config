@@ -1,8 +1,12 @@
+import { drawFrom, fromHex, toHex } from "./bytes"
 import { type Clip, clipRow, type Rich, richToKeep, type SourceApp } from "./clips"
 import { type Copies, createCopies } from "./copies"
-import { type History, openHistory, randomBytesToOpen, type Reading, statsText } from "./history"
+import type { History, Reading } from "./history"
 import { createUnlocked, type Unlocked } from "./unlocked"
-import { drawFrom, fromHex, toHex } from "./vault"
+
+type HistoryFile = typeof import("./history")
+
+declare const require: (path: string) => unknown
 
 const directory = "~/Library/Application Support/hammerspoon2-config"
 const keychainService = "hammerspoon2-config.clipboard"
@@ -83,7 +87,7 @@ function showChooser(unlocked: Unlocked, paste: Copies["paste"], onHide: () => v
   return shown
 }
 
-async function openDatabase(): Promise<History> {
+async function openDatabase({ openHistory, randomBytesToOpen }: HistoryFile): Promise<History> {
   const { stdout } = await hs.task.runAsync("/usr/bin/openssl", ["rand", "-hex", String(randomBytesToOpen)])
   if (!hs.fs.mkdir(directory)) throw new Error(`Could not make ${directory}`)
   return openHistory(`${directory}/clips.sqlite`, drawFrom(fromHex(stdout.trim())), keepPrivateKey)
@@ -128,7 +132,9 @@ let toggle: Unlocked["toggle"] | null = null
 // Records each text that is copied, unless its app marked it as private. Once unlocked, the history stays so until it
 // has gone unused for the minutes given, or the Mac locks, sleeps or changes user. Ready once it is recording.
 export async function startClipboardHistory({ unlockedMinutes }: { unlockedMinutes: number }): Promise<void> {
-  const history = await openDatabase()
+  // It loads SQLite and TweetNaCl. Required at the top, one that is missing would keep the whole config from loading.
+  const historyFile = require("./history") as HistoryFile
+  const history = await openDatabase(historyFile)
   const { copies, unlocked } = partsOf(history, unlockedMinutes * 60)
 
   hs.power.on("screensDidLock", unlocked.lock)
@@ -142,7 +148,7 @@ export async function startClipboardHistory({ unlockedMinutes }: { unlockedMinut
     }
   })
   toggle = unlocked.toggle
-  console.log(`Clipboard history: recording, with ${statsText(history.stats())}`)
+  console.log(`Clipboard history: recording, with ${historyFile.statsText(history.stats())}`)
 }
 
 // Shows the history to search and paste from, after Touch ID when it is locked. Closes it when it is open.
