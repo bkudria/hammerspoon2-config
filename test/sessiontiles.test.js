@@ -43,10 +43,7 @@ test("each session that is not working has a button", () => {
   const withButton = ["background", "done", "error", "idle", "waiting"]
   const { buttons } = buttonsFor(["working", ...withButton].map((status) => session(status, status)))
   assert.deepEqual(Object.keys(buttons), ["1", "2", "3", "4", "5"])
-  assert.deepEqual(
-    new Set(labels(buttons)),
-    new Set(withButton.map((status) => `folder of ${status}`)),
-  )
+  assert.deepEqual(new Set(labels(buttons)), new Set(withButton.map((status) => `folder of ${status}`)))
 })
 
 test("only the eight most urgent sessions have a button, the most urgent first", () => {
