@@ -21,6 +21,6 @@
 ## Window
 
 - No call says whether the console is open. It is one of Hammerspoon 2's own windows, so look for the title "Console" in the `allWindows` of `hs.application.matchingBundleID(hs.appinfo.bundleIdentifier)`. That list also holds canvases, which are not standard windows.
-- `hs.openConsole` brings Hammerspoon 2 to the front.
+- `hs.openConsole` brings Hammerspoon 2 to the front. A console that is already open comes forward, in front of other apps' windows _(source)_.
 - `hs.closeConsole` closes the console's window as `close()` on its `HSWindow` does, and also closes one that is minimized, or still opening after `hs.openConsole` _(source)_.
 - If the console had the focus, closing it leaves Hammerspoon 2 in front with no window, and typing goes nowhere until another window is focused.

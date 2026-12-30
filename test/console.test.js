@@ -2,31 +2,25 @@
 
 const test = require("node:test")
 const assert = require("node:assert/strict")
-const { consoleWindow, windowBehind } = require("../out/src/console")
-
-const overlay = { title: "" }
-const openConsole = { title: "Console" }
-
-test("the console is the one of Hammerspoon 2's windows that is titled Console", () => {
-  assert.equal(consoleWindow([overlay, openConsole]), openConsole)
-})
-
-test("there is no console while Hammerspoon 2 has only its overlays, which have no title", () => {
-  assert.equal(consoleWindow([overlay]), null)
-})
-
-test("there is no console while Hammerspoon 2 has no window", () => {
-  assert.equal(consoleWindow([]), null)
-})
-
-test("a window without a title is not the console", () => {
-  assert.equal(consoleWindow([{ title: null }]), null)
-})
+const { isConsole, windowBehind } = require("../out/src/console")
 
 const hammerspoon = 1
 const cover = { pid: hammerspoon, isStandard: false }
 const terminal = { pid: 2, isStandard: true }
 const browser = { pid: 3, isStandard: true }
+
+test("the console is Hammerspoon 2's window titled Console", () => {
+  assert.equal(isConsole({ pid: hammerspoon, title: "Console" }, hammerspoon), true)
+})
+
+test("another of Hammerspoon 2's windows is not the console", () => {
+  assert.equal(isConsole({ pid: hammerspoon, title: "Settings" }, hammerspoon), false)
+  assert.equal(isConsole({ pid: hammerspoon, title: null }, hammerspoon), false)
+})
+
+test("another app's window titled Console is not the console", () => {
+  assert.equal(isConsole({ pid: 2, title: "Console" }, hammerspoon), false)
+})
 
 test("the window behind the console is the one in front of the others", () => {
   assert.equal(windowBehind([terminal, browser], hammerspoon), terminal)

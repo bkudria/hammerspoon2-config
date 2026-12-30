@@ -39,7 +39,7 @@ export const hyperKeys: HyperKeys = {
     {
       up: ["Uncloak the OLED screen", uncloak],
       down: ["Cloak the OLED screen, unless it is in use or media mode is on", cloak],
-      c: ["Open the console, or close it when it is open", toggleConsole],
+      c: ["Open the console or bring it to the front, or close it when it is in front", toggleConsole],
       r: ["Reload the config, as it was last built", () => hs.reload()],
       s: ["Choose normal mode", chooseMode("normal")],
       w: ["Choose media mode", chooseMode("media")],

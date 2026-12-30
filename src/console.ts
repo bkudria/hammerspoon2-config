@@ -1,7 +1,12 @@
 const consoleTitle = "Console"
 
-export function consoleWindow<W extends { title: string | null }>(hammerspoonWindows: W[]): W | null {
-  return hammerspoonWindows.find((window) => window.title === consoleTitle) ?? null
+interface Titled {
+  pid: number
+  title: string | null
+}
+
+export function isConsole({ pid, title }: Titled, hammerspoonPid: number): boolean {
+  return pid === hammerspoonPid && title === consoleTitle
 }
 
 interface Stacked {
@@ -14,15 +19,16 @@ export function windowBehind<W extends Stacked>(ordered: W[], hammerspoonPid: nu
   return ordered.find((window) => window.isStandard && window.pid !== hammerspoonPid) ?? null
 }
 
+// Opens the console or brings it to the front, and closes it when it has the focus
 export function toggleConsole(): void {
   const hammerspoon = hs.application.matchingBundleID(hs.appinfo.bundleIdentifier)
-  if (!hammerspoon || !consoleWindow(hammerspoon.allWindows)) {
+  const focused = hs.window.focusedWindow()
+  if (!hammerspoon || !focused || !isConsole(focused, hammerspoon.pid)) {
     hs.openConsole()
     return
   }
 
-  const hadFocus = hammerspoon.isActive
   hs.closeConsole()
   // Closing the console leaves Hammerspoon 2 in front with no window, and the keyboard with it
-  if (hadFocus) windowBehind(hs.window.orderedWindows(), hammerspoon.pid)?.focus()
+  windowBehind(hs.window.orderedWindows(), hammerspoon.pid)?.focus()
 }
