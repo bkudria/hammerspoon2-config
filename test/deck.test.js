@@ -3,7 +3,7 @@
 const test = require("node:test")
 const assert = require("node:assert/strict")
 const { setImmediate: settle } = require("node:timers/promises")
-const { createDeckInteraction, soon } = require("../out/src/deck/deck")
+const { createDeck, createDeckInteraction, soon } = require("../out/src/deck/deck")
 const { bindingFor, createGestureHandler } = require("../out/src/deck/decklayers")
 const { createOwnState } = require("../out/src/deck/ownstate")
 const { createTestClock } = require("./support/test-clock")
@@ -69,6 +69,31 @@ test("a dial counts as turning only when it is turned and has a level", () => {
   assert.equal(turning(), null)
   gesture(dial(1), "turned left")
   assert.equal(turning(), volume)
+})
+
+test("a change in the surroundings or in the deck's own state is told, and the layers logged, once they have followed it", () => {
+  const clock = createTestClock()
+  const told = []
+  const logged = []
+  const around = {}
+  const deck = createDeck(
+    [
+      { name: "touched", when: ({ touched }) => touched },
+      { name: "media", when: ({ mode }) => mode === "media" },
+    ],
+    {
+      surroundings: { app: null, mode: null, sessions: [], sessionsStale: false },
+      follow: (onChange) => (around.change = onChange),
+      createState: (onChange) => createOwnState(onChange, clock.now, clock.after),
+      onUpdate: () => told.push(deck.active().map(({ name }) => name)),
+      log: (message) => logged.push(message),
+    },
+  )
+  const { touchStrip } = deck.connect()
+  around.change({ mode: "media" })
+  touchStrip()
+  assert.deepEqual(told, [["media"], ["touched", "media"]])
+  assert.deepEqual(logged, ["layers none", "layers media", "layers touched, media"])
 })
 
 test("what is asked for several times together runs once, and again when it is asked for later", async () => {

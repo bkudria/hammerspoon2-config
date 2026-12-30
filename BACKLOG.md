@@ -21,10 +21,6 @@ The history holds text and its formatting. What it could do next:
 - Delete a clip from the chooser, for a secret that was recorded by mistake.
 - Search by the app that a clip was copied from. It is recorded and shown.
 
-## The deck
-
-- Use the same code to assemble the deck in `startDeck` and in the configured deck tests. A test can now supply the sessions shown while the buttons still act on the real session module. Check that a press dismisses the stale sessions that the test supplied.
-
 ## Names
 
 - Review names such as `Means`, `Kept` and `Showing` where a signature is hard to understand on its own. Rename only where the new name says more about the role of the value.

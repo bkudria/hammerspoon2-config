@@ -3,16 +3,8 @@
 const test = require("node:test")
 const assert = require("node:assert/strict")
 const { hyperPress, menuPress } = require("../out/src/hyper")
-const { createDeckInteraction } = require("../out/src/deck/deck")
-const {
-  activeLayers,
-  backlightOf,
-  bindingFor,
-  createGestureHandler,
-  createLayers,
-  dialNumbers,
-  stripOf,
-} = require("../out/src/deck/decklayers")
+const { createDeck } = require("../out/src/deck/deck")
+const { activeLayers, backlightOf, bindingFor, dialNumbers, stripOf } = require("../out/src/deck/decklayers")
 const { blank, clock, turningMeter } = require("../out/src/deck/deckface")
 const { createOwnState } = require("../out/src/deck/ownstate")
 const { followSessions } = require("../out/src/deck/surroundings")
@@ -42,24 +34,22 @@ test("the config gives the layers that the deck starts with", () => {
 // The configured deck before the first reading of the sessions, with ways to use it and to see what it shows
 function configuredDeck() {
   const { now, after, pass } = createTestClock()
-  const state = createOwnState(() => layers.update(state.current()), now, after)
   const iterm = { sessions: [], stale: false, tell: () => {} }
-  const layers = createLayers(loadConfig().deckLayers, {
-    app: null,
-    mode: null,
-    sessions: iterm.sessions,
-    sessionsStale: false,
-    ...state.current(),
+  const watched = {
+    current: () => iterm.sessions,
+    stale: () => iterm.stale,
+    watch: (listener) => (iterm.tell = listener),
+  }
+  const deck = createDeck(loadConfig().deckLayers, {
+    surroundings: { app: null, mode: null, sessions: iterm.sessions, sessionsStale: iterm.stale },
+    follow: (onChange, state) => followSessions(watched, onChange, state),
+    createState: (onChange) => createOwnState(onChange, now, after),
+    onUpdate: () => {},
+    log: () => {},
   })
-  const answers = (slot) => bindingFor(layers.active(), slot)
-  const handler = createGestureHandler(answers, () => {})
-  const { gesture } = createDeckInteraction(handler, state)
+  const { gesture } = deck.connect()
+  const answers = (slot) => bindingFor(deck.active(), slot)
   const slot = { kind: "button", number: 1 }
-  followSessions(
-    { current: () => iterm.sessions, stale: () => iterm.stale, watch: (listener) => (iterm.tell = listener) },
-    (change) => layers.update(change),
-    state,
-  )
   return {
     pressButton1: () => {
       gesture(slot, "pressed")
@@ -79,9 +69,9 @@ function configuredDeck() {
     dialLabels: () => dialNumbers.map((number) => answers({ kind: "dial", number })?.control.label ?? null),
     turnDial4: () => gesture({ kind: "dial", number: 4 }, "turned right"),
     // The strip is null when it shows the meter above each dial
-    shown: () => ({ backlight: backlightOf(layers.active()), strip: stripOf(layers.active()) }),
-    blinking: () => state.current().blinking,
-    power: state.power,
+    shown: () => ({ backlight: backlightOf(deck.active()), strip: stripOf(deck.active()) }),
+    blinking: () => deck.state().blinking,
+    power: deck.own.power,
     pass,
   }
 }

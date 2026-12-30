@@ -1,6 +1,7 @@
 import { everyMinute } from "../clock"
 import { buttonSize, type Drawing, drawings, quietBacklight, segment, touchedDial } from "./deckface"
 import {
+  type ActiveLayer,
   backlightOf,
   type Binding,
   bindingFor,
@@ -17,6 +18,7 @@ import {
   type Showing,
   type Slot,
   slotName,
+  type Surroundings,
 } from "./decklayers"
 import type { Style } from "./gruvbox"
 import type { Level } from "./level"
@@ -41,6 +43,55 @@ export function createDeckInteraction(handler: GestureHandler, state: OwnStateKe
       if (control?.level && gesture.startsWith("turned")) state.turn(control)
     },
     touchStrip: touch,
+  }
+}
+
+interface DeckMeans {
+  surroundings: Surroundings
+  // Called once, with what to tell of each change in the surroundings
+  follow: (onChange: (change: Partial<Surroundings>) => void, state: OwnStateKeeper) => void
+  createState: (onChange: () => void) => OwnStateKeeper
+  // Called at each change in what the layers follow
+  onUpdate: () => void
+  log: (message: string) => void
+}
+
+interface Deck {
+  active: () => ActiveLayer[]
+  // What the layers follow, as they last heard of it
+  state: () => DeckState
+  // The part of the state that the deck works out about itself
+  own: OwnStateKeeper
+  // Takes the gestures of a device that has just been connected, on which nothing is held
+  connect: () => DeckInteraction
+}
+
+// The deck without its device: the layers, kept up with the surroundings and with the hands on the deck
+export function createDeck(listed: Layer[], means: DeckMeans): Deck {
+  const { log } = means
+  const own = means.createState(() => update(own.current()))
+  const layers = createLayers(listed, { ...means.surroundings, ...own.current() })
+  const find = (slot: Slot): Binding | null => bindingFor(layers.active(), slot)
+
+  const logLayers = (): void => {
+    const names = layers.active().map(({ name }) => name)
+    log(`layers ${names.join(", ") || "none"}`)
+  }
+
+  const update = (change: Partial<DeckState>): void => {
+    if (layers.update(change)) logLayers()
+    means.onUpdate()
+  }
+  means.follow(update, own)
+
+  return {
+    active: layers.active,
+    state: layers.state,
+    own,
+    connect: () => {
+      logLayers()
+      return createDeckInteraction(createGestureHandler(find, log), own)
+    },
   }
 }
 
@@ -118,10 +169,6 @@ function createDisplay(): Display {
 
 const log = (message: string): void => console.info(`Deck: ${message}`)
 
-function logLayers(active: Layer[]): void {
-  log(`layers ${active.map(({ name }) => name).join(", ") || "none"}`)
-}
-
 function listenTo(device: HSStreamDeckDevice, { gesture, touchStrip }: DeckInteraction, onTouch: () => void): void {
   const handle = (slot: Slot, made: Gesture): void => {
     gesture(slot, made)
@@ -185,19 +232,16 @@ function followPower(state: OwnStateKeeper): void {
 
 // Gives a Stream Deck Plus the layers' controls, whenever one is connected
 export function startDeck(listed: Layer[]): void {
-  const state = createOwnState(() => update(state.current()))
-  const layers = createLayers(listed, { ...surroundings(), ...state.current() })
   const display = createDisplay()
   let device: HSStreamDeckDevice | null = null
   let style: Style = hs.hostinfo.interfaceStyle()
 
-  const find = (slot: Slot): Binding | null => bindingFor(layers.active(), slot)
   const face = (): Face => ({
-    backlight: backlightOf(layers.active()),
-    drawings: drawings(layers.active(), {
+    backlight: backlightOf(deck.active()),
+    drawings: drawings(deck.active(), {
       style,
       time: new Date(),
-      deck: layers.state(),
+      deck: deck.state(),
       textWidth: display.textWidth,
     }),
   })
@@ -210,33 +254,34 @@ export function startDeck(listed: Layer[]): void {
     show()
   }
 
-  const update = (change: Partial<DeckState>): void => {
-    if (layers.update(change)) logLayers(layers.active())
-    show()
-  }
-  followSurroundings(update, state)
+  const deck = createDeck(listed, {
+    surroundings: surroundings(),
+    follow: followSurroundings,
+    createState: createOwnState,
+    onUpdate: show,
+    log,
+  })
   hs.hostinfo.on("interfaceStyle", () => {
     style = hs.hostinfo.interfaceStyle()
     show()
   })
   hs.power.on("systemDidWake", () => {
-    state.refresh()
+    deck.own.refresh()
     showAfresh()
   })
   everyMinute(show)
-  followPower(state)
+  followPower(deck.own)
   for (const level of levelsShown(listed)) level.watch(show)
 
   followDevice(
     (connected) => {
       device = connected
-      logLayers(layers.active())
-      listenTo(connected, createDeckInteraction(createGestureHandler(find, log), state), show)
+      listenTo(connected, deck.connect(), show)
       showAfresh()
     },
     () => {
       device = null
-      state.forget()
+      deck.own.forget()
     },
   )
 }
