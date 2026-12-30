@@ -16,6 +16,34 @@ export function wordAfter(word: string, { characters: typed, flags, isDelete }: 
   return word + typed
 }
 
+interface Expander {
+  startWord: () => void
+  // The snippet that a key press expands, and how many characters of its key are in the app already, as the press itself
+  // is kept from it. Null when the press expands nothing.
+  press: (key: KeyPress) => { snippet: Snippet; deletions: number } | null
+}
+
+// Follows what is typed, and tells when it is the key of a snippet
+export function createExpander(snippets: Map<string, Snippet>, isExcepted: () => boolean): Expander {
+  let word = ""
+
+  const startWord = (): void => {
+    word = ""
+  }
+
+  return {
+    startWord,
+    press: (key) => {
+      const inApp = word
+      word = wordAfter(inApp, key)
+      const snippet = key.isDelete ? undefined : snippets.get(word)
+      if (!snippet || isExcepted()) return null
+      startWord()
+      return { snippet, deletions: characters(inApp).length }
+    },
+  }
+}
+
 export function collectSnippets(files: { path: string; content: string | null }[]): {
   snippets: Map<string, Snippet>
   problems: string[]
@@ -48,10 +76,6 @@ export function collectSnippets(files: { path: string; content: string | null }[
 
 // Long enough for the app in front to have read the clipboard
 const restoreDelaySeconds = 0.5
-
-let snippets = new Map<string, Snippet>()
-let leftTo: readonly string[] = []
-let word = ""
 
 function clipboardItems(): Record<string, Uint8Array>[] {
   // The dynamic types only repeat the others, under names that no app asks for
@@ -86,30 +110,25 @@ function repeated(count: number, key: string): HSEventTapEvent[] {
   return Array.from({ length: count }, () => keyEvents(key)).flat()
 }
 
-function onEvent(event: HSEventTapEvent): boolean | [boolean, HSEventTapEvent[]] {
+function onEvent(event: HSEventTapEvent, { startWord, press }: Expander): boolean | [boolean, HSEventTapEvent[]] {
   try {
     if (event.name !== "keyDown") {
-      word = ""
+      startWord()
       return hs.eventtap.emit
     }
 
     const isDelete = event.keyCode === hs.keycodes.map.delete
-    word = wordAfter(word, { characters: event.characters, flags: event.flags, isDelete })
-    const snippet = isDelete ? undefined : snippets.get(word)
-    if (!snippet || leftTo.includes(hs.application.frontmost()?.bundleID ?? "")) return hs.eventtap.emit
+    const expansion = press({ characters: event.characters, flags: event.flags, isDelete })
+    if (!expansion) return hs.eventtap.emit
 
-    word = ""
-    const events = [
-      ...repeated(snippet.deletions, "delete"),
-      ...keyEvents("v", ["cmd"]),
-      ...repeated(snippet.left, "left"),
-    ]
+    const { snippet, deletions } = expansion
+    const events = [...repeated(deletions, "delete"), ...keyEvents("v", ["cmd"]), ...repeated(snippet.left, "left")]
     clipboard.lend(snippet.text)
     // Events returned from here reach the app ahead of the next key typed, which events sent any other way may not
     return [hs.eventtap.consume, events]
   } catch (error) {
     console.error(`Typer: a snippet was not expanded: ${error}`)
-    word = ""
+    startWord()
     return hs.eventtap.emit
   }
 }
@@ -125,20 +144,19 @@ function readSnippets(directory: string): { path: string; content: string | null
 // Replaces the key of a snippet with its text as soon as it is typed, in every app but those given. The snippets are
 // the plain ones among the yasnippet files in the directory, read once.
 export function startTyper({ directory, except }: { directory: string; except: App[] }): void {
-  const collected = collectSnippets(readSnippets(directory))
-  snippets = collected.snippets
-  leftTo = except.map(({ bundleID }) => bundleID)
+  const { snippets, problems } = collectSnippets(readSnippets(directory))
+  const excepted = except.map(({ bundleID }) => bundleID)
+  const expander = createExpander(snippets, () => excepted.includes(hs.application.frontmost()?.bundleID ?? ""))
 
   const { keyDown, leftMouseDown, rightMouseDown, otherMouseDown } = hs.eventtap.eventTypes
   const types = [keyDown, leftMouseDown, rightMouseDown, otherMouseDown].filter((type) => type !== undefined)
-  if (!hs.eventtap.addWatcher(types, onEvent)?.start().isEnabled()) throw new Error("could not watch the keyboard")
-  hs.application.on("didActivate", () => {
-    word = ""
-  })
+  const watcher = hs.eventtap.addWatcher(types, (event) => onEvent(event, expander))
+  if (!watcher?.start().isEnabled()) throw new Error("could not watch the keyboard")
+  hs.application.on("didActivate", expander.startWord)
 
   // The delay that puts the clipboard back doesn't outlive the config
   hs.onShutdown = () => clipboard.end()
 
   console.log(`Typer: ${snippets.size} snippets (${[...snippets.keys()].join(", ")})`)
-  for (const problem of collected.problems) console.log(`Typer: left out ${problem}`)
+  for (const problem of problems) console.log(`Typer: left out ${problem}`)
 }

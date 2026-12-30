@@ -15,8 +15,6 @@ Remove resolved items in the same commit that resolves them.
 
 ## Snippets
 
-- Separate the decision to expand a snippet from the event tap so it can be tested with a sequence of key presses, including in an excluded app.
-- Check how many characters to delete when the last key event supplies several characters or completes a combining sequence. The text already in the app can differ from the whole key minus one character. Keep the limit of 1,000 events.
 - Expand snippets with fields or Lisp through Emacs: a small frame opens on the snippet, and what it holds when the last field is left is pasted into the app that was in front. A blocking `emacsclient` on a temporary file can carry it, without emacs-everywhere: it exits with status 0 when the snippet is finished, and 1 when it is aborted with `server-edit-abort`.
 
 ## Clipboard history

@@ -1,8 +1,6 @@
 export interface Snippet {
   key: string
   text: string
-  // How many characters the key has put in the app by the time its last one is caught
-  deletions: number
   // How many characters before the end of the text the cursor goes
   left: number
 }
@@ -76,9 +74,10 @@ export function parseSnippet(path: string, content: string): Snippet | Unusable 
   if (!expansion) return { key, problem: "it has fields or Lisp, which needs Emacs" }
   const { text, left } = expansion
   if (!text) return { key, problem: "it has no text" }
-  const deletions = characters(key).length - 1
+  // Counted without the last code point, which can be an accent on a letter that is deleted too
+  const mostDeletions = characters(key.replace(/.$/u, "")).length
   // A press and a release for each deletion, for cmd+v and for each move to the left
-  const events = 2 * (deletions + 1 + left)
+  const events = 2 * (mostDeletions + 1 + left)
   if (events > maxEvents) return { key, problem: `it needs ${events} events, over the limit of ${maxEvents}` }
-  return { key, text, deletions, left }
+  return { key, text, left }
 }

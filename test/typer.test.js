@@ -2,7 +2,7 @@
 
 const test = require("node:test")
 const assert = require("node:assert/strict")
-const { wordAfter, collectSnippets } = require("../out/src/snippets/typer")
+const { wordAfter, collectSnippets, createExpander } = require("../out/src/snippets/typer")
 
 const press = (characters, flags = []) => ({ characters, flags, isDelete: false })
 const erase = (flags = []) => ({ characters: "\u007f", flags, isDelete: true })
@@ -42,6 +42,63 @@ test("a shortcut starts a new word, as does deleting by the word or line", () =>
 test("a key that types nothing starts a new word", () => {
   assert.equal(wordOf(...typing("em"), press(null)), "")
   assert.equal(wordOf(...typing("em"), press("")), "")
+})
+
+// What each press expands, as the text and the number of characters deleted for it
+function expansions(files, presses, isExcepted = () => false) {
+  const { snippets } = collectSnippets(Object.entries(files).map(([path, content]) => ({ path, content })))
+  const expander = createExpander(snippets, isExcepted)
+  return presses.map((key) => {
+    const expansion = key === click ? expander.startWord() : expander.press(key)
+    return expansion ? [expansion.snippet.text, expansion.deletions] : null
+  })
+}
+const click = Symbol("click")
+const email = { eml: "me@example.com" }
+const emailed = ["me@example.com", 2]
+
+test("a snippet expands on the last character of its key, and deletes those before it", () => {
+  assert.deepEqual(expansions(email, typing("eml")), [null, null, emailed])
+  assert.deepEqual(expansions({ k: "text" }, typing("k")), [["text", 0]])
+  assert.deepEqual(expansions({ "👍🏽x": "text" }, typing("👍🏽x")).at(-1), ["text", 1])
+})
+
+test("only the characters in the app are deleted when the last key press supplies several", () => {
+  assert.deepEqual(expansions(email, [press("eml")]), [["me@example.com", 0]])
+  assert.deepEqual(expansions(email, [press("e"), press("ml")]).at(-1), ["me@example.com", 1])
+})
+
+test("a letter that is in the app without its accent is deleted too", () => {
+  assert.deepEqual(expansions({ "cafe\u0301": "coffee" }, typing("cafe\u0301")).at(-1), ["coffee", 4])
+})
+
+test("a snippet expands again when its key is typed again", () => {
+  assert.deepEqual(expansions(email, typing("emleml")), [null, null, emailed, null, null, emailed])
+})
+
+test("a snippet expands only when its key is the whole word", () => {
+  assert.deepEqual(expansions(email, typing("xeml")), [null, null, null, null])
+  assert.deepEqual(expansions(email, typing("x eml")).at(-1), emailed)
+})
+
+test("a click in the middle of a key starts a new word", () => {
+  assert.deepEqual(expansions(email, [...typing("em"), click, ...typing("l")]).at(-1), null)
+  assert.deepEqual(expansions(email, [...typing("x"), click, ...typing("eml")]).at(-1), emailed)
+})
+
+test("a key that is left after a deletion does not expand, and one that is corrected does", () => {
+  assert.deepEqual(expansions(email, [...typing("em"), press("lx"), erase()]).at(-1), null)
+  assert.deepEqual(expansions(email, [...typing("emk"), erase(), press("l")]).at(-1), emailed)
+})
+
+test("nothing expands in an excepted app, which is asked for only once a key is typed", () => {
+  let asked = 0
+  const isExcepted = () => {
+    asked += 1
+    return true
+  }
+  assert.deepEqual(expansions(email, typing("some eml"), isExcepted).filter(Boolean), [])
+  assert.equal(asked, 1)
 })
 
 test("snippets are found by key, and the files that cannot be used are listed", () => {

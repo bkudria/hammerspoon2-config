@@ -11,7 +11,6 @@ test("a snippet has the key and the text of its file", () => {
   assert.deepEqual(parsed("me@example.com", "# key: eml\n"), {
     key: "eml",
     text: "me@example.com",
-    deletions: 2,
     left: 0,
   })
 })
@@ -23,7 +22,7 @@ test("a snippet with an empty key, or none, goes by the name of its file", () =>
 })
 
 test("a file with no header is all text", () => {
-  assert.deepEqual(parseSnippet("sig", "Regards"), { key: "sig", text: "Regards", deletions: 2, left: 0 })
+  assert.deepEqual(parseSnippet("sig", "Regards"), { key: "sig", text: "Regards", left: 0 })
 })
 
 test("line breaks around the text are dropped, and those inside it are kept", () => {
@@ -32,20 +31,14 @@ test("line breaks around the text are dropped, and those inside it are kept", ()
 
 test("Windows line endings are read as plain line breaks", () => {
   const content = file("one\n\ntwo$0\n\n").replaceAll("\n", "\r\n")
-  assert.deepEqual(parseSnippet("file-name", content), { key: "k", text: "one\n\ntwo", deletions: 0, left: 0 })
+  assert.deepEqual(parseSnippet("file-name", content), { key: "k", text: "one\n\ntwo", left: 0 })
 })
 
 test("$0 says how far from the end the cursor goes, counted in characters as they are seen", () => {
-  assert.deepEqual(parsed("[$0]()"), { key: "k", text: "[]()", deletions: 0, left: 3 })
-  assert.deepEqual(parsed("a${0}b"), { key: "k", text: "ab", deletions: 0, left: 1 })
+  assert.deepEqual(parsed("[$0]()"), { key: "k", text: "[]()", left: 3 })
+  assert.deepEqual(parsed("a${0}b"), { key: "k", text: "ab", left: 1 })
   assert.equal(parsed("$0 👍🏽é").left, 3)
   assert.equal(parsed("done$0").left, 0)
-})
-
-test("the characters to delete leave out the last one of the key, which never arrives", () => {
-  assert.equal(parsed("text", "# key: eml\n").deletions, 2)
-  assert.equal(parsed("text", "# key: 👍🏽x\n").deletions, 1)
-  assert.equal(parsed("text", "# key: x\n").deletions, 0)
 })
 
 test("a snippet is turned down when its key presses and releases come to more than 1000 events", () => {
@@ -57,8 +50,14 @@ test("a snippet is turned down when its key presses and releases come to more th
   assert.equal(parsed("a".repeat(5000)).left, 0)
 })
 
+test("a key that ends in an accent counts its last letter among the characters to delete", () => {
+  const accented = "# key: cafe\u0301\n"
+  assert.equal(parsed(`$0${"a".repeat(495)}`, accented).left, 495)
+  assert.match(parsed(`$0${"a".repeat(496)}`, accented).problem, /1002 events/)
+})
+
 test("an escaped character stands for itself", () => {
-  assert.deepEqual(parsed("\\{\\$0\\} \\`x\\` \\\\ \\n"), { key: "k", text: "{$0} `x` \\ \\n", deletions: 0, left: 0 })
+  assert.deepEqual(parsed("\\{\\$0\\} \\`x\\` \\\\ \\n"), { key: "k", text: "{$0} `x` \\ \\n", left: 0 })
 })
 
 test("a dollar sign that starts no field stands for itself", () => {
