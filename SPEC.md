@@ -110,7 +110,7 @@ The cloak is a black cover over one screen, the OLED, named by its `uuid`.
 
 ## The remote
 
-- Another program passes on a button by calling the global `remoteButton` with the button's name. A name that is not a button is logged as an error.
+- Another program passes on a button by posting the distributed notification `hammerspoon2-config.remote`, with the button's name as `button` in its information. A name that is not a button is logged as an error.
 - A running app that takes a button whichever app is in front gets it first. After it comes the app in front, and then the button's default. The default applies only in apps that this config lists.
 
 ## BetterTouchTool

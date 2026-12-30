@@ -1,5 +1,5 @@
-import type { RemoteButton } from "../remote"
-import { runCommand } from "./actions"
+import { type RemoteButton, remoteNotification } from "../remote"
+import { postNotification } from "./actions"
 import type { Trigger } from "./preset"
 import { trigger } from "./triggers"
 
@@ -19,9 +19,9 @@ const triggerTypes: Record<RemoteButton, number> = {
   power: 355,
 }
 
-export const remoteTriggers: Trigger[] = Object.entries(triggerTypes).map(([name, type]) =>
+export const remoteTriggers: Trigger[] = Object.entries(triggerTypes).map(([button, type]) =>
   trigger("SiriRemote", type, {
     BTTEnabled: 0,
-    BTTActionsToExecute: [runCommand(`printf '%s\\n' 'remoteButton("${name}")' | /opt/homebrew/bin/hs2 --no-prompt`)],
+    BTTActionsToExecute: [postNotification(remoteNotification, { button })],
   }),
 )

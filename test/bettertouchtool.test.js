@@ -7,7 +7,7 @@ const { sendKeys } = require("../out/src/bettertouchtool/actions")
 const { presetOf, presetProblems } = require("../out/src/bettertouchtool/preset")
 const { remoteTriggers } = require("../out/src/bettertouchtool/remotetriggers")
 const { scroll } = require("../out/src/bettertouchtool/triggers")
-const { buttonPress } = require("../out/src/remote")
+const { buttonPress, remoteNotification } = require("../out/src/remote")
 const { createTestClock } = require("./support/test-clock")
 
 const settled = () => new Promise(setImmediate)
@@ -35,19 +35,21 @@ function exportOf({ BTTPresetName, BTTPresetContent: [app] }) {
   }
 }
 
-test("each of the remote's triggers passes on a button that the config knows, through hs2", () => {
-  const names = remoteTriggers.map((trigger) => {
-    const [{ BTTTerminalCommand: command }] = trigger.BTTActionsToExecute
-    return command.match(/^printf '%s\\n' 'remoteButton\("(\w+)"\)' \| \/opt\/homebrew\/bin\/hs2 --no-prompt$/)?.[1]
-  })
+const buttonOf = (trigger) => JSON.parse(trigger.BTTActionsToExecute[0].BTTActionUserInfo).button
+
+test("each of the remote's triggers posts the notification that the config listens for, with a button that it knows", () => {
+  for (const { BTTActionsToExecute: actions } of remoteTriggers) {
+    assert.equal(actions.length, 1)
+    assert.equal(actions[0].BTTPredefinedActionType, 136)
+    assert.equal(actions[0].BTTPostDistributedNotificationName, remoteNotification)
+  }
+  const names = remoteTriggers.map(buttonOf)
   assert.equal(new Set(names).size, 12)
   for (const name of names) assert.equal(buttonPress(null, name).error, undefined, name)
 })
 
 test("the triggers are for the remote's own buttons, as BetterTouchTool numbers them", () => {
-  const typeOf = (name) =>
-    remoteTriggers.find((trigger) => trigger.BTTActionsToExecute[0].BTTTerminalCommand.includes(`"${name}"`))
-      .BTTTriggerType
+  const typeOf = (name) => remoteTriggers.find((trigger) => buttonOf(trigger) === name).BTTTriggerType
   const names = ["plus", "minus", "microphone", "playpause", "screen", "back"]
   assert.deepEqual(names.map(typeOf), [320, 321, 322, 323, 324, 325])
   assert.deepEqual(["tapleft", "tapright", "tapup", "tapdown"].map(typeOf), [343, 344, 345, 346])
@@ -73,7 +75,7 @@ test("a preset that BetterTouchTool has filled in and put in another order has n
 test("a trigger that is missing, differs or was not asked for is a problem", () => {
   const exported = exportOf(preset)
   const [missing, changed] = triggersOf(exported)
-  changed.BTTActionsToExecute[0].BTTTerminalCommand = "true"
+  changed.BTTActionsToExecute[0].BTTActionUserInfo = "{}"
   triggersOf(exported).splice(0, 1)
   triggersOf(exported).push({ BTTUUID: "extra" })
   assert.deepEqual(presetProblems(preset, exported), [

@@ -1,12 +1,9 @@
 import type { App } from "./app"
 import { apps, appForBundleID } from "./apps"
-import { reportError } from "./report"
 import { stroke } from "./keystrokes"
 
-declare global {
-  // What the remote's buttons call, through hs2. A global keeps where this file is out of their commands.
-  var remoteButton: (name: string) => void
-}
+// What another program posts for each press, with the button's name as `button`
+export const remoteNotification = "hammerspoon2-config.remote"
 
 const buttonNames = [
   "tapup",
@@ -55,31 +52,16 @@ export function buttonPress(
   return press ? { press } : {}
 }
 
-// An error thrown through hs2 goes back to its caller, and never reaches the console
-export function runButton(
-  name: string,
-  press: () => void,
-  reportFailure: (message: string) => void = reportError,
-): void {
-  try {
-    press()
-  } catch (error) {
-    reportFailure(`The remote's ${name} button failed: ${error}`)
-  }
-}
-
 function pressButton(name: string): void {
-  runButton(name, () => {
-    const { press, error } = buttonPress(
-      hs.application.frontmost()?.bundleID ?? null,
-      name,
-      (bundleID) => hs.application.matchingBundleID(bundleID) !== null,
-    )
-    if (error) console.error(error)
-    press?.()
-  })
+  const { press, error } = buttonPress(
+    hs.application.frontmost()?.bundleID ?? null,
+    name,
+    (bundleID) => hs.application.matchingBundleID(bundleID) !== null,
+  )
+  if (error) console.error(error)
+  press?.()
 }
 
 export function startRemote(): void {
-  globalThis.remoteButton = pressButton
+  hs.distributednotifications.on(remoteNotification, (_sender, { button }) => pressButton(`${button}`))
 }

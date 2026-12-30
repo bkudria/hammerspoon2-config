@@ -15,6 +15,7 @@
 ## Callbacks
 
 - An exception in a timer's callback is logged as "JavaScript Exception: …" and "Stack trace: …", and nothing shows on screen. A hotkey's callback should do the same, and the hotkey stays bound _(source)_.
+- An exception in a listener of `hs.distributednotifications` is logged the same way.
 - **`continueOnError` appears to make no difference.** `hs.timer.create` and `doAt` document it as what keeps a timer running after its callback throws, but a `doEvery` timer, which can't set it, keeps firing anyway.
 - When the callback of an event tap throws, the event is passed on _(source)_.
 - A rejected promise that nobody handles is logged as "Unhandled Promise rejection: …", so a search for "JavaScript Exception" misses it.

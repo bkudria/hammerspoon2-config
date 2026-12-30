@@ -2,7 +2,7 @@
 
 const test = require("node:test")
 const assert = require("node:assert/strict")
-const { buttonPress, runButton } = require("../out/src/remote")
+const { buttonPress } = require("../out/src/remote")
 
 const { arrowPress } = require("../out/src/arrows")
 const { apps } = require("../out/src/apps")
@@ -124,28 +124,4 @@ test("a name that is not a button is an error, whichever app is in front", () =>
 
 test("a name that every object has is not a button either", () => {
   assert.deepEqual(buttonPress(chrome, "toString"), { error: "The remote has no button named toString" })
-})
-
-test("a press that throws is reported with the name of its button, and does not throw", () => {
-  const reports = []
-  runButton(
-    "playpause",
-    () => {
-      throw new Error("no such key")
-    },
-    (message) => reports.push(message),
-  )
-  assert.deepEqual(reports, ["The remote's playpause button failed: Error: no such key"])
-})
-
-test("a press that works reports nothing", () => {
-  const reports = []
-  let pressed = 0
-  runButton(
-    "playpause",
-    () => pressed++,
-    (message) => reports.push(message),
-  )
-  assert.equal(pressed, 1)
-  assert.deepEqual(reports, [])
 })

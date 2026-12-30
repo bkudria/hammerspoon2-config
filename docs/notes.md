@@ -43,6 +43,8 @@ Seen with BetterTouchTool 6.1239, through AppleScript.
 - **`export_preset` can answer a few milliseconds before the file is there.**
 - `get_triggers` can leave triggers out without a word, such as those of a Siri Remote. `get_trigger` with the ID finds them, and `export_preset` has them all.
 - No command deletes a preset.
+- **Its action "Post Distributed Notification" (136) is the fastest way from it to Hammerspoon 2.** From starting the action to the callback, the median was 4 milliseconds. A background command (137) that runs `hs2` took 36, one that runs `open -g` on a `hammerspoon2://` address 109, and the action "Open URL" (59) on that address 154.
+- `BTTActionUserInfo` reaches the listener as the notification's `userInfo` when it is an object written as JSON. Other text leaves `userInfo` empty.
 - `BTTTriggerConditionsData` is an `NSPredicate` archived with `NSKeyedArchiver`, in base64. `BTTTriggerConditionsFormatReadOnly` beside it is the same condition as text, which `NSPredicate` can parse.
 
 ## iTerm2
