@@ -1,7 +1,7 @@
 import { type Clip, clipRow, type Rich, richToKeep, type SourceApp } from "./clips"
-import { createCopies } from "./copies"
+import { type Copies, createCopies } from "./copies"
 import { type History, openHistory, randomBytesToOpen, type Reading, statsText } from "./history"
-import { createUnlocked } from "./unlocked"
+import { createUnlocked, type Unlocked } from "./unlocked"
 import { drawFrom, fromHex, toHex } from "./vault"
 
 const directory = "~/Library/Application Support/hammerspoon2-config"
@@ -12,30 +12,6 @@ const richLimit = 1_000_000
 // Long enough for the app in front to have the keyboard back once the chooser has closed
 const pasteDelaySeconds = 0.1
 
-let history: History | null = null
-let unlocked: ReturnType<typeof createUnlocked> | null = null
-
-const copies = createCopies({
-  clipboard: {
-    changeCount: () => hs.pasteboard.changeCount,
-    types: () => hs.pasteboard.types(),
-    readText: () => hs.pasteboard.readString(),
-    readRich: () => richToKeep(hs.pasteboard.readHTML(), hs.pasteboard.readRTF(), richLimit),
-    write,
-  },
-  appInFront,
-  now: Date.now,
-  record: (clip, rich) => {
-    const recorded = history?.record(clip, rich)
-    if (recorded) unlocked?.add(recorded)
-  },
-  paste: {
-    seconds: pasteDelaySeconds,
-    send: () => hs.eventtap.keyStroke(["cmd"], "v"),
-    skip: () => console.log("Clipboard history: a clip was not pasted, as something else was copied first"),
-  },
-})
-
 function appInFront(): SourceApp | undefined {
   const app = hs.application.frontmost()
   return app?.bundleID ? { id: app.bundleID, name: app.name ?? app.bundleID } : undefined
@@ -43,39 +19,6 @@ function appInFront(): SourceApp | undefined {
 
 function keepPrivateKey(name: string, key: Uint8Array): void {
   hs.keychain.set(keychainService, name, toHex(key), { label: "Clipboard history", requireUserPresence: true })
-}
-
-async function openAndRecord(): Promise<void> {
-  const { stdout } = await hs.task.runAsync("/usr/bin/openssl", ["rand", "-hex", String(randomBytesToOpen)])
-  if (!hs.fs.mkdir(directory)) throw new Error(`Could not make ${directory}`)
-  history = openHistory(`${directory}/clips.sqlite`, drawFrom(fromHex(stdout.trim())), keepPrivateKey)
-
-  hs.pasteboard.on("change", (changeCount) => {
-    try {
-      copies.changed(changeCount)
-    } catch (error) {
-      console.error(`Clipboard history: a copy was not recorded: ${error}`)
-    }
-  })
-  console.log(`Clipboard history: recording, with ${statsText(history.stats())}`)
-}
-
-// Records each text that is copied, unless its app marked it as private. Once unlocked, the history stays so until it
-// has gone unused for the minutes given, or the Mac locks, sleeps or changes user. Ready once it is recording.
-export function startClipboardHistory({ unlockedMinutes }: { unlockedMinutes: number }): Promise<void> {
-  unlocked = createUnlocked({
-    seconds: unlockedMinutes * 60,
-    askForKey: async () => privateKeyOf(opened()),
-    read: (key) => readAll(opened(), key),
-    show: showChooser,
-    now: Date.now,
-    onLock: copies.cancelPaste,
-  })
-  const { lock } = unlocked
-  hs.power.on("screensDidLock", lock)
-  hs.power.on("systemWillSleep", lock)
-  hs.power.on("sessionDidResignActive", lock)
-  return openAndRecord()
 }
 
 function write({ text }: Clip, rich: Rich | null): boolean {
@@ -87,39 +30,11 @@ function write({ text }: Clip, rich: Rich | null): boolean {
   })
 }
 
-function paste(clip: Clip, formatted: boolean): void {
-  const rich = formatted ? (unlocked?.richOf(clip) ?? null) : null
-  if (formatted && clip.rich && !rich) console.error("Clipboard history: a clip's formatting could not be read")
-  copies.paste(clip, rich)
-}
-
 const icons = new Map<string, HSImage | null>()
 
 function iconOf(app: SourceApp): HSImage | undefined {
   if (!icons.has(app.id)) icons.set(app.id, HSImage.fromAppBundle(app.id))
   return icons.get(app.id) ?? undefined
-}
-
-function showChooser(onHide: () => void): HSChooser {
-  const shown = hs.chooser.create()
-  shown.placeholder = "Search the clipboard history"
-  shown.querySize = 26
-  shown.textSize = 18
-  shown.subTextSize = 14
-  shown.setChoices((query) =>
-    (unlocked?.search(query, rowsShown) ?? []).map((clip) => ({
-      ...clipRow(clip),
-      image: clip.app && iconOf(clip.app),
-    })),
-  )
-  shown.onQueryChange = () => unlocked?.used()
-  shown.onSelect = (row) => {
-    // The rows outlive a lock until the chooser is gone
-    if (row && unlocked?.used()) paste(row.clip, hs.eventtap.currentModifiers().includes("shift"))
-  }
-  shown.onHide = onHide
-  shown.show()
-  return shown
 }
 
 // The private key, or null when the user cancels
@@ -140,12 +55,98 @@ function readAll(from: History, privateKey: Uint8Array): Reading {
   return reading
 }
 
-function opened(): History {
-  if (!history) throw new Error("the clipboard history is not open")
-  return history
+function showChooser(unlocked: Unlocked, paste: Copies["paste"], onHide: () => void): HSChooser {
+  const pasteClip = (clip: Clip, formatted: boolean): void => {
+    const rich = formatted ? unlocked.richOf(clip) : null
+    if (formatted && clip.rich && !rich) console.error("Clipboard history: a clip's formatting could not be read")
+    paste(clip, rich)
+  }
+
+  const shown = hs.chooser.create()
+  shown.placeholder = "Search the clipboard history"
+  shown.querySize = 26
+  shown.textSize = 18
+  shown.subTextSize = 14
+  shown.setChoices((query) =>
+    unlocked.search(query, rowsShown).map((clip) => ({
+      ...clipRow(clip),
+      image: clip.app && iconOf(clip.app),
+    })),
+  )
+  shown.onQueryChange = () => unlocked.used()
+  shown.onSelect = (row) => {
+    // The rows outlive a lock until the chooser is gone
+    if (row && unlocked.used()) pasteClip(row.clip, hs.eventtap.currentModifiers().includes("shift"))
+  }
+  shown.onHide = onHide
+  shown.show()
+  return shown
+}
+
+async function openDatabase(): Promise<History> {
+  const { stdout } = await hs.task.runAsync("/usr/bin/openssl", ["rand", "-hex", String(randomBytesToOpen)])
+  if (!hs.fs.mkdir(directory)) throw new Error(`Could not make ${directory}`)
+  return openHistory(`${directory}/clips.sqlite`, drawFrom(fromHex(stdout.trim())), keepPrivateKey)
+}
+
+// What records copies in the history, and what shows them while it is unlocked
+function partsOf(history: History, unlockedSeconds: number): { copies: Copies; unlocked: Unlocked } {
+  const copies = createCopies({
+    clipboard: {
+      changeCount: () => hs.pasteboard.changeCount,
+      types: () => hs.pasteboard.types(),
+      readText: () => hs.pasteboard.readString(),
+      readRich: () => richToKeep(hs.pasteboard.readHTML(), hs.pasteboard.readRTF(), richLimit),
+      write,
+    },
+    appInFront,
+    now: Date.now,
+    record: (clip, rich) => {
+      const recorded = history.record(clip, rich)
+      if (recorded) unlocked.add(recorded)
+    },
+    paste: {
+      seconds: pasteDelaySeconds,
+      send: () => hs.eventtap.keyStroke(["cmd"], "v"),
+      skip: () => console.log("Clipboard history: a clip was not pasted, as something else was copied first"),
+    },
+  })
+  const unlocked: Unlocked = createUnlocked({
+    seconds: unlockedSeconds,
+    askForKey: () => privateKeyOf(history),
+    read: (key) => readAll(history, key),
+    show: (onHide) => showChooser(unlocked, copies.paste, onHide),
+    now: Date.now,
+    onLock: copies.cancelPaste,
+  })
+  return { copies, unlocked }
+}
+
+// Null until the history is open
+let toggle: Unlocked["toggle"] | null = null
+
+// Records each text that is copied, unless its app marked it as private. Once unlocked, the history stays so until it
+// has gone unused for the minutes given, or the Mac locks, sleeps or changes user. Ready once it is recording.
+export async function startClipboardHistory({ unlockedMinutes }: { unlockedMinutes: number }): Promise<void> {
+  const history = await openDatabase()
+  const { copies, unlocked } = partsOf(history, unlockedMinutes * 60)
+
+  hs.power.on("screensDidLock", unlocked.lock)
+  hs.power.on("systemWillSleep", unlocked.lock)
+  hs.power.on("sessionDidResignActive", unlocked.lock)
+  hs.pasteboard.on("change", (changeCount) => {
+    try {
+      copies.changed(changeCount)
+    } catch (error) {
+      console.error(`Clipboard history: a copy was not recorded: ${error}`)
+    }
+  })
+  toggle = unlocked.toggle
+  console.log(`Clipboard history: recording, with ${statsText(history.stats())}`)
 }
 
 // Shows the history to search and paste from, after Touch ID when it is locked. Closes it when it is open.
 export async function toggleClipboardHistory(): Promise<void> {
-  await unlocked?.toggle()
+  if (!toggle) throw new Error("the clipboard history is not open")
+  await toggle()
 }

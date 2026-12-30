@@ -21,7 +21,7 @@ interface Means {
   paste: Omit<Parameters<typeof createPaste>[0], "changeCount">
 }
 
-interface Copies {
+export interface Copies {
   // Takes in a change to the clipboard, and records what was copied unless it is private
   changed: (changeCount: number) => void
   // Puts a clip on the clipboard, and pastes it after the delay

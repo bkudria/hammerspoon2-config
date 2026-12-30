@@ -17,7 +17,6 @@ Remove resolved items in the same commit that resolves them.
 The history holds text and its formatting. What it could do next:
 
 - Check whether the intended window has focus when the delayed paste is sent. Try switching windows as the chooser closes and allowing focus to return slowly. If the destination has changed, consider skipping the paste, logging why and leaving the clip on the clipboard.
-- Construct the clipboard components together once the database opens. Keep their references local, replace the nullable globals and `opened()` checks, and give the Hyper key a single toggle that handles startup and failure.
 - Delete a clip from the chooser, for a secret that was recorded by mistake.
 - Search by the app that a clip was copied from. It is recorded and shown.
 

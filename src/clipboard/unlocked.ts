@@ -2,7 +2,7 @@ import { type After, createDelay } from "../delay"
 import { type Clip, type ClipIndex, createClipIndex, type Rich } from "./clips"
 import type { Reading } from "./history"
 
-interface Unlocked {
+export interface Unlocked {
   // Opens the chooser, after asking for the key when the history is locked. Closes it when it is open.
   toggle: () => Promise<void>
   // Forgets the decrypted clips, closes the chooser that shows them, and gives up an unlock that waits for its key
