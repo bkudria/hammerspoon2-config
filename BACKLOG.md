@@ -4,10 +4,6 @@ What to consider next, one item at a time. Each item is to be considered anew: i
 
 Remove resolved items in the same commit that resolves them.
 
-## Tests
-
-- Consider running the tests against the build the pre-commit hook already makes. Weigh the time on each commit against catching failures like the session ordering change before CI.
-
 ## Snippets
 
 - Expand snippets with fields or Lisp through Emacs: a small frame opens on the snippet, and what it holds when the last field is left is pasted into the app that was in front. A blocking `emacsclient` on a temporary file can carry it, without emacs-everywhere: it exits with status 0 when the snippet is finished, and 1 when it is aborted with `server-edit-abort`.
