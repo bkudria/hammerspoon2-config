@@ -7,8 +7,14 @@ export function timeText(moment: Date): string {
   return `${twoDigits(moment.getHours())}:${twoDigits(moment.getMinutes())}`
 }
 
-export function shortTimeText(moment: Date): string {
-  return `${moment.getHours()}:${twoDigits(moment.getMinutes())}`
+interface TwelveHourTime {
+  digits: string
+  half: "am" | "pm"
+}
+
+export function twelveHourTime(moment: Date): TwelveHourTime {
+  const hours = moment.getHours()
+  return { digits: `${hours % 12 || 12}:${twoDigits(moment.getMinutes())}`, half: hours < 12 ? "am" : "pm" }
 }
 
 const weekday = new Intl.DateTimeFormat("en-US", { weekday: "long" })

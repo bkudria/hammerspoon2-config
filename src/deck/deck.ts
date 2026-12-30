@@ -14,6 +14,7 @@ import {
   type Gesture,
   type GestureHandler,
   type Layer,
+  type Showing,
   type Slot,
   slotName,
 } from "./decklayers"
@@ -76,6 +77,7 @@ interface Display {
   show: (device: HSStreamDeckDevice, face: Face) => void
   // Has the next face sent whole
   forget: () => void
+  textWidth: Showing["textWidth"]
 }
 
 // Sends a deck only what has changed since the last face it was sent
@@ -108,6 +110,11 @@ function createDisplay(): Display {
     forget: () => {
       shownBacklight = null
       shown.clear()
+    },
+    textWidth: (font, text) => {
+      const measured = canvases.dial.minimumTextSize(font, text)
+      if (!("w" in measured)) throw new Error(`Could not measure "${text}" at ${font.textSize} points`)
+      return measured.w
     },
   }
 }
@@ -194,6 +201,7 @@ export function startDeck(listed: Layer[]): void {
       style,
       time: new Date(),
       deck: layers.state(),
+      textWidth: display.textWidth,
     }),
   })
   const show = soon(

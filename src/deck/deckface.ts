@@ -11,7 +11,7 @@ import {
   type Strip,
   stripOf,
 } from "./decklayers"
-import { fullDateText, shortTimeText } from "../clock"
+import { fullDateText, twelveHourTime } from "../clock"
 import { gruvbox, type Palette, type Style } from "./gruvbox"
 import { type IconName, iconElements } from "./icons"
 import type { Reading } from "./level"
@@ -154,25 +154,36 @@ export const turningMeter: Strip = ({ deck, style }) => meterOn(deck.turning, wh
 export const blank: Strip = () => [block("#000000")]
 
 const clockFont = "HoeflerText-Regular"
+const digitsFont = { textFont: clockFont, textSize: 80 }
+const halfGap = 6
 
-export const clock: Strip = ({ time, style }) => {
+export const clock: Strip = ({ time, style, textWidth }) => {
   const palette = gruvbox[style]
   const text = { type: "text", textFont: clockFont, textColor: { hex: palette.text } } as const
+  const { digits, half } = twelveHourTime(time)
+  const left = 24
   return [
     block(palette.background),
     {
       ...text,
-      text: shortTimeText(time),
-      textSize: 80,
+      ...digitsFont,
+      text: digits,
       textAlignment: "left",
-      frame: { x: 24, y: 0, w: 230, h: 100 },
+      frame: { x: left, y: 0, w: 230, h: 100 },
+    },
+    {
+      ...text,
+      text: half,
+      textSize: 30,
+      textAlignment: "left",
+      frame: { x: left + textWidth(digitsFont, digits) + halfGap, y: 46.5, w: 44, h: 40 },
     },
     {
       ...text,
       text: fullDateText(time),
-      textSize: 34,
+      textSize: 38,
       textAlignment: "right",
-      frame: { x: 264, y: 30, w: 512, h: 50 },
+      frame: { x: 268, y: 39.5, w: 508, h: 50 },
     },
   ]
 }

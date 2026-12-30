@@ -63,11 +63,14 @@ export const dialNumbers = [1, 2, 3, 4] as const
 export type ButtonNumber = (typeof buttonNumbers)[number]
 export type DialNumber = (typeof dialNumbers)[number]
 
+type Font = Required<Pick<HSCanvasElement, "textFont" | "textSize">>
+
 // What a picture is drawn from
 export interface Showing {
   style: Style
   time: Date
   deck: DeckState
+  textWidth: (font: Font, text: string) => number
 }
 
 // Gives the picture of the whole strip, 800 by 100, with each element placed by a frame

@@ -5,7 +5,7 @@ const assert = require("node:assert/strict")
 const {
   timeText,
   dateText,
-  shortTimeText,
+  twelveHourTime,
   fullDateText,
   nextFullHour,
   hourToShow,
@@ -27,11 +27,15 @@ test("the date is the weekday over the month and a two-digit day", () => {
   assert.equal(dateText(on(2026, 1, 5)), "Monday\nJanuary 05")
 })
 
-test("the short time has no leading zero in its hours, and still counts them to 24", () => {
-  assert.equal(shortTimeText(at(8, 14)), "8:14")
-  assert.equal(shortTimeText(at(9, 5)), "9:05")
-  assert.equal(shortTimeText(at(0, 0)), "0:00")
-  assert.equal(shortTimeText(at(20, 14)), "20:14")
+test("the 12-hour time has no leading zero in its hours, and its half of the day apart", () => {
+  assert.deepEqual(twelveHourTime(at(8, 14)), { digits: "8:14", half: "am" })
+  assert.deepEqual(twelveHourTime(at(20, 5)), { digits: "8:05", half: "pm" })
+})
+
+test("the 12-hour time counts midnight and noon as 12", () => {
+  assert.deepEqual(twelveHourTime(at(0, 0)), { digits: "12:00", half: "am" })
+  assert.deepEqual(twelveHourTime(at(11, 59)), { digits: "11:59", half: "am" })
+  assert.deepEqual(twelveHourTime(at(12, 0)), { digits: "12:00", half: "pm" })
 })
 
 test("the full date is the weekday, the day, the month and the year", () => {

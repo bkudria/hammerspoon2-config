@@ -172,16 +172,29 @@ test("a blank strip is black all over, in either style", () => {
   assert.equal(picture[0].frame, undefined)
 })
 
+const clockAt = (time, digitsWidth) =>
+  clock({ style: "dark", deck: { turning: volume }, time, textWidth: () => digitsWidth })
+
 test("the clock shows the time at the left of the strip and the full date at the right, in a font of its own", () => {
-  const picture = clock({ style: "dark", deck: { turning: volume }, time: new Date(2026, 0, 5, 9, 5) })
-  assert.deepEqual(texts(picture), ["9:05", "Monday, 5 January 2026"])
-  const [time, date] = picture.filter(({ type }) => type === "text")
-  assert.equal(time.textAlignment, "left")
+  const picture = clockAt(new Date(2026, 0, 5, 21, 5), 150)
+  assert.deepEqual(texts(picture), ["9:05", "pm", "Monday, 5 January 2026"])
+  const [digits, half, date] = picture.filter(({ type }) => type === "text")
+  assert.equal(digits.textAlignment, "left")
   assert.equal(date.textAlignment, "right")
-  assert.ok(time.frame.x + time.frame.w <= date.frame.x)
+  assert.ok(half.textSize < digits.textSize)
   assert.ok(date.frame.x + date.frame.w <= 800)
-  assert.deepEqual([time.textFont, date.textFont], ["HoeflerText-Regular", "HoeflerText-Regular"])
+  for (const { textFont } of [digits, half, date]) assert.equal(textFont, "HoeflerText-Regular")
   assert.equal(picture[0].fillColor.hex, "#32302f")
+})
+
+test("the clock's am or pm follows its digits, however wide they are, and stays clear of the date", () => {
+  const widest = 194
+  for (const width of [120, widest]) {
+    const [digits, half, date] = clockAt(new Date(2026, 0, 5, 10, 0), width).filter(({ type }) => type === "text")
+    const gap = half.frame.x - (digits.frame.x + width)
+    assert.ok(gap > 0 && gap < 12)
+    assert.ok(half.frame.x + half.frame.w <= date.frame.x)
+  }
 })
 
 test("a button with a control shows its label, and one without is black in either style", () => {
