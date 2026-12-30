@@ -10,7 +10,13 @@ const key = new Uint8Array([1])
 // A history that takes a key to read, and a keychain that answers only when the test says so
 function setUp() {
   const clock = createTestClock()
-  const world = { asked: [], choosers: [], reads: 0, locks: 0 }
+  const world = { asked: [], choosers: [], reads: 0, locks: 0, secondsPerLook: 0 }
+  // Time can go on with each look at the clock
+  const now = () => {
+    const time = clock.now()
+    clock.passWithTimersLate(world.secondsPerLook)
+    return time
+  }
   const unlocked = createUnlocked({
     seconds: 300,
     askForKey: () => new Promise((resolve, reject) => world.asked.push({ resolve, reject })),
@@ -28,7 +34,7 @@ function setUp() {
       return chooser
     },
     after: clock.after,
-    now: clock.now,
+    now,
     onLock: () => (world.locks += 1),
   })
 
@@ -125,6 +131,17 @@ test("the time is up even when the timer is late", async () => {
   clock.passWithTimersLate(300)
   void unlocked.toggle()
   assert.equal(world.asked.length, 2)
+})
+
+test("a history whose time runs out while its chooser reopens does not show an empty one", async () => {
+  const { world, clock, unlocked, texts, open, unlock } = setUp()
+  await unlock()
+  await unlocked.toggle()
+  clock.passWithTimersLate(299.999)
+  world.secondsPerLook = 0.001
+  await unlocked.toggle()
+  assert.equal(open(), 1)
+  assert.deepEqual(texts(), ["copied"])
 })
 
 // An unlocked history with its chooser open, whose time has passed without its timer firing

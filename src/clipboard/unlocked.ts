@@ -85,7 +85,6 @@ export function createUnlocked({ askForKey, read, show, onLock, ...time }: Means
   const lease = createLease<{ index: ClipIndex; richOf: Reading["richOf"] }>(time, lock)
 
   const choose = (): void => {
-    lease.renew()
     chooser = show(() => {
       chooser = null
       lease.renew()
@@ -110,8 +109,7 @@ export function createUnlocked({ askForKey, read, show, onLock, ...time }: Means
     toggle: async () => {
       if (chooser) return chooser.hide()
       if (pending) return
-      if (lease.value()) return choose()
-      lock()
+      if (lease.renew()) return choose()
       await unlock()
     },
     lock,
