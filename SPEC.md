@@ -132,7 +132,7 @@ The cloak is a black cover over one screen, the OLED, named by its `uuid`.
 - The deck is touched while a control is held, and for 30 seconds after the last touch. A dial with a level is turning for a second after it was last turned.
 - The deck is quiet from 10 seconds after the last touch, and before the first touch since the config loaded or the deck was connected. A touch ends it, and acts as it would at any other time.
 - The deck is dark while the screens are asleep or the Mac is locked.
-- The deck blinks while a session that has a button is waiting or done, unless the sessions are stale: it is in a blink for 0.4 seconds and out of it for 0.4, starting out of it. The slow blink goes along with it, at 0.8 seconds each.
+- A session blinks for a minute after it comes to be waiting or done, or is first read as such. Each has its own minute, which a reading that fails doesn't start over. While any session blinks, the deck is in a blink for 0.4 seconds and out of it for 0.4, starting out of it. The slow blink goes along with it, at 0.8 seconds each.
 - The deck is nudged for 5 seconds after a session calls. A nudge is not a touch: a quiet deck stays quiet under it.
 - A control that is held keeps the answer it was pressed with, even if the layers change before it is released.
 - A dial turns its level by 5, from 0 to 100. Turning a muted volume up unmutes it.
@@ -140,7 +140,7 @@ The cloak is a black cover over one screen, the OLED, named by its `uuid`.
 - Each session in the order of urgency has a button, from button 1 on, for the eight most urgent. The button shows the name of the session's folder at its top, and the rest of the button below the name is filled with the color of its status: orange for error, blue for waiting, gray for idle, purple for background and aqua for done. In the middle of the fill is the icon of the status, in the color of the button's background: a cross for error, a question mark for waiting, a light bulb for idle, an hourglass for background and a check mark for done. The icon is three quarters as tall as the fill, and 60 at most. A session whose folder is not known shows its own name. Pressing the button jumps to the session.
 - A name that is too long for a line breaks after the last hyphen, underscore, dot or space that the line has room for, and where the line is full when it has none. A name has three lines at most, and one that is cut ends in an ellipsis.
 - The colors are Gruvbox's. Of the two that a style has of each color, a status takes the brighter: the bright one in the dark style, and the neutral one in the light. The gray is the same in both. Waiting and background have the colors that iTerm gives them, and idle that of iTerm's text for it.
-- In a blink, the fill of a session that is waiting is not drawn, and in a slow blink that of a session that is done. Its icon is then in the color of the fill, on the button's background, so the icon is always there. The name stays. No other status blinks.
+- In a blink, the fill of a session that is waiting is not drawn, and in a slow blink that of a session that is done. Its icon is then in the color of the fill, on the button's background, so the icon is always there. The name stays. Once its minute is over, the session keeps its fill and icon, and is steady. No other status blinks.
 - Stale sessions keep their buttons, with the fill and the name in one gray and no icon, and don't blink. Pressing any of them dismisses them all.
 
 ### Levels

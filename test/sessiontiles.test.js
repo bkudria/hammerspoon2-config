@@ -4,13 +4,13 @@ const test = require("node:test")
 const assert = require("node:assert/strict")
 const { gruvbox } = require("../out/src/deck/gruvbox")
 const { iconElements } = require("../out/src/deck/icons")
-const { anyBlinks, createSessionButtons, nudgeLights } = require("../out/src/deck/sessiontiles")
+const { callsForBlink, createSessionButtons, nudgeLights } = require("../out/src/deck/sessiontiles")
 
 const session = (id, status) => ({ id, name: `name of ${id}`, status, folder: `folder of ${id}` })
 const showing = (style = "dark", blink = false, slowBlink = blink) => ({
   style,
   time: new Date(),
-  deck: { blink, slowBlink },
+  deck: { blinking: ["a"], blink, slowBlink },
 })
 
 // The buttons for these sessions, the sessions that their presses jumped to, and how often they dismissed them
@@ -202,21 +202,26 @@ test("a session with any other status doesn't blink", () => {
   }
 })
 
-test("the deck has a session to blink for while one that has a button is waiting or done", () => {
-  const blinksFor = (...statuses) =>
-    anyBlinks({ sessions: statuses.map((status, index) => session(`${index}`, status)), sessionsStale: false })
-  assert.equal(blinksFor("idle", "waiting"), true)
-  assert.equal(blinksFor("done"), true)
-  assert.equal(blinksFor("error", "idle", "background", "working"), false)
-  assert.equal(blinksFor(), false)
-  assert.equal(blinksFor("idle", "idle", "idle", "idle", "idle", "idle", "idle", "idle", "done"), false)
+test("a session that is waiting or done calls for a blink", () => {
+  const calling = ["working", "waiting", "error", "idle", "background", "done"].filter((status) =>
+    callsForBlink(session("a", status)),
+  )
+  assert.deepEqual(calling, ["waiting", "done"])
 })
 
-// A nudged deck with these sessions, and in these blinks
+test("a session whose time to blink is over keeps its fill, while another one blinks", () => {
+  const { buttons } = buttonsFor([session("a", "waiting"), session("b", "waiting")])
+  const deck = { blinking: ["b"], blink: true, slowBlink: true }
+  const drawn = Object.values(buttons).map(({ tile }) => fill(tile({ ...showing(), deck })) !== null)
+  assert.deepEqual(drawn, [true, false])
+})
+
+// A nudged deck with these sessions, all with time left to blink, and in these blinks
 const nudged = (statuses, blinks = {}) => ({
   sessions: statuses.map((status, index) => session(`${index}`, status)),
   sessionsStale: false,
   nudged: true,
+  blinking: statuses.map((_, index) => `${index}`),
   blink: false,
   slowBlink: false,
   ...blinks,
@@ -245,6 +250,13 @@ test("with no session blinking, a nudge lights the deck steadily when one has fa
     assert.equal(nudgeLights(nudged(["idle", "background", "working"], blinks)), false)
     assert.equal(nudgeLights(nudged([], blinks)), false)
   }
+})
+
+test("a nudge passes over a session whose time to blink is over", () => {
+  const over = { blinking: [], blink: true }
+  assert.equal(nudgeLights(nudged(["error", "waiting"], over)), true)
+  assert.equal(nudgeLights(nudged(["waiting"], over)), false)
+  assert.equal(nudgeLights(nudged(["waiting", "done"], { blinking: ["1"], blink: true })), true)
 })
 
 test("a deck that is not nudged is not lit, whatever its sessions", () => {
@@ -292,8 +304,7 @@ test("pressing a stale session's button dismisses the stale sessions, and jumps 
   assert.deepEqual(pressed, { jumps: [], dismissals: 1 })
 })
 
-test("stale sessions give the deck nothing to blink for, and a nudge no light", () => {
+test("stale sessions give a nudge no light", () => {
   const stale = { ...nudged(["error", "waiting", "done"]), sessionsStale: true }
-  assert.equal(anyBlinks(stale), false)
   assert.equal(nudgeLights(stale), false)
 })

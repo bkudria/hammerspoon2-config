@@ -1,5 +1,8 @@
 import { type After, createDelay } from "../delay"
+import type { Session } from "../sessions"
 import type { Dial, OwnState } from "./decklayers"
+
+type Calling = Pick<Session, "id" | "status">
 
 export interface OwnStateKeeper {
   current: () => OwnState
@@ -8,8 +11,8 @@ export interface OwnStateKeeper {
   forget: () => void
   // What the Mac says of its screens and its lock
   power: (change: Partial<Power>) => void
-  // Whether any session blinks
-  attend: (needed: boolean) => void
+  // All the sessions that call for a blink, each time any of them may have changed
+  attend: (calling: Calling[]) => void
   nudge: () => void
   // Works the state out again, for when a timer may have missed its time
   refresh: () => void
@@ -25,8 +28,10 @@ interface Past extends Power {
   touchedAt: number | null
   held: boolean
   lastTurn: { at: number; dial: Dial } | null
-  // Since when a session has blinked
-  attentionAt: number | null
+  // The sessions that call for a blink, each with when it came to its status
+  calls: (Calling & { at: number })[]
+  // What the blinks are counted from, so that all sessions blink together
+  blinksFrom: number
   nudgedAt: number | null
 }
 
@@ -36,22 +41,29 @@ const touchMs = 30_000
 const turnMs = 1000
 const quietAfterMs = 10_000
 const blinkMs = 400
+const blinkingMs = 60_000
 const nudgeMs = 5000
 
-const blinksSince = (attentionAt: number, now: number): number => Math.floor((now - attentionAt) / blinkMs)
+const blinksSince = (from: number, now: number): number => Math.floor((now - from) / blinkMs)
+
+const blinkingAt = (now: number, { calls }: Past): string[] =>
+  calls.filter(({ at }) => now - at < blinkingMs).map(({ id }) => id)
 
 // Starts out of the blink. Every slow change falls on a fast one, so the two stay in step.
 const inBlink = (blinks: number): boolean => blinks % 2 === 1
 
-function stateAt(now: number, { touchedAt, held, lastTurn, asleep, locked, attentionAt, nudgedAt }: Past): OwnState {
+function stateAt(now: number, past: Past): OwnState {
+  const { touchedAt, held, lastTurn, asleep, locked, blinksFrom, nudgedAt } = past
   const since = (at: number | null): number => (at === null ? Infinity : now - at)
-  const blinks = attentionAt === null ? 0 : blinksSince(attentionAt, now)
+  const blinking = blinkingAt(now, past)
+  const blinks = blinking.length === 0 ? 0 : blinksSince(blinksFrom, now)
 
   return {
     touched: held || since(touchedAt) < touchMs,
     turning: lastTurn && since(lastTurn.at) < turnMs ? lastTurn.dial : null,
     quiet: !held && since(touchedAt) >= quietAfterMs,
     dark: asleep || locked,
+    blinking,
     blink: inBlink(blinks),
     slowBlink: inBlink(Math.floor(blinks / 2)),
     nudged: since(nudgedAt) < nudgeMs,
@@ -59,18 +71,28 @@ function stateAt(now: number, { touchedAt, held, lastTurn, asleep, locked, atten
 }
 
 // The times at which the state changes by itself
-function changesOf({ touchedAt, held, lastTurn, attentionAt, nudgedAt }: Past, now: number): number[] {
+function changesOf(past: Past, now: number): number[] {
+  const { touchedAt, held, lastTurn, calls, blinksFrom, nudgedAt } = past
   return [
     ...(held || touchedAt === null ? [] : [touchedAt + touchMs, touchedAt + quietAfterMs]),
     ...(lastTurn ? [lastTurn.at + turnMs] : []),
-    ...(attentionAt === null ? [] : [attentionAt + (blinksSince(attentionAt, now) + 1) * blinkMs]),
+    ...(blinkingAt(now, past).length === 0 ? [] : [blinksFrom + (blinksSince(blinksFrom, now) + 1) * blinkMs]),
+    ...calls.map(({ at }) => at + blinkingMs),
     ...(nudgedAt === null ? [] : [nudgedAt + nudgeMs]),
   ]
 }
 
+const sameIds = (some: string[], others: string[]): boolean =>
+  some.length === others.length && some.every((id, index) => id === others[index])
+
+function sameState({ blinking, ...rest }: OwnState, { blinking: otherBlinking, ...others }: OwnState): boolean {
+  const same = Object.entries(rest).every(([name, value]) => others[name as keyof typeof others] === value)
+  return same && sameIds(blinking, otherBlinking)
+}
+
 // Works the deck's own state out from when it was last touched and turned, and tells of each change in it
 export function createOwnState(onChange: () => void, now: () => number = Date.now, after?: After): OwnStateKeeper {
-  let past: Past = { ...untouched, asleep: false, locked: false, attentionAt: null, nudgedAt: null }
+  let past: Past = { ...untouched, asleep: false, locked: false, calls: [], blinksFrom: 0, nudgedAt: null }
   let told = stateAt(now(), past)
   const nextChange = createDelay(after)
 
@@ -82,7 +104,7 @@ export function createOwnState(onChange: () => void, now: () => number = Date.no
     else nextChange.cancel()
 
     const state = stateAt(time, past)
-    const changed = Object.entries(state).some(([name, value]) => told[name as keyof typeof state] !== value)
+    const changed = !sameState(state, told)
     told = state
     if (changed) onChange()
   }
@@ -99,7 +121,14 @@ export function createOwnState(onChange: () => void, now: () => number = Date.no
     turn: (dial) => record((time) => ({ lastTurn: { at: time, dial } })),
     forget: () => record(() => untouched),
     power: (change) => record(() => change),
-    attend: (needed) => record((time) => ({ attentionAt: needed ? (past.attentionAt ?? time) : null })),
+    attend: (calling) =>
+      record((time) => ({
+        calls: calling.map(({ id, status }) => {
+          const known = past.calls.find((call) => call.id === id && call.status === status)
+          return known ?? { id, status, at: time }
+        }),
+        blinksFrom: blinkingAt(time, past).length > 0 ? past.blinksFrom : time,
+      })),
     nudge: () => record((time) => ({ nudgedAt: time })),
     refresh: () => settle(),
   }

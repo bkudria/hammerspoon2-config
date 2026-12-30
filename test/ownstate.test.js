@@ -7,6 +7,7 @@ const { createTestClock } = require("./support/test-clock")
 
 const volume = { label: "Volume" }
 const contrast = { label: "Contrast" }
+const waiting = { id: "one", status: "waiting" }
 
 function ownState() {
   const clock = createTestClock()
@@ -27,6 +28,7 @@ const resting = {
   turning: null,
   quiet: true,
   dark: false,
+  blinking: [],
   blink: false,
   slowBlink: false,
   nudged: false,
@@ -188,25 +190,25 @@ const blink = 0.4
 
 test("while a session needs attention the deck blinks: in and out every 0.4 seconds, starting out", () => {
   const { attend, current, pass, changes } = ownState()
-  attend(true)
+  attend([waiting])
   assert.equal(current().blink, false)
-  assert.equal(changes(), 0)
+  assert.equal(changes(), 1)
 
   pass(blink - 0.1)
   assert.equal(current().blink, false)
   pass(0.1)
   assert.equal(current().blink, true)
-  assert.equal(changes(), 1)
+  assert.equal(changes(), 2)
   pass(blink)
   assert.equal(current().blink, false)
   pass(blink)
   assert.equal(current().blink, true)
-  assert.equal(changes(), 3)
+  assert.equal(changes(), 4)
 })
 
 test("the slow blink takes twice as long, and starts out too", () => {
   const { attend, current, pass } = ownState()
-  attend(true)
+  attend([waiting])
   const seen = Array.from({ length: 5 }, () => {
     const { slowBlink } = current()
     pass(blink)
@@ -216,7 +218,7 @@ test("the slow blink takes twice as long, and starts out too", () => {
 
   pass(blink)
   assert.equal(current().slowBlink, true)
-  attend(false)
+  attend([])
   assert.equal(current().slowBlink, false)
 })
 
@@ -231,7 +233,8 @@ test("the deck goes on blinking when the time to blink comes while the state is 
     }
     let changes = 0
     const { attend, refresh } = createOwnState(() => changes++, now, clock.after)
-    attend(true)
+    attend([waiting])
+    changes = 0
     clock.pass(blink - 0.001)
 
     readingsLeft = readingsBefore
@@ -245,9 +248,9 @@ test("the deck goes on blinking when the time to blink comes while the state is 
 
 test("the blink ends at once when no session needs attention, and nothing changes later", () => {
   const { attend, current, pass, changes } = ownState()
-  attend(true)
+  attend([waiting])
   pass(blink)
-  attend(false)
+  attend([])
   assert.equal(current().blink, false)
 
   const told = changes()
@@ -257,10 +260,10 @@ test("the blink ends at once when no session needs attention, and nothing change
 
 test("hearing again that a session needs attention doesn't start the blink over", () => {
   const { attend, current, pass } = ownState()
-  attend(true)
+  attend([waiting])
   pass(blink)
   pass(blink / 2)
-  attend(true)
+  attend([waiting])
   assert.equal(current().blink, true)
   pass(blink / 2)
   assert.equal(current().blink, false)
@@ -268,12 +271,69 @@ test("hearing again that a session needs attention doesn't start the blink over"
 
 test("a deck goes on blinking when what was touched and turned is forgotten", () => {
   const { attend, forget, current, pass } = ownState()
-  attend(true)
+  attend([waiting])
   pass(blink)
   forget()
   assert.equal(current().blink, true)
   pass(blink)
   assert.equal(current().blink, false)
+})
+
+test("a session blinks for a minute, and then nothing changes later", () => {
+  const { attend, current, pass, changes } = ownState()
+  attend([waiting])
+  pass(minutes(1) - 0.1)
+  assert.deepEqual(current().blinking, ["one"])
+  pass(0.1)
+  assert.deepEqual(current(), resting)
+
+  const told = changes()
+  pass(minutes(1))
+  attend([waiting])
+  assert.deepEqual(current(), resting)
+  assert.equal(changes(), told)
+})
+
+test("each session blinks for a minute of its own", () => {
+  const { attend, current, pass, changes } = ownState()
+  const done = { id: "two", status: "done" }
+  attend([waiting])
+  pass(50.1)
+  attend([waiting, done])
+  assert.deepEqual(current().blinking, ["one", "two"])
+
+  pass(9.8)
+  const told = changes()
+  pass(0.1)
+  assert.deepEqual(current().blinking, ["two"])
+  assert.equal(changes(), told + 1)
+  pass(50)
+  assert.deepEqual(current().blinking, ["two"])
+  pass(0.1)
+  assert.deepEqual(current().blinking, [])
+})
+
+test("a session whose status changes starts a new minute, as does one that comes back to its status", () => {
+  const { attend, current, pass } = ownState()
+  attend([waiting])
+  pass(minutes(1))
+  attend([{ ...waiting, status: "done" }])
+  assert.deepEqual(current().blinking, ["one"])
+
+  pass(minutes(1))
+  attend([])
+  attend([{ ...waiting, status: "done" }])
+  assert.deepEqual(current().blinking, ["one"])
+})
+
+test("a blink that starts after every other has ended starts out of it", () => {
+  const { attend, current, pass } = ownState()
+  attend([waiting])
+  pass(minutes(1) + blink)
+  attend([waiting, { id: "two", status: "waiting" }])
+  assert.equal(current().blink, false)
+  pass(blink)
+  assert.equal(current().blink, true)
 })
 
 test("a nudge lasts 5 seconds, and neither touches the deck nor ends its quiet", () => {

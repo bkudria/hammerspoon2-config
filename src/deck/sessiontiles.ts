@@ -13,17 +13,17 @@ const marks: Record<Ranked["status"], { color: keyof Palette; icon: IconName }> 
   done: { color: "aqua", icon: "check" },
 }
 
-type Blinking = Pick<DeckState, "blink" | "slowBlink">
+type Blinking = Pick<DeckState, "blinking" | "blink" | "slowBlink">
 
 // The blink that leaves a session's fill out: a quick one while it is waiting, and a slow one while it is done
-const blinkOf: Partial<Record<string, keyof Blinking>> = { waiting: "blink", done: "slowBlink" }
+const blinkOf: Partial<Record<string, "blink" | "slowBlink">> = { waiting: "blink", done: "slowBlink" }
 
-function inBlink(status: string, deck: Blinking): boolean {
+function inBlink({ id, status }: Session, deck: Blinking): boolean {
   const blink = blinkOf[status]
-  return blink !== undefined && deck[blink]
+  return blink !== undefined && deck.blinking.includes(id) && deck[blink]
 }
 
-const blinks = ({ status }: Session): boolean => status in blinkOf
+export const callsForBlink = ({ status }: Session): boolean => status in blinkOf
 
 // The sessions as the deck has them: as they were last read, and stale while they can't be read
 type Reading = Pick<DeckState, "sessions" | "sessionsStale">
@@ -31,17 +31,12 @@ type Reading = Pick<DeckState, "sessions" | "sessionsStale">
 // Those that have a button: the most urgent of those that are not working, for as many as there are buttons
 const shown = ({ sessions }: Reading): Ranked[] => byUrgency(sessions).slice(0, buttonNumbers.length)
 
-// Stale sessions are still
-const blinkingOf = (reading: Reading): Ranked[] => (reading.sessionsStale ? [] : shown(reading).filter(blinks))
-
-export const anyBlinks = (reading: Reading): boolean => blinkingOf(reading).length > 0
-
 // Whether a nudge lights the deck now: in time with the first session that blinks, and with none blinking, for as
 // long as one has failed. Stale sessions light nothing.
 export function nudgeLights(deck: Reading & Pick<DeckState, "nudged"> & Blinking): boolean {
   if (!deck.nudged || deck.sessionsStale) return false
-  const [first] = blinkingOf(deck)
-  return first ? !inBlink(first.status, deck) : shown(deck).some(({ status }) => status === "error")
+  const first = shown(deck).find((session) => callsForBlink(session) && deck.blinking.includes(session.id))
+  return first ? !inBlink(first, deck) : shown(deck).some(({ status }) => status === "error")
 }
 
 const nameSize = 18
@@ -128,7 +123,7 @@ function sessionButton(session: Ranked, jump: Jump): Button {
     label: title,
     tile: ({ deck, style }) => {
       const { background, text, [marks[session.status].color]: fill } = gruvbox[style]
-      const blinked = inBlink(session.status, deck)
+      const blinked = inBlink(session, deck)
       return tileOf(title, { background, name: text, fill, icon: marks[session.status].icon, blinked })
     },
     press: () => jump(session.id),

@@ -80,6 +80,7 @@ function configuredDeck() {
     turnDial4: () => gesture({ kind: "dial", number: 4 }, "turned right"),
     // The strip is null when it shows the meter above each dial
     shown: () => ({ backlight: backlightOf(layers.active()), strip: stripOf(layers.active()) }),
+    blinking: () => state.current().blinking,
     power: state.power,
     pass,
   }
@@ -179,6 +180,17 @@ test("sessions that can't be read keep their buttons, and neither blink nor ligh
 
   read([waiting])
   assert.equal(shown().backlight, light.full)
+})
+
+test("sessions that can't be read for a while don't start to blink again once they are read", () => {
+  const { read, failToRead, blinking, pass } = configuredDeck()
+  const waiting = session("one", "waiting")
+  read([waiting, session("two", "idle")], [waiting])
+  assert.deepEqual(blinking(), ["one"])
+  pass(60)
+  failToRead()
+  read([waiting])
+  assert.deepEqual(blinking(), [])
 })
 
 test("a deck that was just touched keeps its full light through the blinks of a session that calls", () => {

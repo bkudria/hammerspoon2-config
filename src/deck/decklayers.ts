@@ -16,6 +16,8 @@ export interface OwnState {
   quiet: boolean
   // While the screens are asleep or the Mac is locked
   dark: boolean
+  // The sessions that blink, by id: each for a minute after it came to call for it
+  blinking: string[]
   // In and out, every 0.4 seconds, while a session blinks
   blink: boolean
   // The same, at half the pace
