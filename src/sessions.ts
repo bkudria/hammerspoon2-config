@@ -56,7 +56,7 @@ export function parseSessions(output: string, isRepository: IsRepository = () =>
 }
 
 // From the most urgent. A session with any other status, as one that is working has, has no place in the order.
-const urgency = ["error", "waiting", "idle", "background", "done"] as const
+const urgency = ["error", "waiting", "idle", "done", "background"] as const
 
 export type Ranked = Session & { status: (typeof urgency)[number] }
 
