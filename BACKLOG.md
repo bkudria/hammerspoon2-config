@@ -4,10 +4,6 @@ What to consider next, one item at a time. Each item is to be considered anew: i
 
 Remove resolved items in the same commit that resolves them.
 
-## Sessions
-
-- Consider keeping one independent test of the full order in the session tests. The tile tests could check which sessions get buttons and where a press goes without repeating the entire ranking.
-
 ## Tests
 
 - Consider running the tests against the build the pre-commit hook already makes. Weigh the time on each commit against catching failures like the session ordering change before CI.

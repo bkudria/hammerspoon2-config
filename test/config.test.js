@@ -93,9 +93,9 @@ test("a session that is not working has a button, in the order of urgency, and g
   const labels = () => [1, 2, 3].map(label)
   assert.deepEqual(labels(), [null, null, null])
 
-  read([session("one", "working"), session("two", "done"), session("three", "waiting")])
+  read([session("one", "working"), session("two", "idle"), session("three", "waiting")])
   assert.deepEqual(labels(), ["three", "two", null])
-  read([session("one", "idle"), session("two", "done"), session("three", "working")])
+  read([session("one", "waiting"), session("two", "idle"), session("three", "working")])
   assert.deepEqual(labels(), ["one", "two", null])
 })
 

@@ -39,23 +39,23 @@ const tileNamed = (folder) =>
   buttonsFor([{ id: "a", name: "session", status: "idle", folder }]).buttons[1].tile(showing())
 const linesOf = (folder) => texts(tileNamed(folder))[0].text.split("\n")
 
-test("each session that is not working has a button, the most urgent first", () => {
-  const statuses = ["done", "working", "idle", "error", "background", "waiting"]
-  const { buttons } = buttonsFor(statuses.map((status) => session(status, status)))
+test("each session that is not working has a button", () => {
+  const withButton = ["background", "done", "error", "idle", "waiting"]
+  const { buttons } = buttonsFor(["working", ...withButton].map((status) => session(status, status)))
   assert.deepEqual(Object.keys(buttons), ["1", "2", "3", "4", "5"])
   assert.deepEqual(
-    labels(buttons),
-    ["error", "waiting", "idle", "done", "background"].map((status) => `folder of ${status}`),
+    new Set(labels(buttons)),
+    new Set(withButton.map((status) => `folder of ${status}`)),
   )
 })
 
-test("only the eight most urgent sessions have a button", () => {
-  const statuses = ["done", "idle", "idle", "idle", "idle", "done", "idle", "idle", "waiting", "idle"]
+test("only the eight most urgent sessions have a button, the most urgent first", () => {
+  const statuses = ["idle", "idle", "idle", "idle", "idle", "idle", "idle", "idle", "waiting", "idle"]
   const { buttons } = buttonsFor(statuses.map((status, index) => session(`${index}`, status)))
   assert.deepEqual(Object.keys(buttons), ["1", "2", "3", "4", "5", "6", "7", "8"])
   assert.deepEqual(
     labels(buttons),
-    [8, 1, 2, 3, 4, 6, 7, 9].map((id) => `folder of ${id}`),
+    [8, 0, 1, 2, 3, 4, 5, 6].map((id) => `folder of ${id}`),
   )
 })
 
@@ -270,14 +270,8 @@ const staleTileOf = (status, ...shown) => buttonsFor([session("a", status)], tru
 
 test("stale sessions keep their buttons, with the fill and the name in one gray", () => {
   const statuses = ["done", "idle", "error", "waiting"]
-  const { buttons } = buttonsFor(
-    statuses.map((status) => session(status, status)),
-    true,
-  )
-  assert.deepEqual(
-    labels(buttons),
-    ["error", "waiting", "idle", "done"].map((status) => `folder of ${status}`),
-  )
+  const sessions = statuses.map((status) => session(status, status))
+  assert.deepEqual(labels(buttonsFor(sessions, true).buttons), labels(buttonsFor(sessions).buttons))
 
   for (const style of ["dark", "light"]) {
     for (const status of statuses) {
