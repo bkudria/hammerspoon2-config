@@ -153,4 +153,4 @@ The cloak is a black cover over one screen, the OLED, named by its `uuid`.
 - One write is made at a time. Turns made during it are written together after it, even if it fails.
 - A level that can't be read is unknown until it can be, and the failure is logged once.
 - Brightness and contrast are set to one value on every screen through Lunar, and read as the average of the screens. One reading serves both when both are due.
-- Lunar is listened to for changes. No other command is sent to it until the listener has printed its first line. A listener that prints none within 5 seconds is stopped, and one that has exited is started again 10 seconds later.
+- Lunar is listened to for changes. No other command is sent to it until the listener has printed its first line. A listener that prints none within 5 seconds is stopped, and one that has exited is started again 10 seconds later. A brightness or contrast that could not be read is read again after 10 seconds, unless a change has led to a reading by then.

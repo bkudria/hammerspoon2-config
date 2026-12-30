@@ -62,8 +62,9 @@ async function setUp() {
         world.commands.push(args.join(" "))
         running.push({ args, resolve, reject })
       }),
-    start: (print) => {
+    start: (print, exit) => {
       world.print = print
+      world.exit = exit
       return { stop: () => {} }
     },
     after: clock.after,
@@ -208,4 +209,38 @@ test("a shared reading that fails is reported for both levels, and tried again o
   await finishAll()
   assert.deepEqual(world.commands, [query, query])
   assert.deepEqual(values(), [50, 70])
+})
+
+test("a level that is read before its retry is due is not read again by it", async () => {
+  const { world, print, failOne, finishAll, pass, values } = await setUp()
+  await print(bothChanged)
+  await failOne()
+  await pass(3)
+  await print(bothChanged)
+  await finishAll()
+  await pass(10)
+  await finishAll()
+  assert.deepEqual(world.commands, [query, query])
+  assert.deepEqual(values(), [50, 70])
+})
+
+test("a level that has not been read since it failed keeps its retry when the other is read", async () => {
+  const { world, print, failOne, finishAll, pass, values } = await setUp()
+  await print(bothChanged)
+  await failOne()
+  await pass(3)
+  await print('{"brightness": 0.5}\n')
+  await finishAll()
+  assert.deepEqual(values(), [50, undefined])
+  await pass(7)
+  await finishAll()
+  assert.deepEqual(world.commands, [query, query, query])
+  assert.deepEqual(values(), [50, 70])
+})
+
+test("the loss of the listener is reported", async () => {
+  const { world, started } = await setUp()
+  await started()
+  world.exit("exit 1")
+  assert.deepEqual(world.failures, ["Lunar stopped reporting changes: exit 1"])
 })

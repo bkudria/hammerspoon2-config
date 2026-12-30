@@ -79,7 +79,7 @@ export function createLunar({
     after,
     answerSeconds,
     retrySeconds,
-    onLost: (reason) => console.error(`Lunar stopped reporting changes: ${reason}`),
+    onLost: (reason) => reportFailure(`Lunar stopped reporting changes: ${reason}`),
   })
   let listening = false
 
@@ -91,6 +91,7 @@ export function createLunar({
       read: async (): Promise<Reading | null> => {
         try {
           const value = average(await displays.read(property), property)
+          retry.cancel()
           return value === null ? null : { value }
         } catch (error) {
           // Nothing else would say that Lunar can answer again
