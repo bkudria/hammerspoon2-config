@@ -4,7 +4,7 @@ const test = require("node:test")
 const assert = require("node:assert/strict")
 const { gruvbox } = require("../out/src/deck/gruvbox")
 const { iconElements } = require("../out/src/deck/icons")
-const { callsForBlink, createSessionButtons, nudgeLights } = require("../out/src/deck/sessiontiles")
+const { createSessionButtons, nudgeLights, thoseToBlink } = require("../out/src/deck/sessiontiles")
 
 const session = (id, status) => ({ id, name: `name of ${id}`, status, folder: `folder of ${id}` })
 const showing = (style = "dark", blink = false, slowBlink = blink) => ({
@@ -202,11 +202,13 @@ test("a session with any other status doesn't blink", () => {
   }
 })
 
-test("a session that is waiting or done calls for a blink", () => {
-  const calling = ["working", "waiting", "error", "idle", "background", "done"].filter((status) =>
-    callsForBlink(session("a", status)),
+test("the sessions to blink are those that are waiting or done", () => {
+  const statuses = ["working", "waiting", "error", "idle", "background", "done"]
+  const blinking = thoseToBlink(statuses.map((status) => session("a", status)))
+  assert.deepEqual(
+    blinking.map(({ status }) => status),
+    ["waiting", "done"],
   )
-  assert.deepEqual(calling, ["waiting", "done"])
 })
 
 test("a session whose time to blink is over keeps its fill, while another one blinks", () => {

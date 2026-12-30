@@ -4,26 +4,33 @@ import { gruvbox, type Palette } from "./gruvbox"
 import { iconElements, type IconName } from "./icons"
 import { byUrgency, focusSession, type Ranked, type Session, sessions } from "../sessions"
 
-// How each status shows: the color that fills its button, and the icon on that
-const marks: Record<Ranked["status"], { color: keyof Palette; icon: IconName }> = {
+interface Mark {
+  // Fills the button
+  color: keyof Palette
+  // Drawn on the fill
+  icon: IconName
+  // Leaves the fill out
+  blink?: "blink" | "slowBlink"
+}
+
+const marks: Record<Ranked["status"], Mark> = {
   error: { color: "orange", icon: "cross" },
-  waiting: { color: "blue", icon: "question" },
+  waiting: { color: "blue", icon: "question", blink: "blink" },
   idle: { color: "faint", icon: "bulb" },
   background: { color: "purple", icon: "hourglass" },
-  done: { color: "aqua", icon: "check" },
+  done: { color: "aqua", icon: "check", blink: "slowBlink" },
 }
 
 type Blinking = Pick<DeckState, "blinking" | "blink" | "slowBlink">
 
-// The blink that leaves a session's fill out: a quick one while it is waiting, and a slow one while it is done
-const blinkOf: Partial<Record<string, "blink" | "slowBlink">> = { waiting: "blink", done: "slowBlink" }
-
-function inBlink({ id, status }: Session, deck: Blinking): boolean {
-  const blink = blinkOf[status]
+function inBlink({ id, status }: Ranked, deck: Blinking): boolean {
+  const { blink } = marks[status]
   return blink !== undefined && deck.blinking.includes(id) && deck[blink]
 }
 
-export const callsForBlink = ({ status }: Session): boolean => status in blinkOf
+const callsForBlink = ({ status }: Ranked): boolean => marks[status].blink !== undefined
+
+export const thoseToBlink = (sessions: Session[]): Ranked[] => byUrgency(sessions).filter(callsForBlink)
 
 // The sessions as the deck has them: as they were last read, and stale while they can't be read
 type Reading = Pick<DeckState, "sessions" | "sessionsStale">

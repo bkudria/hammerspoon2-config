@@ -7,7 +7,6 @@ Remove resolved items in the same commit that resolves them.
 ## Sessions
 
 - Consider keeping one independent test of the full order in the session tests. The tile tests could check which sessions get buttons and where a press goes without repeating the entire ranking.
-- Check whether it would be easier to understand a status if its urgency and whether it calls were listed together, and its color, icon and blink were listed together on the deck. Keep the separate lists if they make the individual rules clearer.
 
 ## Tests
 
@@ -30,7 +29,6 @@ The history holds text and its formatting. What it could do next:
 ## The deck
 
 - Break and shorten session names at whole characters, as counted by the snippets' `characters()`. Stop wrapping once the three lines and the need for an ellipsis are known.
-- Have `callsForBlink` recognize only the statuses listed in `blinkOf`. An unknown status such as `toString` currently starts a blink through an inherited property.
 - Use the same code to assemble the deck in `startDeck` and in the configured deck tests. A test can now supply the sessions shown while the buttons still act on the real session module. Check that a press dismisses the stale sessions that the test supplied.
 
 ## Names

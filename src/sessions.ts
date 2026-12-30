@@ -55,17 +55,24 @@ export function parseSessions(output: string, isRepository: IsRepository = () =>
   })
 }
 
-// From the most urgent. A session with any other status, as one that is working has, has no place in the order.
-const urgency = ["error", "waiting", "idle", "done", "background"] as const
+// From the most urgent, with whether a session calls when it comes to have the status. A session with any other status,
+// as one that is working has, has no place in the order and doesn't call.
+const statuses = [
+  { status: "error", calls: true },
+  { status: "waiting", calls: true },
+  { status: "idle", calls: false },
+  { status: "done", calls: true },
+  { status: "background", calls: false },
+] as const
 
-export type Ranked = Session & { status: (typeof urgency)[number] }
+export type Ranked = Session & { status: (typeof statuses)[number]["status"] }
 
 // Each kind in the order it came in
 export function byUrgency(sessions: Session[]): Ranked[] {
-  return urgency.flatMap((kind) => sessions.filter((session): session is Ranked => session.status === kind))
+  return statuses.flatMap(({ status }) => sessions.filter((session): session is Ranked => session.status === status))
 }
 
-const calling = new Set(["waiting", "done", "error"])
+const calling = new Set<string>(statuses.filter(({ calls }) => calls).map(({ status }) => status))
 
 // The sessions that have come to wait, to be done or to fail since the reading before
 export function callers(before: Session[] | null, after: Session[]): Session[] {

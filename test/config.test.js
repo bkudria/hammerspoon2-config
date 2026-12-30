@@ -193,6 +193,15 @@ test("sessions that can't be read for a while don't start to blink again once th
   assert.deepEqual(blinking(), [])
 })
 
+test("a session with a status of no known kind has no button and starts no blink", () => {
+  const { read, label, blinking } = configuredDeck()
+  // Every object inherits a property of this name
+  const unknown = session("one", "toString")
+  read([unknown], [unknown])
+  assert.equal(label(1), null)
+  assert.deepEqual(blinking(), [])
+})
+
 test("a deck that was just touched keeps its full light through the blinks of a session that calls", () => {
   const { shown, pressButton1, read, pass } = configuredDeck()
   const waiting = session("one", "waiting")

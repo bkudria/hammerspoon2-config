@@ -3,7 +3,7 @@ import type { Surroundings } from "./decklayers"
 import { onModeChange, savedMode } from "../mode"
 import type { OwnStateKeeper } from "./ownstate"
 import { sessions, type Watched } from "../sessions"
-import { callsForBlink } from "./sessiontiles"
+import { thoseToBlink } from "./sessiontiles"
 
 const sessionsOf = (kept: Watched): Pick<Surroundings, "sessions" | "sessionsStale"> => ({
   sessions: kept.current(),
@@ -26,7 +26,7 @@ type AskedOfState = Pick<OwnStateKeeper, "attend" | "nudge">
 export function followSessions(kept: Watched, onChange: OnChange, state: AskedOfState): void {
   // Not while they are stale, so that those that come back as they were don't start to blink again
   const attend = (): void => {
-    if (!kept.stale()) state.attend(kept.current().filter(callsForBlink))
+    if (!kept.stale()) state.attend(thoseToBlink(kept.current()))
   }
 
   kept.watch((called) => {
