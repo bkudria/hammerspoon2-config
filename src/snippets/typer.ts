@@ -65,9 +65,10 @@ export function collectSnippets(files: { path: string; content: string | null }[
       paths.set(snippet.key, path)
     }
   }
-  const keys = [...snippets.keys()]
+  // The shortest key that another starts with is the one that expands
+  const shortestFirst = [...snippets.keys()].toSorted((a, b) => a.length - b.length)
   for (const [key, path] of paths) {
-    const first = keys.find((other) => other !== key && key.startsWith(other))
+    const first = shortestFirst.find((other) => other !== key && key.startsWith(other))
     if (first === undefined) continue
     snippets.delete(key)
     problems.push(`${path}: its key, ${key}, can't be typed, as ${first} expands first`)

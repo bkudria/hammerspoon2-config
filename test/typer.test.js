@@ -125,6 +125,16 @@ test("of two snippets with one key the first is used, and the other is listed", 
   assert.deepEqual(problems, ["b: its key, k, is already taken"])
 })
 
+test("a key that starts with several others is listed with the one that expands, whichever was read first", () => {
+  const files = ["sig2", "sig", "sig23"].map((key) => ({ path: key, content: `# key: ${key}\n# --\ntext` }))
+  const { snippets, problems } = collectSnippets(files)
+  assert.deepEqual([...snippets.keys()], ["sig"])
+  assert.deepEqual(problems, [
+    "sig2: its key, sig2, can't be typed, as sig expands first",
+    "sig23: its key, sig23, can't be typed, as sig expands first",
+  ])
+})
+
 test("a snippet whose key starts with the key of another is listed, as the shorter one expands first", () => {
   const { snippets, problems } = collectSnippets([
     { path: "long", content: "# key: sig2\n# --\nlong" },
