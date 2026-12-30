@@ -1,0 +1,206 @@
+"use strict"
+
+const test = require("node:test")
+const assert = require("node:assert/strict")
+const { applyPreset } = require("../out/src/bettertouchtool/bettertouchtool")
+const { presetOf, presetProblems } = require("../out/src/bettertouchtool/preset")
+const { remoteTriggers } = require("../out/src/bettertouchtool/remotetriggers")
+const { buttonPress } = require("../out/src/remote")
+const { createTestClock } = require("./support/test-clock")
+
+const settled = () => new Promise(setImmediate)
+
+const preset = presetOf("Test", remoteTriggers)
+const triggersOf = (exported) => exported.BTTPresetContent[0].BTTTriggers
+
+// What BetterTouchTool gives back: the preset under another ID, with fields of its own added all through it
+function exportOf({ BTTPresetName, BTTPresetContent: [app] }) {
+  return {
+    BTTPresetName,
+    BTTPresetUUID: "4376EF39-AE7B-411A-8E79-FA1594842288",
+    BTTPresetContent: [
+      {
+        ...app,
+        BTTAppAutoInvertIcon: 1,
+        BTTTriggers: app.BTTTriggers.map((trigger, order) => ({
+          ...trigger,
+          BTTOrder: order,
+          BTTActionsToExecute: trigger.BTTActionsToExecute.map((action) => ({ ...action, BTTIsPureAction: true })),
+        })),
+      },
+      { BTTAppBundleIdentifier: "com.apple.finder", BTTAppName: "Finder", BTTTriggers: [] },
+    ],
+  }
+}
+
+test("each of the remote's triggers passes on a button that the config knows, through hs2", () => {
+  const names = remoteTriggers.map((trigger) => {
+    const [{ BTTTerminalCommand: command }] = trigger.BTTActionsToExecute
+    return command.match(/^printf '%s\\n' 'remoteButton\("(\w+)"\)' \| \/opt\/homebrew\/bin\/hs2 --no-prompt$/)?.[1]
+  })
+  assert.equal(new Set(names).size, 12)
+  for (const name of names) assert.equal(buttonPress(null, name).error, undefined, name)
+})
+
+test("the triggers are for the remote's own buttons, as BetterTouchTool numbers them", () => {
+  const typeOf = (name) =>
+    remoteTriggers.find((trigger) => trigger.BTTActionsToExecute[0].BTTTerminalCommand.includes(`"${name}"`))
+      .BTTTriggerType
+  const names = ["plus", "minus", "microphone", "playpause", "screen", "back"]
+  assert.deepEqual(names.map(typeOf), [320, 321, 322, 323, 324, 325])
+  assert.deepEqual(["tapleft", "tapright", "tapup", "tapdown"].map(typeOf), [343, 344, 345, 346])
+  assert.deepEqual(["power", "mute"].map(typeOf), [355, 361])
+})
+
+test("a press of the remote shows no icon of BetterTouchTool's on screen", () => {
+  for (const trigger of remoteTriggers) assert.equal(trigger.BTTEnabled, 0)
+})
+
+test("each trigger has an ID of its own, in the form of a UUID", () => {
+  const ids = remoteTriggers.map((trigger) => trigger.BTTUUID)
+  assert.equal(new Set(ids).size, ids.length)
+  for (const id of ids) assert.match(id, /^[0-9A-F]{8}-[0-9A-F]{4}-4[0-9A-F]{3}-[89AB][0-9A-F]{3}-[0-9A-F]{12}$/)
+})
+
+test("a preset that BetterTouchTool has filled in and put in another order has no problems", () => {
+  const exported = exportOf(preset)
+  triggersOf(exported).reverse()
+  assert.deepEqual(presetProblems(preset, exported), [])
+})
+
+test("a trigger that is missing, differs or was not asked for is a problem", () => {
+  const exported = exportOf(preset)
+  const [missing, changed] = triggersOf(exported)
+  changed.BTTActionsToExecute[0].BTTTerminalCommand = "true"
+  triggersOf(exported).splice(0, 1)
+  triggersOf(exported).push({ BTTUUID: "extra" })
+  assert.deepEqual(presetProblems(preset, exported), [
+    `trigger ${missing.BTTUUID} is missing`,
+    `trigger ${changed.BTTUUID} differs`,
+    "trigger extra was not asked for",
+  ])
+})
+
+test("a trigger with another action added differs", () => {
+  const exported = exportOf(preset)
+  const [trigger] = triggersOf(exported)
+  trigger.BTTActionsToExecute.push({ BTTPredefinedActionType: 5 })
+  assert.deepEqual(presetProblems(preset, exported), [`trigger ${trigger.BTTUUID} differs`])
+})
+
+test("a trigger whose actions are gone, or are no list, differs", () => {
+  const { BTTUUID: id } = remoteTriggers[0]
+  for (const actions of [undefined, "none", { 0: preset.BTTPresetContent[0].BTTTriggers[0].BTTActionsToExecute[0] }]) {
+    const exported = exportOf(preset)
+    triggersOf(exported)[0].BTTActionsToExecute = actions
+    assert.deepEqual(presetProblems(preset, exported), [`trigger ${id} differs`])
+  }
+})
+
+test("an entry of an export that is no trigger was not asked for", () => {
+  const exported = exportOf(preset)
+  triggersOf(exported).push(null)
+  assert.deepEqual(presetProblems(preset, exported), ["trigger undefined was not asked for"])
+})
+
+test("an export that is not a preset is missing every trigger", () => {
+  for (const exported of [null, {}, { BTTPresetContent: "none" }, { BTTPresetContent: [null, {}] }])
+    assert.equal(presetProblems(preset, exported).length, remoteTriggers.length)
+})
+
+// A BetterTouchTool whose export is there only once the test says so
+function setUp({ running = true, importPreset = async () => {}, applied = preset } = {}) {
+  const clock = createTestClock()
+  const world = { steps: [], file: null, logs: [], outcome: "applying" }
+  const applying = applyPreset(applied, {
+    isRunning: () => running,
+    importPreset: async (json) => {
+      world.steps.push("import")
+      assert.deepEqual(JSON.parse(json), applied)
+      await importPreset()
+    },
+    hideIcons: async (ids) => {
+      world.steps.push("hide icons")
+      world.iconless = ids
+    },
+    exportPreset: async (name) => {
+      world.steps.push(`export ${name}`)
+    },
+    readExport: () => world.file,
+    wait: (seconds) => new Promise((resolve) => clock.after(seconds, resolve)),
+    log: (message) => world.logs.push(message),
+  })
+  applying.then(
+    () => (world.outcome = "applied"),
+    (error) => (world.outcome = error.message),
+  )
+  const pass = async (seconds) => {
+    for (let passed = 0; passed < seconds * 20; passed++) {
+      clock.pass(0.05)
+      await settled()
+    }
+  }
+  return { world, pass }
+}
+
+test("a preset is imported, and counts as applied once its whole export says the same", async () => {
+  const { world, pass } = setUp()
+  await settled()
+  assert.deepEqual(world.steps, ["import", "hide icons", "export Test"])
+
+  const exported = JSON.stringify(exportOf(preset))
+  world.file = exported.slice(0, 100)
+  await pass(1)
+  assert.equal(world.outcome, "applying")
+
+  world.file = exported
+  await pass(1)
+  assert.equal(world.outcome, "applied")
+})
+
+test("the icon is hidden only of the triggers that ask for it, and with none of them nothing is sent", async () => {
+  const [hidden, shown] = remoteTriggers
+  const mixed = setUp({ applied: presetOf("Test", [hidden, { ...shown, BTTEnabled: 1 }]) })
+  await settled()
+  assert.deepEqual(mixed.world.iconless, [hidden.BTTUUID])
+
+  const none = setUp({ applied: presetOf("Test", [{ ...shown, BTTEnabled: 1 }]) })
+  await settled()
+  assert.deepEqual(none.world.steps, ["import", "export Test"])
+})
+
+test("a preset that BetterTouchTool holds differently fails, and says what is wrong", async () => {
+  const { world, pass } = setUp()
+  const exported = exportOf(preset)
+  const [missing] = triggersOf(exported).splice(0, 1)
+  world.file = JSON.stringify(exported)
+  await pass(1)
+  assert.equal(world.outcome, `BetterTouchTool did not take the preset Test: trigger ${missing.BTTUUID} is missing`)
+})
+
+test("an export that never comes fails after 5 seconds", async () => {
+  const { world, pass } = setUp()
+  await pass(4)
+  assert.equal(world.outcome, "applying")
+  await pass(2)
+  assert.equal(world.outcome, "BetterTouchTool did not export the preset Test")
+})
+
+test("an import that fails, as without permission, fails the start and exports nothing", async () => {
+  const { world } = setUp({
+    importPreset: async () => {
+      throw new Error("Not authorized")
+    },
+  })
+  await settled()
+  assert.equal(world.outcome, "Not authorized")
+  assert.deepEqual(world.steps, ["import"])
+})
+
+test("with BetterTouchTool not running, the preset is left alone, and that is logged", async () => {
+  const { world } = setUp({ running: false })
+  await settled()
+  assert.equal(world.outcome, "applied")
+  assert.deepEqual(world.steps, [])
+  assert.deepEqual(world.logs, ["BetterTouchTool is not running, so the preset Test was not applied"])
+})

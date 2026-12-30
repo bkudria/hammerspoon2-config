@@ -27,6 +27,21 @@ How other software behaves where it meets a Hammerspoon 2 config. `hs2/` covers 
 - `lunar displays --json` prints an object with a screen's serial for each key, not an array.
 - `lunar listen` scales what it prints to each screen's own range: a contrast of 80 on a screen whose highest is 80 comes out as 1.0. `lunar displays` gives the value itself. When it starts, it prints every current value.
 
+## BetterTouchTool
+
+Seen with BetterTouchTool 6.1239, through AppleScript.
+
+- **`import_preset` replaces the preset of the same name whole**, without asking: triggers that the new one lacks are gone. A preset imported for the first time is enabled, and does not become the master preset. Whether one that was the master or was switched off stays so is unknown.
+- It returns `missing value`, and no sign of whether it worked. Export the preset to find out.
+- Triggers keep the `BTTUUID` that they are given. The preset itself gets a new ID with each import, and exports show another.
+- A preset needs few fields: its name, and for each trigger its class, type and actions. Labels, order and times are filled in.
+- **`BTTEnabled` is not whether a trigger is on**, though the documentation says so. `BTTEnabled2` is. On a trigger of a Siri Remote, `BTTEnabled` is the checkbox "Show HUD overlay with icon when triggered", and it is on unless set to 0. An export leaves either out when it is 1.
+- **`import_preset` drops a `BTTEnabled` of 0**, even from BetterTouchTool's own export, so an imported trigger shows its icon. `update_trigger` with `{"BTTEnabled": 0}` after the import turns it off, and the trigger stays on.
+- **`export_preset` can answer a few milliseconds before the file is there.**
+- `get_triggers` can leave triggers out without a word, such as those of a Siri Remote. `get_trigger` with the ID finds them, and `export_preset` has them all.
+- No command deletes a preset.
+- `BTTTriggerConditionsData` is an `NSPredicate` archived with `NSKeyedArchiver`, in base64. `BTTTriggerConditionsFormatReadOnly` beside it is the same condition as text, which `NSPredicate` can parse.
+
 ## iTerm2
 
 Seen with iTerm2 3.7.11.

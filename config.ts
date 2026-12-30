@@ -1,5 +1,7 @@
 import { apps, openApp } from "./src/apps"
 import { arrow } from "./src/arrows"
+import { startBetterTouchTool } from "./src/bettertouchtool/bettertouchtool"
+import { remoteTriggers } from "./src/bettertouchtool/remotetriggers"
 import { startClipboardHistory, toggleClipboardHistory } from "./src/clipboard/clipboard"
 import { cloak, startCloaking, uncloak } from "./src/cloak"
 import { showDate, showTime, startHourlyTime } from "./src/clock"
@@ -83,6 +85,7 @@ export function start(): void {
   reportStartup(
     startHyper(hyperKeys),
     startModules({
+      bettertouchtool: () => startBetterTouchTool("Hammerspoon", remoteTriggers),
       clipboard: () => startClipboardHistory({ unlockedMinutes: 5 }),
       clock: startHourlyTime,
       colortemp: () => startColorTemperature({ goldenHour: 6500, sunset: 4500, civilDusk: 3400, nauticalDusk: 3000 }),

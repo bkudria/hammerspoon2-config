@@ -38,7 +38,7 @@ Reload Hammerspoon 2 to pick up a new build.
 
 - **Accessibility**, for Hammerspoon 2: moving windows, sending keystrokes and the keys of a menu need it.
 - **Location Services**, for Hammerspoon 2: the color temperature follows the sun where the Mac is. Until there is a first location the screens stay as they are, and the config logs an error as it loads, which `npm run reload` reports.
-- **Automation**, which macOS asks about at first use: Hammerspoon 2 controls Chrome to open links, and HazeOver to change modes.
+- **Automation**, which macOS asks about at first use: Hammerspoon 2 controls Chrome to open links, HazeOver to change modes, and BetterTouchTool to give it a preset. Without the last, the config reports a failed start.
 - **Allow JavaScript from Apple Events**, in Chrome's View > Developer menu: opening links behind the app in front needs it.
 
 ### Privacy
@@ -75,7 +75,7 @@ This config is made for one person's Mac. To use it on another, look at these:
 - The color temperature's curve is in `config.ts` too, and so is the directory of snippets.
 - Normal and media mode set how much [HazeOver](https://hazeover.com) dims the windows behind the active one.
 - Something else has to send Hyper as one key, such as Karabiner-Elements. The config only listens for the chord.
-- Something else has to pass on a remote's buttons, by calling `remoteButton("<name>")` through `hs2`. `src/remote.ts` lists the names.
+- [BetterTouchTool](https://folivora.ai) passes on the buttons of a Siri Remote, by calling `remoteButton("<name>")` through `hs2`. Each time the config loads, it replaces BetterTouchTool's preset "Hammerspoon" with the triggers in `src/bettertouchtool/`. To leave BetterTouchTool alone, remove the line that starts with `bettertouchtool:` from `config.ts`, and its imports.
 - The buttons for Chrome in `src/apps/chrome.ts` type commands of the SurfingKeys extension, some of them custom mappings that are not in this repo.
 - The buttons for Zoom in `src/apps/zoom.ts` need the same shortcuts to be set as global in Zoom's settings.
 - The deck's layers are in `config.ts`, from the highest down: the first active layer that lists a button or dial answers for it, and the first that gives a backlight or a picture for the strip decides that. Brightness and contrast are set with [Lunar](https://lunar.fyi), whose command-line tool has to be at `/usr/local/bin/lunar`. Elgato's own app can't run at the same time. The deck's text is in [Iosevka](https://typeof.net/Iosevka/), apart from the clock, which is in Hoefler Text, and its colors are [gruvbox](https://github.com/morhetz/gruvbox)'s, light or dark as macOS is.

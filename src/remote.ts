@@ -23,16 +23,16 @@ const buttonNames = [
   "power",
 ] as const
 
-type Button = (typeof buttonNames)[number]
+export type RemoteButton = (typeof buttonNames)[number]
 
-export type Buttons = Partial<Record<Button, () => void>>
+export type Buttons = Partial<Record<RemoteButton, () => void>>
 
 // What a button means in a listed app that gives it no meaning of its own
 const defaults: Buttons = {
   back: stroke("escape"),
 }
 
-function isButton(name: string): name is Button {
+function isButton(name: string): name is RemoteButton {
   return (buttonNames as readonly string[]).includes(name)
 }
 

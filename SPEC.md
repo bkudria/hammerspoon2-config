@@ -113,6 +113,12 @@ The cloak is a black cover over one screen, the OLED, named by its `uuid`.
 - Another program passes on a button by calling the global `remoteButton` with the button's name. A name that is not a button is logged as an error.
 - A running app that takes a button whichever app is in front gets it first. After it comes the app in front, and then the button's default. The default applies only in apps that this config lists.
 
+## BetterTouchTool
+
+- When the config starts, BetterTouchTool is given a preset of the triggers listed here, in place of the one of that name. What was changed in that preset by hand is lost, and its other presets are left alone. The triggers so far are the buttons of the remote, and a press shows none of BetterTouchTool's icons on screen.
+- The preset is read back. One that is missing a trigger, holds one differently or holds one too many is a failed start, and so is an export that hasn't come after 5 seconds.
+- With BetterTouchTool not running, nothing is applied until the config next loads with it running, and that is logged. It is not launched.
+
 ## Sessions
 
 - iTerm keeps a status for each session that runs a coding agent. Its list is read when the config starts and every 2 seconds after, but not while a reading is still under way. A session with no status is left out, and so is one with a shell in front, since its agent has exited. With iTerm not running there are none.
