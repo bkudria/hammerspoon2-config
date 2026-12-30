@@ -11,6 +11,7 @@ The keys, the settings and the texts that apps are sent are data. They live in `
 - `config.ts` binds the keys and then starts the modules. A module that fails to start doesn't stop the others.
 - A start with a problem, whether in a key or a module, logs each problem, opens the console and shows `!!!`. A start without one shows nothing.
 - A module can go on starting in the background, as the clipboard history does. It counts as started once it is ready, and if it fails then, that is reported in the same way.
+- The global `startupReport` says how far the start has come: which modules are still starting, that every module has started or failed to, or that the compiled config failed to load. Until the config has got that far there is none. The errors themselves are only in the console.
 
 ## Keys
 

@@ -1,5 +1,18 @@
 import { showBroken } from "./overlay"
 
+// How far the config has come. One that is still loading has no report yet.
+type StartupReport =
+  | { status: "starting"; modules: string[] }
+  // Every module has started or failed to
+  | { status: "started" }
+  // The config threw as it loaded, which init.js reports
+  | { status: "failed" }
+
+declare global {
+  // What scripts/reload.js reads through hs2. A global also holds the report of a config whose files won't load.
+  var startupReport: StartupReport | undefined
+}
+
 interface Started {
   status: "started"
   name: string
@@ -55,12 +68,16 @@ export function startupProblems(keyProblems: string[], starts: Finished[]): stri
 }
 
 interface Signs {
+  publish(report: StartupReport): void
   log(message: string): void
   error(message: string): void
   alarm(): void
 }
 
 const signsOnMac: Signs = {
+  publish: (report) => {
+    globalThis.startupReport = report
+  },
   log: (message) => console.log(message),
   error: (message) => console.error(message),
   alarm: () => {
@@ -79,17 +96,25 @@ function reportFinished(keyProblems: string[], starts: Finished[], signs: Signs)
   if (problems.length > 0) signs.alarm()
 }
 
-// Logs how the start went. A start with problems also opens the console, which lists them, and says so on screen.
-// A module that is still starting is reported the same way when it finishes, so that one that hangs holds up no other.
+// Logs how the start went, and publishes how far it has come. A start with problems also opens the console, which lists
+// them, and says so on screen. A module that is still starting is reported the same way when it finishes, so that one
+// that hangs holds up no other.
 export function reportStartup(keyProblems: string[], starts: (Finished | Starting)[], signs: Signs = signsOnMac): void {
-  const finished: Finished[] = []
-  for (const start of starts) {
-    if (start.status === "starting") {
-      signs.log(`Still starting ${start.name}`)
-      void start.finished.then((late) => reportFinished([], [late], signs))
-    } else {
-      finished.push(start)
-    }
+  const finished = starts.filter((start) => start.status !== "starting")
+  const starting = starts.filter((start) => start.status === "starting")
+
+  const unfinished = new Set(starting.map(({ name }) => name))
+  const publish = (): void =>
+    signs.publish(unfinished.size > 0 ? { status: "starting", modules: [...unfinished] } : { status: "started" })
+
+  for (const start of starting) {
+    signs.log(`Still starting ${start.name}`)
+    void start.finished.then((late) => {
+      unfinished.delete(late.name)
+      publish()
+      reportFinished([], [late], signs)
+    })
   }
+  publish()
   reportFinished(keyProblems, finished, signs)
 }

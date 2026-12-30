@@ -21,15 +21,16 @@ What it does:
   1. Notes which process Hammerspoon 2 is, and where its console history stands.
   2. Asks Hammerspoon 2 to reload. The reload starts from a timer, because a
      plain hs.reload() ends the runtime before hs2 gets its answer.
-  3. Reads the console messages logged since, every ${POLL_MS / 1000} seconds, until the
-     load has ended, and every module that was still starting then has
-     finished, or the timeout has passed.
+  3. Reads how far the new config has come, and the errors logged since, every
+     ${POLL_MS / 1000} seconds, until the load has ended, and every module that was still
+     starting then has finished, or the timeout has passed.
 
 A load has one of three ends:
   It completed, and no error was logged before its last module had started.
   It completed with errors: the config ran to its end, and something logged an
-  error before the last module had finished starting. The config reports this way a module that failed to start
-  and a Hyper key that it couldn't bind. The rest of the config is running.
+  error before the last module had finished starting. The config logs a module
+  that failed to start and a Hyper key that it couldn't bind this way. The rest
+  of the config is running.
   It failed: the config threw, and Hammerspoon 2 stopped loading it there.
 
 Output:
@@ -41,6 +42,8 @@ Output:
   high.
   When a module is still starting at the timeout, its name and the errors
   logged so far, on standard error. The rest of the config is running.
+  When the load didn't end in time, that and the errors logged so far, on
+  standard error.
   When hs2 fails, what it wrote, on standard error and without color. If the
   timeout cuts the last call short, what the call before it wrote is shown.
 
@@ -61,16 +64,13 @@ Needs:
 Limits:
   With "Relaunch on reload" on, in Hammerspoon 2's advanced settings, a reload
   starts the app anew, and has to fit in the same timeout.
-  It knows a load by the wording of Hammerspoon 2's own console messages:
-  "Loading user config from", "User config complete" and "User config failed
-  to load", as version 2.0.1 writes them. If a later version words them
-  differently, it waits out the timeout and says that the load didn't finish.
-  It knows a module that is still starting by the config's own messages, which
-  src/startup.ts writes: "Still starting <name>", and later "Started <name> in"
-  or "<name> failed to start after".
+  It knows how far a load has come by the global startupReport, which
+  src/startup.ts publishes, and init.js for a load that failed. A config that
+  publishes none, as when init.js itself can't be read, is waited for until the
+  timeout, and then said not to have finished.
   It counts as an error of the load every message that the console holds at
-  the level "error" from the load's start until its last module has finished
-  starting, whatever logged it. A later error is not counted.
+  the level "error" from its first call of hs2 until it sees that the load has
+  ended, whatever logged it. A later error is not counted.
 
 Options:
   --timeout <seconds>  How long the whole run may take, from the first call

@@ -81,12 +81,15 @@ test("a module that fails in the background finishes with why", async () => {
   assert.deepEqual(await start.finished, { status: "failed", name: "clipboard", microseconds: 5000, error: failure })
 })
 
-// Keeps what a report does, in order.
+// Keeps what a report does, in order, and apart from that what it publishes.
 function recordingSigns() {
   const seen = []
+  const published = []
   return {
     seen,
+    published,
     signs: {
+      publish: (report) => published.push(report),
       log: (message) => seen.push(`log: ${message}`),
       error: (message) => seen.push(`error: ${message}`),
       alarm: () => seen.push("alarm"),
@@ -157,4 +160,35 @@ test("a module that throws or rejects with undefined has still failed", async ()
     "error: clipboard failed to start after 0 µs: undefined",
     "alarm",
   ])
+})
+
+test("a start with nothing left to wait for is published as started, even when a module failed", () => {
+  const { published, signs } = recordingSigns()
+  const failed = { status: "failed", name: "cloak", microseconds: 12, error: new Error("Deliberate failure") }
+  reportStartup([], [{ status: "started", name: "clock", microseconds: 3 }, failed], signs)
+  assert.deepEqual(published, [{ status: "started" }])
+})
+
+test("the modules still starting are published until the last has started or failed", async () => {
+  const { published, signs } = recordingSigns()
+  let finishClipboard
+  let failDeck
+  const starts = startModules(
+    {
+      clock: () => {},
+      clipboard: () => new Promise((resolve) => (finishClipboard = resolve)),
+      deck: () => new Promise((_, reject) => (failDeck = reject)),
+    },
+    steppingClock(),
+  )
+  reportStartup([], starts, signs)
+  assert.deepEqual(published, [{ status: "starting", modules: ["clipboard", "deck"] }])
+
+  finishClipboard()
+  await starts[1].finished
+  assert.deepEqual(published.slice(1), [{ status: "starting", modules: ["deck"] }])
+
+  failDeck(new Error("Deliberate failure"))
+  await starts[2].finished
+  assert.deepEqual(published.slice(2), [{ status: "started" }])
 })

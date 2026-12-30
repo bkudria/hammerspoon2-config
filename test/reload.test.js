@@ -7,7 +7,7 @@ const fs = require("node:fs")
 const os = require("node:os")
 const path = require("node:path")
 
-// Answers as hs2 would after a reload that left the given console history, or never answers, or reports a JavaScript
+// Answers as hs2 would after a reload of a config that got as far as given, or never answers, or reports a JavaScript
 // error as hs2 does: in color, on standard output, with status 65.
 // It notes that it was called, so a test can tell whether Hammerspoon 2 would have been reached.
 const standInHs2 = `#!/bin/sh
@@ -16,19 +16,19 @@ touch "$HS2_CALLED"
 [ -n "$HS2_HANGS" ] && exec sleep 30
 [ -n "$HS2_THROWS" ] && { printf '\\033[31mError: Deliberate failure\\033[0m\\n'; echo 'On standard error' >&2; exit 65; }
 case "$asked" in
-  *'consoleHistory({since'*) cat "$HS2_HISTORY" ;;
+  *startupReport*) cat "$HS2_LOAD" ;;
   *'consoleHistory()'*) echo '[100, 0]' ;;
 esac
 `
 
-function reload(t, args, { history = [], hangs = false, throws = false } = {}) {
+function reload(t, args, { load = {}, hangs = false, throws = false } = {}) {
   const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "reload-test-")))
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }))
 
   const called = path.join(dir, "hs2-was-called")
-  const historyFile = path.join(dir, "history.json")
+  const loadFile = path.join(dir, "load.json")
   fs.writeFileSync(path.join(dir, "hs2"), standInHs2, { mode: 0o755 })
-  fs.writeFileSync(historyFile, JSON.stringify(history))
+  fs.writeFileSync(loadFile, JSON.stringify(load))
 
   const script = path.join(__dirname, "..", "scripts", "reload.js")
   const began = Date.now()
@@ -38,7 +38,7 @@ function reload(t, args, { history = [], hangs = false, throws = false } = {}) {
       ...process.env,
       PATH: `${dir}${path.delimiter}${process.env.PATH}`,
       HS2_CALLED: called,
-      HS2_HISTORY: historyFile,
+      HS2_LOAD: loadFile,
       HS2_HANGS: hangs ? "yes" : "",
       HS2_THROWS: throws ? "yes" : "",
     },
@@ -47,11 +47,8 @@ function reload(t, args, { history = [], hangs = false, throws = false } = {}) {
   return { status, stdout, stderr, ms: Date.now() - began, askedHammerspoon: fs.existsSync(called) }
 }
 
-const message = (level, text) => ({ level, message: text })
-
-const started = message("debug", "Loading user config from: file:///Users/someone/.config/Hammerspoon2/init.js...")
-const complete = message("debug", "User config complete")
-const unboundKey = message("error", "Could not bind Hyper f25 (Open Chrome)")
+const started = { status: "started" }
+const unboundKey = "Could not bind Hyper f25 (Open Chrome)"
 
 for (const flag of ["--help", "-h"]) {
   test(`${flag} says how the command is used and what its exit statuses mean`, (t) => {
@@ -87,7 +84,7 @@ for (const seconds of [[], ["soon"], ["0"], ["-1"]]) {
 }
 
 test("a load that completes is reported on standard output, with status 0", (t) => {
-  const { status, stdout, stderr } = reload(t, [], { history: [started, complete] })
+  const { status, stdout, stderr } = reload(t, [], { load: { report: started, errors: [] } })
 
   assert.equal(status, 0)
   assert.equal(stdout, "Hammerspoon 2 loaded the config.\n")
@@ -95,11 +92,11 @@ test("a load that completes is reported on standard output, with status 0", (t) 
 })
 
 test("a load with errors is reported on standard error, with status 3", (t) => {
-  const { status, stdout, stderr } = reload(t, [], { history: [started, unboundKey, complete] })
+  const { status, stdout, stderr } = reload(t, [], { load: { report: started, errors: [unboundKey] } })
 
   assert.equal(status, 3)
   assert.equal(stdout, "")
-  assert.ok(stderr.includes(unboundKey.message))
+  assert.ok(stderr.includes(unboundKey))
 })
 
 test("an hs2 that never answers is stopped once the timeout has passed, with status 1", (t) => {
