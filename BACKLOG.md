@@ -33,7 +33,6 @@ Remove resolved items in the same commit that resolves them.
 
 The history holds text and its formatting. What it could do next:
 
-- Keep an expired unlock from coming back when the clock is set back. Let 301 seconds of a five-minute unlock pass with its timer late, search, set the clock back five seconds and search again. The clips reappear and the unlock can be renewed. Consider `hs.timer.absoluteTime()` for the unlock. It excludes sleep, which already locks the history. Keep the time of day for copies.
 - Could one insertion-ordered map handle both opening the history and adding clips? Deleting and reinserting a repeated text would move it to the end. Rebuilding an array for newest-first searches after a change could slow the first search. Compare both approaches on realistic histories, including repeated copies, before deciding.
 - Check whether the intended window has focus when the delayed paste is sent. Try switching windows as the chooser closes and allowing focus to return slowly. If the destination has changed, consider skipping the paste, logging why and leaving the clip on the clipboard.
 - Delete a clip from the chooser, for a secret that was recorded by mistake.

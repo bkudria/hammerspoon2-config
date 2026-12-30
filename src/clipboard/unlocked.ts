@@ -24,7 +24,8 @@ interface Means {
   // Shows a chooser, which calls onHide however it closes
   show: (onHide: () => void) => { hide: () => void }
   after?: After
-  now: () => number
+  // Counts nanoseconds, and must not be one that can be set back, which would bring back clips whose time was up
+  clock: () => number
   onLock: () => void
 }
 
@@ -39,7 +40,7 @@ interface Lease<T> {
 }
 
 function createLease<T>(
-  { seconds, after, now }: Pick<Means, "seconds" | "after" | "now">,
+  { seconds, after, clock }: Pick<Means, "seconds" | "after" | "clock">,
   onEnd: () => void,
 ): Lease<T> {
   let current: { value: T; at: number } | null = null
@@ -51,17 +52,17 @@ function createLease<T>(
   }
 
   const hold = (value: T): void => {
-    current = { value, at: now() + seconds * 1000 }
+    current = { value, at: clock() + seconds * 1_000_000_000 }
     delay.start(seconds, onEnd)
   }
 
   return {
     hold,
     drop,
-    value: () => (current && now() < current.at ? current.value : null),
+    value: () => (current && clock() < current.at ? current.value : null),
     renew: () => {
       if (!current) return false
-      const inTime = now() < current.at
+      const inTime = clock() < current.at
       if (inTime) hold(current.value)
       else onEnd()
       return inTime

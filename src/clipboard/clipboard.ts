@@ -120,7 +120,7 @@ function partsOf(history: History, unlockedSeconds: number): { copies: Copies; u
     askForKey: () => privateKeyOf(history),
     read: (key) => readAll(history, key),
     show: (onHide) => showChooser(unlocked, copies.paste, onHide),
-    now: Date.now,
+    clock: () => hs.timer.absoluteTime(),
     onLock: copies.cancelPaste,
   })
   return { copies, unlocked }

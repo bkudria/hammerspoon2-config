@@ -4,6 +4,7 @@
 // timers take seconds, as Hammerspoon 2's do.
 function createTestClock(start = 0) {
   let time = start
+  let passed = 0
   const waiting = new Set()
 
   const add = (seconds, action, repeats) => {
@@ -20,10 +21,13 @@ function createTestClock(start = 0) {
 
   const passWithTimersLate = (seconds) => {
     time += seconds * 1000
+    passed += seconds * 1000
   }
 
   return {
     now: () => time,
+    // Counts nanoseconds and can't be set back, as hs.timer.absoluteTime does
+    absoluteTime: () => passed * 1_000_000,
     after: (seconds, action) => add(seconds, action, false),
     every: (seconds, action) => add(seconds, action, true),
     passWithTimersLate,

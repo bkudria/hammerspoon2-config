@@ -12,8 +12,8 @@ function setUp() {
   const clock = createTestClock()
   const world = { asked: [], choosers: [], reads: 0, locks: 0, secondsPerLook: 0 }
   // Time can go on with each look at the clock
-  const now = () => {
-    const time = clock.now()
+  const absoluteTime = () => {
+    const time = clock.absoluteTime()
     clock.passWithTimersLate(world.secondsPerLook)
     return time
   }
@@ -34,7 +34,7 @@ function setUp() {
       return chooser
     },
     after: clock.after,
-    now,
+    clock: absoluteTime,
     onLock: () => (world.locks += 1),
   })
 
@@ -156,6 +156,18 @@ test("an open chooser finds nothing and reads no formatting once the time is up,
   const { unlocked, texts } = await setUpLate()
   assert.deepEqual(texts(), [])
   assert.equal(unlocked.richOf({ text: "copied", at: 1 }), null)
+})
+
+test("setting the clock back once the time is up brings no clips back, and the key is asked for again", async () => {
+  const { world, clock, unlocked, texts, open } = await setUpLate()
+  clock.setBack(5)
+  assert.deepEqual(texts(), [])
+  assert.equal(unlocked.richOf({ text: "copied", at: 1 }), null)
+  assert.equal(unlocked.used(), false)
+
+  void unlocked.toggle()
+  assert.equal(open(), 0)
+  assert.equal(world.asked.length, 2)
 })
 
 test("a use in time is accepted, and one after the time is up locks the history, even when the timer is late", async () => {
