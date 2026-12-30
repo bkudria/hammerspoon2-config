@@ -108,8 +108,9 @@ test("an export that is not a preset is missing every trigger", () => {
     assert.equal(presetProblems(preset, exported).length, remoteTriggers.length)
 })
 
-// A BetterTouchTool whose export is there only once the test says so
-function setUp({ running = true, importPreset = async () => {}, applied = preset } = {}) {
+// A BetterTouchTool that holds no preset at first. Its export after an import is there only once the test says so.
+const nothingHeld = JSON.stringify({ BTTPresetContent: [] })
+function setUp({ running = true, importPreset = async () => {}, applied = preset, held = nothingHeld } = {}) {
   const clock = createTestClock()
   const world = { steps: [], file: null, logs: [], outcome: "applying" }
   const applying = applyPreset(applied, {
@@ -124,6 +125,7 @@ function setUp({ running = true, importPreset = async () => {}, applied = preset
       world.iconless = ids
     },
     exportPreset: async (name) => {
+      world.file = world.steps.includes("import") ? null : held
       world.steps.push(`export ${name}`)
     },
     readExport: () => world.file,
@@ -146,7 +148,7 @@ function setUp({ running = true, importPreset = async () => {}, applied = preset
 test("a preset is imported, and counts as applied once its whole export says the same", async () => {
   const { world, pass } = setUp()
   await settled()
-  assert.deepEqual(world.steps, ["import", "hide icons", "export Test"])
+  assert.deepEqual(world.steps, ["export Test", "import", "hide icons", "export Test"])
 
   const exported = JSON.stringify(exportOf(preset))
   world.file = exported.slice(0, 100)
@@ -158,6 +160,13 @@ test("a preset is imported, and counts as applied once its whole export says the
   assert.equal(world.outcome, "applied")
 })
 
+test("a preset that BetterTouchTool already holds is not imported again", async () => {
+  const { world } = setUp({ held: JSON.stringify(exportOf(preset)) })
+  await settled()
+  assert.equal(world.outcome, "applied")
+  assert.deepEqual(world.steps, ["export Test"])
+})
+
 test("the icon is hidden only of the triggers that ask for it, and with none of them nothing is sent", async () => {
   const [hidden, shown] = remoteTriggers
   const mixed = setUp({ applied: presetOf("Test", [hidden, { ...shown, BTTEnabled: 1 }]) })
@@ -166,13 +175,14 @@ test("the icon is hidden only of the triggers that ask for it, and with none of 
 
   const none = setUp({ applied: presetOf("Test", [{ ...shown, BTTEnabled: 1 }]) })
   await settled()
-  assert.deepEqual(none.world.steps, ["import", "export Test"])
+  assert.deepEqual(none.world.steps, ["export Test", "import", "export Test"])
 })
 
 test("a preset that BetterTouchTool holds differently fails, and says what is wrong", async () => {
   const { world, pass } = setUp()
   const exported = exportOf(preset)
   const [missing] = triggersOf(exported).splice(0, 1)
+  await settled()
   world.file = JSON.stringify(exported)
   await pass(1)
   assert.equal(world.outcome, `BetterTouchTool did not take the preset Test: trigger ${missing.BTTUUID} is missing`)
@@ -186,15 +196,15 @@ test("an export that never comes fails after 5 seconds", async () => {
   assert.equal(world.outcome, "BetterTouchTool did not export the preset Test")
 })
 
-test("an import that fails, as without permission, fails the start and exports nothing", async () => {
+test("an import that fails fails the start, and nothing is read back", async () => {
   const { world } = setUp({
     importPreset: async () => {
-      throw new Error("Not authorized")
+      throw new Error("no such file")
     },
   })
   await settled()
-  assert.equal(world.outcome, "Not authorized")
-  assert.deepEqual(world.steps, ["import"])
+  assert.equal(world.outcome, "no such file")
+  assert.deepEqual(world.steps, ["export Test", "import"])
 })
 
 test("with BetterTouchTool not running, the preset is left alone, and that is logged", async () => {

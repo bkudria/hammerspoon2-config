@@ -25,8 +25,10 @@ function parsed(json: string | null): { value: unknown } | null {
   }
 }
 
-// BetterTouchTool can answer that it has exported a preset a few milliseconds before the whole file is there
-async function wholeExport(name: string, { readExport, wait }: Pick<Means, "readExport" | "wait">): Promise<unknown> {
+// What BetterTouchTool holds now. It can answer that it has exported a preset a few milliseconds before the whole file
+// is there. For a preset that it doesn't have, the export holds no triggers.
+async function heldPreset(name: string, { exportPreset, readExport, wait }: Means): Promise<unknown> {
+  await exportPreset(name)
   for (let waited = 0; waited < exportSeconds; waited += pollSeconds) {
     const found = parsed(readExport())
     if (found) return found.value
@@ -35,10 +37,10 @@ async function wholeExport(name: string, { readExport, wait }: Pick<Means, "read
   throw new Error(`BetterTouchTool did not export the preset ${name}`)
 }
 
-// Has BetterTouchTool take the preset in place of the one of that name. An import gives no sign of whether it worked,
-// so the preset is read back.
+// Has BetterTouchTool take the preset in place of the one of that name, unless it holds the same already: an import sets
+// up everything in the preset anew. It gives no sign of whether it worked, so the preset is read back.
 export async function applyPreset(preset: Preset, means: Means): Promise<void> {
-  const { isRunning, importPreset, hideIcons, exportPreset, log } = means
+  const { isRunning, importPreset, hideIcons, log } = means
   const name = preset.BTTPresetName
   // A script for an app that isn't running would launch it
   if (!isRunning()) {
@@ -46,12 +48,13 @@ export async function applyPreset(preset: Preset, means: Means): Promise<void> {
     return
   }
 
+  if (presetProblems(preset, await heldPreset(name, means)).length === 0) return
+
   await importPreset(JSON.stringify(preset))
   // An import turns the icon of every trigger on, whatever the preset says
   const iconless = triggersWithoutIcon(preset)
   if (iconless.length > 0) await hideIcons(iconless)
-  await exportPreset(name)
-  const problems = presetProblems(preset, await wholeExport(name, means))
+  const problems = presetProblems(preset, await heldPreset(name, means))
   if (problems.length > 0) throw new Error(`BetterTouchTool did not take the preset ${name}: ${problems.join(", ")}`)
 }
 
@@ -67,8 +70,6 @@ export async function startBetterTouchTool(name: string, triggers: Trigger[]): P
     if (hs.fs.exists(path)) hs.fs.deletePath(path)
   }
 
-  // An export left by a load that was cut short would be taken for this one's
-  clear(exportPath)
   try {
     await applyPreset(presetOf(name, triggers), {
       isRunning: () => hs.application.matchingBundleID(bundleID) !== null,
@@ -81,6 +82,8 @@ export async function startBetterTouchTool(name: string, triggers: Trigger[]): P
         await tell(...ids.map((id) => `update_trigger "${id}" json ${json}`))
       },
       exportPreset: async (presetName) => {
+        // An earlier export would be taken for this one
+        clear(exportPath)
         await tell(`export_preset "${presetName}" outputPath "${exportPath}" without compress and includeSettings`)
       },
       readExport: () => (hs.fs.exists(exportPath) ? hs.fs.read(exportPath) : null),
