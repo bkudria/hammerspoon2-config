@@ -75,29 +75,27 @@ function shortened(lines: string[]): string[] {
 // Keeps the fill clear of the letters that reach below the line
 const gapBelowName = 4
 
-interface Fill {
-  hex: string
-  icon?: IconName
-}
-
 interface Look {
   background: string
   name: string
-  // Null leaves the fill out
-  fill: Fill | null
+  fill: string
+  icon?: IconName
+  blinked?: boolean
 }
 
 // Of the height of the fill
 const iconShare = 0.75
 const largestIcon = 60
 
-// The button from the top given down, in the fill's color, with its icon in the middle in the color of the background
-function filled({ hex, icon }: Fill, top: number, background: string): HSCanvasElement[] {
+// The button from the top given down: in the fill's color, with the icon in the middle in the background's. In a blink
+// the two change places, which leaves only the icon to draw.
+function filled({ background, fill, icon, blinked }: Look, top: number): HSCanvasElement[] {
   const height = buttonSize.h - top
-  const fill = block(hex, { x: 0, y: top, w: buttonSize.w, h: height })
-  if (!icon) return [fill]
-  const size = Math.min(largestIcon, iconShare * height)
-  return [fill, ...iconElements(icon, { x: buttonSize.w / 2, y: top + height / 2, size, hex: background })]
+  const place = { x: buttonSize.w / 2, y: top + height / 2, size: Math.min(largestIcon, iconShare * height) }
+  return [
+    ...(blinked ? [] : [block(fill, { x: 0, y: top, w: buttonSize.w, h: height })]),
+    ...(icon ? iconElements(icon, { ...place, hex: blinked ? fill : background }) : []),
+  ]
 }
 
 // The title at the top, broken into lines here so that the rest of the button below it can be filled
@@ -106,7 +104,7 @@ function tileOf(title: string, look: Look): HSCanvasElement[] {
   const nameHeight = lines.length * letter.h
   return [
     block(look.background),
-    ...(look.fill ? filled(look.fill, nameHeight + gapBelowName, look.background) : []),
+    ...filled(look, nameHeight + gapBelowName),
     {
       type: "text",
       text: lines.join("\n"),
@@ -129,10 +127,9 @@ function sessionButton(session: Ranked, jump: Jump): Button {
   return {
     label: title,
     tile: ({ deck, style }) => {
-      const palette = gruvbox[style]
-      const { color, icon } = marks[session.status]
-      const fill = inBlink(session.status, deck) ? null : { hex: palette[color], icon }
-      return tileOf(title, { background: palette.background, name: palette.text, fill })
+      const { background, text, [marks[session.status].color]: fill } = gruvbox[style]
+      const blinked = inBlink(session.status, deck)
+      return tileOf(title, { background, name: text, fill, icon: marks[session.status].icon, blinked })
     },
     press: () => jump(session.id),
   }
@@ -145,7 +142,7 @@ function staleButton(session: Ranked, dismiss: () => void): Button {
     label: title,
     tile: ({ style }) => {
       const { background, faint } = gruvbox[style]
-      return tileOf(title, { background, name: faint, fill: { hex: faint } })
+      return tileOf(title, { background, name: faint, fill: faint })
     },
     press: dismiss,
   }

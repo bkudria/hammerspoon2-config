@@ -31,7 +31,7 @@ const texts = (elements) => elements.filter(({ type }) => type === "text")
 // The block in the color of the status, which has a place of its own, as the background has not
 const fill = (elements) => elements.find(({ type, frame }) => type === "rectangle" && frame) ?? null
 
-// What is drawn on the fill
+// The icon of the status
 const icon = (elements) => elements.filter(({ type }) => type !== "rectangle" && type !== "text")
 
 // The tile of an idle session in a folder of this name, and the lines that it breaks the name into
@@ -172,20 +172,28 @@ test("a session whose folder has no name shows its own name", () => {
   )
 })
 
-test("in a blink, the fill of a session that is waiting is not drawn, and its name stays", () => {
-  const steady = tileOf("waiting", "dark", false, true)
-  const blinked = tileOf("waiting", "dark", true, false)
-  assert.notEqual(fill(steady), null)
-  assert.notDeepEqual(icon(steady), [])
-  assert.equal(fill(blinked), null)
-  assert.deepEqual(icon(blinked), [])
-  assert.deepEqual(texts(blinked), texts(steady))
-  assert.equal(blinked[0].fillColor.hex, gruvbox.dark.background)
+test("in a blink, the fill of a session that is waiting is not drawn and its icon takes the fill's color", () => {
+  for (const style of ["dark", "light"]) {
+    const steady = tileOf("waiting", style, false, true)
+    const blinked = tileOf("waiting", style, true, false)
+    const { x, y, w, h } = fill(steady).frame
+    const place = { x: x + w / 2, y: y + h / 2, size: 60 }
+    assert.deepEqual(icon(steady), iconElements("question", { ...place, hex: gruvbox[style].background }))
+    assert.equal(fill(blinked), null)
+    assert.deepEqual(icon(blinked), iconElements("question", { ...place, hex: gruvbox[style].blue }))
+    assert.deepEqual(texts(blinked), texts(steady))
+    assert.equal(blinked[0].fillColor.hex, gruvbox[style].background)
+  }
 })
 
 test("a session that is done blinks slowly", () => {
-  assert.notEqual(fill(tileOf("done", "dark", true, false)), null)
-  assert.equal(fill(tileOf("done", "dark", false, true)), null)
+  const colorOfIcon = (tile) => icon(tile)[0].strokeColor.hex
+  const quick = tileOf("done", "dark", true, false)
+  const slow = tileOf("done", "dark", false, true)
+  assert.notEqual(fill(quick), null)
+  assert.equal(colorOfIcon(quick), gruvbox.dark.background)
+  assert.equal(fill(slow), null)
+  assert.equal(colorOfIcon(slow), gruvbox.dark.aqua)
 })
 
 test("a session with any other status doesn't blink", () => {
