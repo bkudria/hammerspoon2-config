@@ -180,6 +180,16 @@ test("the clock shows the time at the left of the strip and the full date at the
   assert.equal(picture[0].fillColor.hex, "#32302f")
 })
 
+test("the clock's line of text is nearer to the top of the strip than to the bottom", () => {
+  // How far below the top of their frame Hoefler Text's digits start and end at this size, the tallest and the lowest
+  const digitsAt80 = { top: 19, bottom: 92 }
+  const [digits] = clockAt(new Date(2026, 0, 5, 20, 56), 150).filter(({ type }) => type === "text")
+  assert.equal(digits.textSize, 80)
+  const above = digits.frame.y + digitsAt80.top
+  const below = 100 - (digits.frame.y + digitsAt80.bottom)
+  assert.ok(above > 0 && above < below, `${above} points above, ${below} below`)
+})
+
 test("the clock's am or pm follows its digits, however wide they are, and stays clear of the date", () => {
   const widest = 194
   for (const width of [120, widest]) {

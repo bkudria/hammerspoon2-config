@@ -153,6 +153,8 @@ export const blank: Strip = () => [block("#000000")]
 const clockFont = "HoeflerText-Regular"
 const digitsFont = { textFont: clockFont, textSize: 80 }
 const halfGap = 6
+// Above the strip's edge, as the font leaves room over its tallest digits
+const digitsTop = -11
 
 export const clock: Strip = ({ time, style, textWidth }) => {
   const palette = gruvbox[style]
@@ -166,21 +168,21 @@ export const clock: Strip = ({ time, style, textWidth }) => {
       ...digitsFont,
       text: digits,
       textAlignment: "left",
-      frame: { x: left, y: 0, w: 230, h: 100 },
+      frame: { x: left, y: digitsTop, w: 230, h: 100 },
     },
     {
       ...text,
       text: half,
       textSize: 30,
       textAlignment: "left",
-      frame: { x: left + textWidth(digitsFont, digits) + halfGap, y: 46.5, w: 44, h: 40 },
+      frame: { x: left + textWidth(digitsFont, digits) + halfGap, y: digitsTop + 46.5, w: 44, h: 40 },
     },
     {
       ...text,
       text: fullDateText(time),
       textSize: 38,
       textAlignment: "right",
-      frame: { x: 268, y: 39.5, w: 508, h: 50 },
+      frame: { x: 268, y: digitsTop + 39.5, w: 508, h: 50 },
     },
   ]
 }
