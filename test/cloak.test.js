@@ -2,7 +2,7 @@
 
 const test = require("node:test")
 const assert = require("node:assert/strict")
-const { cloakResponse, isInUse, mayCloak } = require("../out/src/cloak")
+const { cloakResponse, isInUse, mayCloak, windowToActivate } = require("../out/src/cloak")
 
 const oled = { uuid: "oled" }
 const other = { uuid: "other" }
@@ -67,7 +67,7 @@ test("the cloak key only restarts the wait when the screen is covered, kept visi
   assert.deepEqual(cloakResponse("cloak key", false, disconnected), onlyWait)
 })
 
-for (const event of ["uncloak key", "media mode"]) {
+for (const event of ["uncloak key", "cover clicked", "media mode"]) {
   test(`the ${event} uncovers the screen without looking at its use, and restarts the wait`, () => {
     const unreadable = () => assert.fail("looked at the use of the screen")
     assert.deepEqual(cloakResponse(event, true, unreadable), { cover: "fade out", restartWait: true })
@@ -107,4 +107,39 @@ test("started covered: a screen that is kept visible or disconnected is left alo
   const nothing = { cover: "leave", restartWait: false }
   assert.deepEqual(cloakResponse("started covered", false, kept), nothing)
   assert.deepEqual(cloakResponse("started covered", false, disconnected), nothing)
+})
+
+const windowOn = (screen, x, w) => ({ screen, frame: { x, y: 0, w, h: 100 } })
+const click = { x: 150, y: 50 }
+
+test("a click activates the frontmost of the windows under the pointer", () => {
+  const beside = windowOn(oled, 0, 100)
+  const front = windowOn(oled, 100, 100)
+  const behind = windowOn(oled, 0, 200)
+  assert.equal(windowToActivate([beside, front, behind], oled, click), front)
+})
+
+test("a click beside every window activates the frontmost one on the screen", () => {
+  const elsewhere = windowOn(other, 500, 100)
+  const front = windowOn(oled, 0, 100)
+  const behind = windowOn(oled, 0, 50)
+  assert.equal(windowToActivate([elsewhere, front, behind], oled, click), front)
+})
+
+test("a click activates a window under the pointer that is mostly on another screen", () => {
+  const front = windowOn(oled, 0, 100)
+  const straddling = windowOn(other, 100, 500)
+  assert.equal(windowToActivate([front, straddling], oled, click), straddling)
+})
+
+test("a window ends just before its right and bottom edges", () => {
+  const left = windowOn(oled, 0, 100)
+  const right = windowOn(oled, 100, 100)
+  assert.equal(windowToActivate([left, right], oled, { x: 100, y: 50 }), right)
+  assert.equal(windowToActivate([left, right], oled, { x: 100, y: 100 }), left)
+})
+
+test("a click activates nothing when the screen holds no window", () => {
+  assert.equal(windowToActivate([windowOn(other, 500, 100)], oled, click), null)
+  assert.equal(windowToActivate([{ screen: null, frame: null }], oled, click), null)
 })

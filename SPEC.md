@@ -47,8 +47,9 @@ The cloak is a black cover over one screen, the OLED, named by its `uuid`.
 
 - The screen is in use when it holds the focused window or the pointer. A cover never goes up while it is in use or in media mode.
 - Use is checked when the focus changes, a window moves or the screens change. Moving the pointer alone is not noticed.
-- It fades to black 5 minutes after the last thing that restarted the wait: a check that found it in use, the choice of media mode, or either of the cloak's keys.
-- It is uncovered when a check finds it in use, when media mode is chosen, and by its key.
+- It fades to black 5 minutes after the last thing that restarted the wait: a check that found it in use, the choice of media mode, either of the cloak's keys, or a click on the cover.
+- It is uncovered when a check finds it in use, when media mode is chosen, by its key, and by a click on the cover.
+- A click on the cover also activates the window under the pointer, or with none there, the frontmost window on the OLED. With no window on the OLED it only uncovers.
 - When the screens change, the cover follows the OLED to its new place, and goes when the OLED is disconnected.
 - A cover that was up when the config last ran is put back at the start if the screen may be covered, and otherwise given up.
 

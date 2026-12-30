@@ -16,12 +16,37 @@ export function mayCloak(screen: ScreenId, usage: ScreenUsage, mode: Mode | null
   return mode !== "media" && !isInUse(screen, usage)
 }
 
+type Point = Pick<HSPoint, "x" | "y">
+
+interface PlacedWindow {
+  screen: ScreenId | null
+  frame: Pick<HSRect, "x" | "y" | "w" | "h"> | null
+}
+
+function holds({ frame }: PlacedWindow, { x, y }: Point): boolean {
+  return frame !== null && x >= frame.x && x < frame.x + frame.w && y >= frame.y && y < frame.y + frame.h
+}
+
+// Takes the windows front to back. One under the pointer comes before the others on the screen.
+export function windowToActivate<Window extends PlacedWindow>(
+  windows: Window[],
+  screen: ScreenId,
+  pointer: Point,
+): Window | null {
+  return (
+    windows.find((window) => holds(window, pointer)) ??
+    windows.find((window) => window.screen?.uuid === screen.uuid) ??
+    null
+  )
+}
+
 // "started covered" when the config started, and the screen was covered when it last ran
 type CloakEvent =
   | "started covered"
   | "wait ended"
   | "cloak key"
   | "uncloak key"
+  | "cover clicked"
   | "media mode"
   | "windows settled"
   | "screens changed"
@@ -49,6 +74,7 @@ export function cloakResponse(event: CloakEvent, covered: boolean, readStatus: (
       return { cover: !covered && readStatus() === "free" ? "fade in" : "leave", restartWait: event === "cloak key" }
 
     case "uncloak key":
+    case "cover clicked":
     case "media mode":
       return uncover
 
@@ -91,6 +117,20 @@ function saveCovered(): void {
   hs.userdefaults.set(coveredSetting, current !== null)
 }
 
+function activateClickedWindow(): void {
+  const oled = findOled()
+  if (!oled) return
+
+  const pointer = hs.mouse.absolutePosition() as Point
+  windowToActivate(hs.window.orderedWindows(), oled, pointer)?.focus()
+}
+
+function onCoverClick(): void {
+  // First, so that the screen is uncovered even if no window can be activated
+  respondTo("cover clicked")
+  activateClickedWindow()
+}
+
 function cover(fadeSeconds: number): void {
   const oled = findOled()
   if (!oled) return
@@ -101,6 +141,9 @@ function cover(fadeSeconds: number): void {
     .behaviorList(["canJoinAllSpaces", "stationary", "fullScreenAuxiliary"])
     .ignoreMouseEvents(false)
     .clickActivating(false)
+    // The release of the button and not the press, so that the release can't reach the window underneath
+    .canvasMouseEvents(false, true, false, false)
+    .mouseCallback(onCoverClick)
     .appendElements([{ type: "rectangle", action: "fill", fillColor: { white: 0 } }])
     .show(fadeSeconds)
   saveCovered()
