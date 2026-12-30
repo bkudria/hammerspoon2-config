@@ -38,7 +38,7 @@ Seen with BetterTouchTool 6.1239, through AppleScript.
 - **`BTTEnabled` is not whether a trigger is on**, though the documentation says so. `BTTEnabled2` is. On a trigger of a Siri Remote, `BTTEnabled` is the checkbox "Show HUD overlay with icon when triggered", and it is on unless set to 0. An export leaves either out when it is 1.
 - **`import_preset` drops a `BTTEnabled` of 0**, even from BetterTouchTool's own export, so an imported trigger shows its icon. `update_trigger` with `{"BTTEnabled": 0}` after the import turns it off, and the trigger stays on.
 - Each import leaves a folder for the preset in `~/Library/Application Support/BetterTouchTool/PresetBundles`, and those of the presets it replaced stay.
-- The window can go on showing a trigger as on after a script has turned it off. `get_trigger` says how it is stored.
+- The window can show the trigger of a mouse as on after a script has turned it off with `BTTEnabled2`, even once BetterTouchTool has restarted, though it no longer fires. Triggers of a remote and of events of the Mac are dimmed. Why is unknown.
 - `update_trigger` with `{"BTTEnabled2": 0}` turns a trigger off. **Give `BTTTriggerClass` and `BTTTriggerType` with it.** Without them, one for `macOS Did Display Notification` became a floating menu, and stayed on. An update that gives them turns it back.
 - **`export_preset` can answer a few milliseconds before the file is there.**
 - `get_triggers` can leave triggers out without a word, such as those of a Siri Remote. `get_trigger` with the ID finds them, and `export_preset` has them all.
