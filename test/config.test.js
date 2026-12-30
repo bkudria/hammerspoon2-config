@@ -31,6 +31,11 @@ test("the config gives the layers that the deck starts with", () => {
   assert.equal(backlightOf(activeLayers(deckLayers, { ...state, dark: false })), 100)
 })
 
+test("each of BetterTouchTool's triggers has an ID of its own", () => {
+  const ids = loadConfig().bettertouchtoolTriggers.map((trigger) => trigger.BTTUUID)
+  assert.equal(new Set(ids).size, ids.length)
+})
+
 // The configured deck before the first reading of the sessions, with ways to use it and to see what it shows
 function configuredDeck() {
   const { now, after, pass } = createTestClock()

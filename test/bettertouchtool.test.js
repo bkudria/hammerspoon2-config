@@ -3,8 +3,10 @@
 const test = require("node:test")
 const assert = require("node:assert/strict")
 const { applyPreset } = require("../out/src/bettertouchtool/bettertouchtool")
+const { sendKeys } = require("../out/src/bettertouchtool/actions")
 const { presetOf, presetProblems } = require("../out/src/bettertouchtool/preset")
 const { remoteTriggers } = require("../out/src/bettertouchtool/remotetriggers")
+const { scroll } = require("../out/src/bettertouchtool/triggers")
 const { buttonPress } = require("../out/src/remote")
 const { createTestClock } = require("./support/test-clock")
 
@@ -115,9 +117,10 @@ function setUp({ running = true, importPreset = async () => {}, applied = preset
   const world = { steps: [], file: null, logs: [], outcome: "applying" }
   const applying = applyPreset(applied, {
     isRunning: () => running,
+    encodeCondition: async () => "archive",
     importPreset: async (json) => {
       world.steps.push("import")
-      assert.deepEqual(JSON.parse(json), applied)
+      world.imported = JSON.parse(json)
       await importPreset()
     },
     hideIcons: async (ids) => {
@@ -149,6 +152,7 @@ test("a preset is imported, and counts as applied once its whole export says the
   const { world, pass } = setUp()
   await settled()
   assert.deepEqual(world.steps, ["export Test", "import", "hide icons", "export Test"])
+  assert.deepEqual(world.imported, preset)
 
   const exported = JSON.stringify(exportOf(preset))
   world.file = exported.slice(0, 100)
@@ -165,6 +169,17 @@ test("a preset that BetterTouchTool already holds is not imported again", async 
   await settled()
   assert.equal(world.outcome, "applied")
   assert.deepEqual(world.steps, ["export Test"])
+})
+
+test("a condition is imported encoded, and compared as text", async () => {
+  const applied = presetOf("Test", [scroll("up", { whileHolding: 8 }, sendKeys("-", "cmd"))])
+  const { world, pass } = setUp({ applied })
+  await settled()
+  assert.equal(triggersOf(world.imported)[0].BTTTriggerConditionsData, "archive")
+
+  world.file = JSON.stringify(exportOf(applied))
+  await pass(1)
+  assert.equal(world.outcome, "applied")
 })
 
 test("the icon is hidden only of the triggers that ask for it, and with none of them nothing is sent", async () => {

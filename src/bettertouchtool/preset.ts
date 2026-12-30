@@ -1,16 +1,19 @@
-// The fields that this config sets, by BetterTouchTool's own names. It fills in the rest.
-interface Action {
-  BTTPredefinedActionType: number
-  BTTTerminalCommand: string
-}
+import type { Action } from "./actions"
 
+// The fields that this config sets, by BetterTouchTool's own names. It fills in the rest.
 export interface Trigger {
   BTTTriggerClass: string
   BTTTriggerType: number
   BTTUUID: string
   // Not whether the trigger is on, which is BTTEnabled2, but whether BetterTouchTool shows an icon when it fires
-  BTTEnabled: 0 | 1
-  BTTActionsToExecute: Action[]
+  BTTEnabled?: 0 | 1
+  // On a mouse button, 1 is its release
+  BTTTriggerOnDown?: 0 | 1
+  // The condition as text. An import ignores it, and takes the encoded one.
+  BTTTriggerConditionsFormatReadOnly?: string
+  BTTTriggerConditionsData?: string
+  BTTAdditionalDataJSON?: Record<string, string | number | boolean>
+  BTTActionsToExecute?: Action[]
 }
 
 export interface Preset {

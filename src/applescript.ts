@@ -7,3 +7,8 @@ export function scriptResult({ success, result, raw }: HSOSAScriptResult): unkno
 export async function runAppleScript(script: string): Promise<unknown> {
   return scriptResult(await hs.osascript.applescript(script))
 }
+
+// JavaScript for Automation, which reaches Apple's own frameworks
+export async function runJavaScriptForAutomation(script: string): Promise<unknown> {
+  return scriptResult(await hs.osascript.javascript(script))
+}

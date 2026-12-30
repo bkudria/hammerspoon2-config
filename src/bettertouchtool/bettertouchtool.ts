@@ -1,4 +1,5 @@
-import { runAppleScript } from "../applescript"
+import { runAppleScript, runJavaScriptForAutomation } from "../applescript"
+import { encodingScript, withConditions } from "./conditions"
 import { type Preset, presetOf, presetProblems, type Trigger, triggersWithoutIcon } from "./preset"
 
 const bundleID = "com.hegenberg.BetterTouchTool"
@@ -7,6 +8,7 @@ const exportSeconds = 5
 
 interface Means {
   isRunning: () => boolean
+  encodeCondition: (condition: string) => Promise<string>
   importPreset: (json: string) => Promise<void>
   hideIcons: (ids: string[]) => Promise<void>
   exportPreset: (name: string) => Promise<void>
@@ -40,7 +42,7 @@ async function heldPreset(name: string, { exportPreset, readExport, wait }: Mean
 // Has BetterTouchTool take the preset in place of the one of that name, unless it holds the same already: an import sets
 // up everything in the preset anew. It gives no sign of whether it worked, so the preset is read back.
 export async function applyPreset(preset: Preset, means: Means): Promise<void> {
-  const { isRunning, importPreset, hideIcons, log } = means
+  const { isRunning, encodeCondition, importPreset, hideIcons, log } = means
   const name = preset.BTTPresetName
   // A script for an app that isn't running would launch it
   if (!isRunning()) {
@@ -50,7 +52,7 @@ export async function applyPreset(preset: Preset, means: Means): Promise<void> {
 
   if (presetProblems(preset, await heldPreset(name, means)).length === 0) return
 
-  await importPreset(JSON.stringify(preset))
+  await importPreset(JSON.stringify(await withConditions(preset, encodeCondition)))
   // An import turns the icon of every trigger on, whatever the preset says
   const iconless = triggersWithoutIcon(preset)
   if (iconless.length > 0) await hideIcons(iconless)
@@ -73,6 +75,7 @@ export async function startBetterTouchTool(name: string, triggers: Trigger[]): P
   try {
     await applyPreset(presetOf(name, triggers), {
       isRunning: () => hs.application.matchingBundleID(bundleID) !== null,
+      encodeCondition: async (condition) => `${await runJavaScriptForAutomation(encodingScript(condition))}`,
       importPreset: async (json) => {
         if (!hs.fs.write(importPath, json)) throw new Error(`could not write ${importPath}`)
         await tell(`import_preset "${importPath}"`)

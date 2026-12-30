@@ -1,7 +1,9 @@
 import { apps, openApp } from "./src/apps"
 import { arrow } from "./src/arrows"
+import { haptic, missionControl, sendKeys, toggleRatchet } from "./src/bettertouchtool/actions"
 import { startBetterTouchTool } from "./src/bettertouchtool/bettertouchtool"
 import { remoteTriggers } from "./src/bettertouchtool/remotetriggers"
+import { mouseButton, mouseSettings, on, scroll } from "./src/bettertouchtool/triggers"
 import { startClipboardHistory, toggleClipboardHistory } from "./src/clipboard/clipboard"
 import { cloak, startCloaking, uncloak } from "./src/cloak"
 import { showDate, showTime, startHourlyTime } from "./src/clock"
@@ -81,11 +83,43 @@ export const deckLayers: Layer[] = [
   },
 ]
 
+const mouse = "MX Master 4 for Mac"
+
+export const bettertouchtoolTriggers = [
+  ...remoteTriggers,
+
+  mouseButton(3, "release", sendKeys("w", "cmd")),
+  mouseButton(4, "release", sendKeys("r", "cmd")),
+  mouseButton(6, "release", missionControl),
+  mouseButton(7, "press", toggleRatchet(mouse)),
+  scroll("down", { whileHolding: 8 }, sendKeys("=", "cmd")),
+  scroll("up", { whileHolding: 8 }, sendKeys("-", "cmd")),
+
+  on("audioOutputChanged", haptic(mouse, 5)),
+  on("notificationShown", haptic(mouse, 0)),
+  on("clipboardChanged", haptic(mouse, 1)),
+
+  mouseSettings(mouse, {
+    DPI: 2000,
+    ReportRate: 500,
+    PointerSpeedMode: "system",
+    MouseSpeed: 0.5,
+    MouseAccelerationV2: 0.6875,
+    ScrollWheelMode: 1,
+    RatchetTorque: 80,
+    RatchetAutoDisengage: 20,
+    ThumbButtonPressSensitivity: 100,
+    ThumbwheelTouchButton: false,
+    // Without it, the extra buttons never reach BetterTouchTool
+    MakeButtonsAvailableToBTT: true,
+  }),
+]
+
 export function start(): void {
   reportStartup(
     startHyper(hyperKeys),
     startModules({
-      bettertouchtool: () => startBetterTouchTool("Hammerspoon", remoteTriggers),
+      bettertouchtool: () => startBetterTouchTool("Hammerspoon", bettertouchtoolTriggers),
       clipboard: () => startClipboardHistory({ unlockedMinutes: 5 }),
       clock: startHourlyTime,
       colortemp: () => startColorTemperature({ goldenHour: 6500, sunset: 4500, civilDusk: 3400, nauticalDusk: 3000 }),
