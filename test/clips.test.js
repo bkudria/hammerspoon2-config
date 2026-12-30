@@ -3,6 +3,7 @@
 const test = require("node:test")
 const assert = require("node:assert/strict")
 const { createClipIndex, isPrivate, clipRow, richToKeep } = require("../out/src/clipboard/clips")
+const { inTimeZone } = require("./support/time-zone")
 
 const clip = (text, at) => ({ text, at })
 const textsIn = (index, query, limit = 10) => index.search(query, limit).map(({ text }) => text)
@@ -71,6 +72,14 @@ test("a text copied more than once comes from the app it was last copied in", ()
 test("a row names the app its clip came from", () => {
   const at = new Date(2026, 0, 2, 23, 59).getTime()
   assert.equal(clipRow({ text: "a\nb", at, app: safari }).subText, "Safari · Jan 2, 2026, 23:59 · 2 lines")
+})
+
+test("a row gives the time of its clip in the time zone of the moment", (t) => {
+  const at = Date.parse("2026-12-31T23:00:00Z")
+  inTimeZone(t, "Pacific/Auckland")
+  assert.equal(clipRow({ text: "a", at }).subText, "Jan 1, 2027, 12:00")
+  inTimeZone(t, "America/Los_Angeles")
+  assert.equal(clipRow({ text: "a", at }).subText, "Dec 31, 2026, 15:00")
 })
 
 test("a new clip joins the others as the newest", () => {

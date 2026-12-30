@@ -11,6 +11,7 @@ const {
   hourToShow,
   secondsUntilNextMinute,
 } = require("../out/src/clock")
+const { inTimeZone } = require("./support/time-zone")
 
 const at = (hours, minutes, seconds = 0, milliseconds = 0) =>
   new Date(2026, 0, 15, hours, minutes, seconds, milliseconds)
@@ -75,15 +76,29 @@ test("the wait for the next minute ends a second into it, so that a timer that i
   assert.equal(secondsUntilNextMinute(at(23, 59, 59)), 2)
 })
 
+test("every weekday and month goes by its English name", () => {
+  const nameOf = (day, part) => new Intl.DateTimeFormat("en-US", { [part]: "long" }).format(day)
+  const everyMonth = Array.from({ length: 12 }, (_, index) => on(2026, index + 1, 5))
+  const everyWeekday = Array.from({ length: 7 }, (_, index) => on(2026, 1, index + 1))
+  for (const day of [...everyMonth, ...everyWeekday]) {
+    assert.equal(fullDateText(day), `${nameOf(day, "weekday")}, ${day.getDate()} ${nameOf(day, "month")} 2026`)
+  }
+})
+
+test("the whole date follows a change of time zone, over the end of a month and a year", (t) => {
+  const moment = new Date("2026-12-31T23:00:00Z")
+  inTimeZone(t, "Pacific/Auckland")
+  assert.equal(fullDateText(moment), "Friday, 1 January 2027")
+  assert.equal(dateText(moment), "Friday\nJanuary 01")
+  assert.equal(timeText(moment), "12:00")
+  inTimeZone(t, "America/Los_Angeles")
+  assert.equal(fullDateText(moment), "Thursday, 31 December 2026")
+  assert.equal(dateText(moment), "Thursday\nDecember 31")
+  assert.equal(timeText(moment), "15:00")
+})
+
 // Daylight saving ends there at 06:00 UTC on 7 November 2027, so that the hour from 1:00 comes twice
-function inNewYork(t) {
-  const { TZ } = process.env
-  t.after(() => {
-    if (TZ === undefined) delete process.env.TZ
-    else process.env.TZ = TZ
-  })
-  process.env.TZ = "America/New_York"
-}
+const inNewYork = (t) => inTimeZone(t, "America/New_York")
 
 test("the wait for the next minute is no longer than usual while daylight saving ends", (t) => {
   inNewYork(t)

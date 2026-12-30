@@ -41,10 +41,6 @@ The history holds text and its formatting. What it could do next:
 - Cancel a scheduled retry when a change from Lunar leads to a successful reading before the retry is due.
 - Route the loss of Lunar's listener through the `reportFailure` given to `createLunar`, so tests can observe it too.
 
-## Time
-
-- Keep the weekday, date and time in the same local time zone after a change of zone without a reload. Check the clock, the deck and the clipboard's timestamps across midnight and the end of a month.
-
 ## Names
 
 - Review names such as `Means`, `Kept` and `Showing` where a signature is hard to understand on its own. Rename only where the new name says more about the role of the value.

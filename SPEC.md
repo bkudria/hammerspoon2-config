@@ -36,6 +36,7 @@ The keys, the settings and the texts that apps are sent are data. They live in `
 ## The clock
 
 - The time shows on each full hour. An hour is shown once, and only within a minute of it: an hour that the Mac slept through is skipped.
+- Times and dates, here, on the deck and in the clipboard history, are those of the Mac's time zone, and follow a change of it without a reload.
 
 ## Windows
 

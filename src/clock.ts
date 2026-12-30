@@ -17,15 +17,36 @@ export function twelveHourTime(moment: Date): TwelveHourTime {
   return { digits: `${hours % 12 || 12}:${twoDigits(moment.getMinutes())}`, half: hours < 12 ? "am" : "pm" }
 }
 
-const weekday = new Intl.DateTimeFormat("en-US", { weekday: "long" })
-const month = new Intl.DateTimeFormat("en-US", { month: "long" })
+// Named here because an Intl.DateTimeFormat would keep the time zone it was made in
+const weekdays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+const months = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+]
+
+const weekday = (day: Date): string => weekdays[day.getDay()] as string
+const month = (day: Date): string => months[day.getMonth()] as string
 
 export function dateText(day: Date): string {
-  return `${weekday.format(day)}\n${month.format(day)} ${twoDigits(day.getDate())}`
+  return `${weekday(day)}\n${month(day)} ${twoDigits(day.getDate())}`
 }
 
 export function fullDateText(day: Date): string {
-  return `${weekday.format(day)}, ${day.getDate()} ${month.format(day)} ${day.getFullYear()}`
+  return `${weekday(day)}, ${day.getDate()} ${month(day)} ${day.getFullYear()}`
+}
+
+export function shortDateAndTimeText(moment: Date): string {
+  return `${month(moment).slice(0, 3)} ${moment.getDate()}, ${moment.getFullYear()}, ${timeText(moment)}`
 }
 
 const hourMs = 3_600_000

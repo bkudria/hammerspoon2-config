@@ -1,3 +1,5 @@
+import { shortDateAndTimeText } from "../clock"
+
 export interface SourceApp {
   // Its bundle ID
   id: string
@@ -93,15 +95,6 @@ export function richToKeep(html: string | null, rtf: string | null, limit: numbe
 
 const rowLength = 200
 
-const copiedAt = new Intl.DateTimeFormat("en-US", {
-  year: "numeric",
-  month: "short",
-  day: "numeric",
-  hour: "2-digit",
-  minute: "2-digit",
-  hourCycle: "h23",
-})
-
 // A clip as the chooser shows it
 export function clipRow(clip: Clip): { text: string; subText: string; clip: Clip } {
   const trimmed = clip.text.trim()
@@ -114,7 +107,7 @@ export function clipRow(clip: Clip): { text: string; subText: string; clip: Clip
       .slice(0, rowLength),
     subText: [
       ...(clip.app ? [clip.app.name] : []),
-      copiedAt.format(clip.at),
+      shortDateAndTimeText(new Date(clip.at)),
       ...(lines > 1 ? [`${lines} lines`] : []),
       ...(clip.rich ? ["formatted"] : []),
     ].join(" · "),
