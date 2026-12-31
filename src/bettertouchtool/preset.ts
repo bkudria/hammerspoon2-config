@@ -57,21 +57,23 @@ function triggersIn(preset: unknown): Map<unknown, unknown> {
   return new Map(triggers.map((trigger) => [isObject(trigger) ? trigger.BTTUUID : undefined, trigger]))
 }
 
-// An export leaves BTTEnabled2 out of a trigger that is on
-function isSwitchedOff(trigger: unknown): boolean {
-  return isObject(trigger) && trigger.BTTEnabled2 === 0
+// Those of the triggers wanted that an exported preset holds switched off. It leaves BTTEnabled2 out when one is on.
+export function switchedOffTriggers(wanted: Preset, exported: unknown): Trigger[] {
+  const actualTriggers = triggersIn(exported)
+  return wanted.BTTPresetContent.flatMap((app) => app.BTTTriggers).filter((trigger) => {
+    const actual = actualTriggers.get(trigger.BTTUUID)
+    return isObject(actual) && actual.BTTEnabled2 === 0
+  })
 }
 
-// How the triggers of an exported preset differ from those wanted, all of which are to be on
+// How the triggers of an exported preset differ from those wanted, apart from being switched off
 export function presetProblems(wanted: Preset, exported: unknown): string[] {
   const actualTriggers = triggersIn(exported)
   const wantedTriggers = triggersIn(wanted)
   return [
     ...[...wantedTriggers].flatMap(([id, trigger]) => {
       if (!actualTriggers.has(id)) return [`trigger ${id} is missing`]
-      const actual = actualTriggers.get(id)
-      if (!holds(actual, trigger)) return [`trigger ${id} differs`]
-      return isSwitchedOff(actual) ? [`trigger ${id} is switched off`] : []
+      return holds(actualTriggers.get(id), trigger) ? [] : [`trigger ${id} differs`]
     }),
     ...[...actualTriggers.keys()]
       .filter((id) => !wantedTriggers.has(id))

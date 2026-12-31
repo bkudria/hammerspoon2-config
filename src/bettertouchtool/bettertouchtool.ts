@@ -1,6 +1,6 @@
 import { runAppleScript, runJavaScriptForAutomation } from "../applescript"
 import { encodingScript, withConditions } from "./conditions"
-import { type Preset, presetOf, presetProblems, type Trigger, triggersWithoutIcon } from "./preset"
+import { type Preset, presetOf, presetProblems, switchedOffTriggers, type Trigger, triggersWithoutIcon } from "./preset"
 
 const bundleID = "com.hegenberg.BetterTouchTool"
 const pollSeconds = 0.05
@@ -11,6 +11,7 @@ interface Means {
   encodeCondition: (condition: string) => Promise<string>
   importPreset: (json: string) => Promise<void>
   hideIcons: (ids: string[]) => Promise<void>
+  switchOn: (triggers: Trigger[]) => Promise<void>
   exportPreset: (name: string) => Promise<void>
   // Null until there is an export to read
   readExport: () => string | null
@@ -39,10 +40,17 @@ async function heldPreset(name: string, { exportPreset, readExport, wait }: Mean
   throw new Error(`BetterTouchTool did not export the preset ${name}`)
 }
 
+async function replacePreset(preset: Preset, { encodeCondition, importPreset, hideIcons }: Means): Promise<void> {
+  await importPreset(JSON.stringify(await withConditions(preset, encodeCondition)))
+  // An import turns the icon of every trigger on, whatever the preset says
+  const iconless = triggersWithoutIcon(preset)
+  if (iconless.length > 0) await hideIcons(iconless)
+}
+
 // Has BetterTouchTool take the preset in place of the one of that name, unless it holds the same already: an import sets
 // up everything in the preset anew. It gives no sign of whether it worked, so the preset is read back.
 export async function applyPreset(preset: Preset, means: Means): Promise<void> {
-  const { isRunning, encodeCondition, importPreset, hideIcons, log } = means
+  const { isRunning, switchOn, log } = means
   const name = preset.BTTPresetName
   // A script for an app that isn't running would launch it
   if (!isRunning()) {
@@ -50,18 +58,32 @@ export async function applyPreset(preset: Preset, means: Means): Promise<void> {
     return
   }
 
-  if (presetProblems(preset, await heldPreset(name, means)).length === 0) return
+  let held = await heldPreset(name, means)
+  if (presetProblems(preset, held).length > 0) {
+    await replacePreset(preset, means)
+    held = await heldPreset(name, means)
+  }
 
-  await importPreset(JSON.stringify(await withConditions(preset, encodeCondition)))
-  // An import turns the icon of every trigger on, whatever the preset says
-  const iconless = triggersWithoutIcon(preset)
-  if (iconless.length > 0) await hideIcons(iconless)
-  const problems = presetProblems(preset, await heldPreset(name, means))
+  // An import can hang on a trigger that is off, and leave it off
+  const off = switchedOffTriggers(preset, held)
+  if (off.length > 0) {
+    await switchOn(off)
+    held = await heldPreset(name, means)
+  }
+
+  const problems = [
+    ...presetProblems(preset, held),
+    ...switchedOffTriggers(preset, held).map(({ BTTUUID: id }) => `trigger ${id} is switched off`),
+  ]
   if (problems.length > 0) throw new Error(`BetterTouchTool did not take the preset ${name}: ${problems.join(", ")}`)
 }
 
 function tell(...commands: string[]): Promise<unknown> {
   return runAppleScript([`tell application id "${bundleID}"`, ...commands, "end tell"].join("\n"))
+}
+
+function updateCommand(id: string, fields: Partial<Trigger> & { BTTEnabled2?: 1 }): string {
+  return `update_trigger "${id}" json ${JSON.stringify(JSON.stringify(fields))}`
 }
 
 export async function startBetterTouchTool(name: string, triggers: Trigger[]): Promise<void> {
@@ -81,8 +103,13 @@ export async function startBetterTouchTool(name: string, triggers: Trigger[]): P
         await tell(`import_preset "${importPath}"`)
       },
       hideIcons: async (ids) => {
-        const json = JSON.stringify(JSON.stringify({ BTTEnabled: 0 }))
-        await tell(...ids.map((id) => `update_trigger "${id}" json ${json}`))
+        await tell(...ids.map((id) => updateCommand(id, { BTTEnabled: 0 })))
+      },
+      switchOn: async (off) => {
+        // Without its class and type, a trigger can become one of another kind
+        const command = ({ BTTUUID, BTTTriggerClass, BTTTriggerType }: Trigger): string =>
+          updateCommand(BTTUUID, { BTTEnabled2: 1, BTTTriggerClass, BTTTriggerType })
+        await tell(...off.map(command))
       },
       exportPreset: async (presetName) => {
         // An earlier export would be taken for this one

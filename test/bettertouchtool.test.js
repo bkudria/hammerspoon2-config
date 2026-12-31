@@ -4,7 +4,7 @@ const test = require("node:test")
 const assert = require("node:assert/strict")
 const { applyPreset } = require("../out/src/bettertouchtool/bettertouchtool")
 const { sendKeys } = require("../out/src/bettertouchtool/actions")
-const { presetOf, presetProblems } = require("../out/src/bettertouchtool/preset")
+const { presetOf, presetProblems, switchedOffTriggers } = require("../out/src/bettertouchtool/preset")
 const { remoteTriggers } = require("../out/src/bettertouchtool/remotetriggers")
 const { scroll } = require("../out/src/bettertouchtool/triggers")
 const { buttonPress, remoteNotification } = require("../out/src/remote")
@@ -92,12 +92,13 @@ test("a trigger with another action added differs", () => {
   assert.deepEqual(presetProblems(preset, exported), [`trigger ${trigger.BTTUUID} differs`])
 })
 
-test("a trigger that was switched off is a problem, and one that says it is on is not", () => {
+test("a trigger is switched off only when its export says so, and that is no difference", () => {
   const exported = exportOf(preset)
   const [off, on] = triggersOf(exported)
   off.BTTEnabled2 = 0
   on.BTTEnabled2 = 1
-  assert.deepEqual(presetProblems(preset, exported), [`trigger ${off.BTTUUID} is switched off`])
+  assert.deepEqual(switchedOffTriggers(preset, exported), [remoteTriggers[0]])
+  assert.deepEqual(presetProblems(preset, exported), [])
 })
 
 test("a trigger whose actions are gone, or are no list, differs", () => {
@@ -137,8 +138,12 @@ function setUp({ running = true, importPreset = async () => {}, applied = preset
       world.steps.push("hide icons")
       world.iconless = ids
     },
+    switchOn: async (triggers) => {
+      world.steps.push("switch on")
+      world.switchedOn = triggers
+    },
     exportPreset: async (name) => {
-      world.file = world.steps.includes("import") ? null : held
+      world.file = world.steps.length > 0 ? null : held
       world.steps.push(`export ${name}`)
     },
     readExport: () => world.file,
@@ -179,6 +184,46 @@ test("a preset that BetterTouchTool already holds is not imported again", async 
   await settled()
   assert.equal(world.outcome, "applied")
   assert.deepEqual(world.steps, ["export Test"])
+})
+
+// The preset as BetterTouchTool holds it with its first trigger switched off
+function exportWithOneOff() {
+  const exported = exportOf(preset)
+  triggersOf(exported)[0].BTTEnabled2 = 0
+  return exported
+}
+
+test("a trigger that is only switched off is switched on, without an import", async () => {
+  const { world, pass } = setUp({ held: JSON.stringify(exportWithOneOff()) })
+  await settled()
+  assert.deepEqual(world.steps, ["export Test", "switch on", "export Test"])
+  assert.deepEqual(world.switchedOn, [remoteTriggers[0]])
+
+  world.file = JSON.stringify(exportOf(preset))
+  await pass(1)
+  assert.equal(world.outcome, "applied")
+})
+
+test("a trigger that is still off after an import is switched on", async () => {
+  const { world, pass } = setUp()
+  await settled()
+  world.file = JSON.stringify(exportWithOneOff())
+  await pass(1)
+  assert.deepEqual(world.steps, ["export Test", "import", "hide icons", "export Test", "switch on", "export Test"])
+
+  world.file = JSON.stringify(exportOf(preset))
+  await pass(1)
+  assert.equal(world.outcome, "applied")
+})
+
+test("a trigger that stays off fails, and says so", async () => {
+  const held = JSON.stringify(exportWithOneOff())
+  const { world, pass } = setUp({ held })
+  await settled()
+  world.file = held
+  await pass(1)
+  const [{ BTTUUID: id }] = remoteTriggers
+  assert.equal(world.outcome, `BetterTouchTool did not take the preset Test: trigger ${id} is switched off`)
 })
 
 test("a condition is imported encoded, and compared as text", async () => {
