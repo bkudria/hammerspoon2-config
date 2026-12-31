@@ -22,7 +22,7 @@
     "url": "git+https://github.com/bkudria/hammerspoon2-config.git"
   },
   "scripts": {
-    "build": "tsc",
+    "build": "tsc && node scripts/clear-leftovers.js",
     "clean": "rm -rf out",
     "logs-tail": "echo 'hs.consoleHistory()' | hs2 --no-prompt | jq -cS '.[]'",
     "reload": "npm run build && node scripts/reload.js",

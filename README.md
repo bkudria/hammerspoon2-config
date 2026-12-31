@@ -92,7 +92,7 @@ Hold Hyper and press a key listed in `config.ts`. After a change, run `npm run r
 
 | Command                 | What it does                                                                                         |
 | ----------------------- | ---------------------------------------------------------------------------------------------------- |
-| `npm run build`         | Compiles the TypeScript into `out/`. A build that fails type-checking writes nothing.                |
+| `npm run build`         | Compiles the TypeScript into `out/`, and clears leftovers there. A failed build changes nothing.     |
 | `npm run reload`        | Builds, reloads Hammerspoon 2, and reports a config that failed to load, or that loaded with errors. |
 | `npm test`              | Builds, then runs the tests.                                                                         |
 | `npm run test:coverage` | Runs the tests, and fails when they cover too little.                                                |
