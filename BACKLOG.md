@@ -60,7 +60,6 @@ Remove resolved items in the same commit that resolves them.
 
 The history holds text and its formatting. What it could do next:
 
-- Could one insertion-ordered map handle both opening the history and adding clips? Deleting and reinserting a repeated text would move it to the end. Rebuilding an array for newest-first searches after a change could slow the first search. Compare both approaches on realistic histories, including repeated copies, before deciding.
 - Check whether the intended window has focus when the delayed paste is sent. Try switching windows as the chooser closes and allowing focus to return slowly. If the destination has changed, consider skipping the paste, logging why and leaving the clip on the clipboard.
 - Delete a clip from the chooser, for a secret that was recorded by mistake.
 - Search by the app that a clip was copied from. It is recorded and shown.

@@ -37,33 +37,28 @@ interface SearchableClip {
   lowercase: string
 }
 
-const toSearchable = (clip: Clip): SearchableClip => ({ clip, lowercase: clip.text.toLowerCase() })
-
 // Takes the clips in the order they were recorded
 export function createClipIndex(recorded: Clip[]): ClipIndex {
-  const latest = new Map<string, Clip>()
-  for (const clip of recorded) {
+  const oldestFirst = new Map<string, SearchableClip>()
+  // Made by the first search after a change
+  let newestFirst: SearchableClip[] | null = null
+
+  const add = (clip: Clip): void => {
     // Setting a text again would leave it in its old place
-    latest.delete(clip.text)
-    latest.set(clip.text, clip)
+    oldestFirst.delete(clip.text)
+    oldestFirst.set(clip.text, { clip, lowercase: clip.text.toLowerCase() })
+    newestFirst = null
   }
-  const oldestFirst = [...latest.values()].map(toSearchable)
-  const texts = new Set(latest.keys())
+  recorded.forEach(add)
 
   return {
-    add: (copied) => {
-      if (texts.has(copied.text)) {
-        const known = oldestFirst.findLastIndex(({ clip }) => clip.text === copied.text)
-        oldestFirst.splice(known, 1)
-      }
-      texts.add(copied.text)
-      oldestFirst.push(toSearchable(copied))
-    },
+    add,
     search: (query, limit) => {
+      newestFirst ??= [...oldestFirst.values()].toReversed()
       const words = query.toLowerCase().split(/\s+/).filter(Boolean)
       const found: Clip[] = []
-      for (let place = oldestFirst.length - 1; place >= 0 && found.length < limit; place -= 1) {
-        const { clip, lowercase } = oldestFirst[place] as SearchableClip
+      for (const { clip, lowercase } of newestFirst) {
+        if (found.length >= limit) break
         if (words.every((word) => lowercase.includes(word))) found.push(clip)
       }
       return found

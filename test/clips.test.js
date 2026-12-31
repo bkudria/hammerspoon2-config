@@ -103,6 +103,13 @@ test("a text copied again moves to the top instead of appearing twice", () => {
   assert.deepEqual(index.search("", 10), [clip("again", 3), clip("other", 2)])
 })
 
+test("a search after a copy finds it, though the clips were searched before", () => {
+  const index = createClipIndex([clip("again", 1), clip("other", 2)])
+  assert.deepEqual(textsIn(index, "", 10), ["other", "again"])
+  index.add(clip("again", 3))
+  assert.deepEqual(textsIn(index, "", 10), ["again", "other"])
+})
+
 test("clips keep their order when the history is opened again, even if the clock stood still or went back", () => {
   const recorded = [clip("again", 5), clip("first", 6), clip("second", 6), clip("again", 2), clip("third", 1)]
   const whileRecording = createClipIndex([])
