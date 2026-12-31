@@ -17,10 +17,6 @@ Remove resolved items in the same commit that resolves them.
 - Measure the five seconds allowed for an export by elapsed time. Adding 0.05 for each wait takes 101 waits and leaves out time spent reading the file or waiting for a late timer.
 - Keep an earlier export from being read as a new one if cleanup fails. Consider a fresh path for each import and export, and report a failure to remove a temporary file without hiding the original error.
 
-## Startup and reload
-
-- Show TypeScript positions alongside stack frames in `npm run reload`. Node's `SourceMap.findOrigin` can read the maps the build already writes. Account for [the extra line in required files](docs/hs2/errors.md#stack-traces), leave `init.js` alone, and keep the original frame when a map is missing or unusable.
-
 ## Snippets
 
 - Expand snippets with fields or Lisp through Emacs: a small frame opens on the snippet, and what it holds when the last field is left is pasted into the app that was in front. A blocking `emacsclient` on a temporary file can carry it, without emacs-everywhere: it exits with status 0 when the snippet is finished, and 1 when it is aborted with `server-edit-abort`.

@@ -4,6 +4,7 @@ const { spawnSync } = require("node:child_process")
 const { setTimeout: sleep } = require("node:timers/promises")
 const { stripVTControlCharacters } = require("node:util")
 const { CALL_TIMEOUT_MS, followReload, POLL_MS } = require("./follow-reload")
+const { withSourcePositions } = require("./source-positions")
 
 const DEFAULT_TIMEOUT_SECONDS = 10
 const JAVASCRIPT_ERROR_STATUS = 65
@@ -42,7 +43,8 @@ Output:
   After a failed load, the errors that Hammerspoon 2 logged, on standard
   error: the exception and its stack trace. A stack trace gives positions in
   the compiled files under out/, and for a required file the line is one too
-  high.
+  high. The position in the TypeScript follows in parentheses, unless the
+  file has no source map that gives it.
   When a module is still starting at the timeout, its name and the errors
   logged so far, on standard error. The rest of the config is running.
   When the load didn't end in time, that and the errors logged so far, on
@@ -138,7 +140,7 @@ function askHs2(line, timeoutMs) {
 async function main(timeoutSeconds) {
   const { exitCode, message } = await followReload({ ask: askHs2, now: Date.now, wait: sleep, timeoutSeconds })
   if (exitCode === 0) console.log(message)
-  else console.error(message)
+  else console.error(withSourcePositions(message))
   process.exitCode = exitCode
 }
 

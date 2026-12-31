@@ -6,6 +6,7 @@ const { spawnSync } = require("node:child_process")
 const fs = require("node:fs")
 const os = require("node:os")
 const path = require("node:path")
+const { pathToFileURL } = require("node:url")
 
 // Answers as hs2 would after a reload of a config that got as far as given, or never answers, or reports a JavaScript
 // error as hs2 does: in color, on standard output, with status 65.
@@ -97,6 +98,22 @@ test("a load with errors is reported on standard error, with status 3", (t) => {
   assert.equal(status, 3)
   assert.equal(stdout, "")
   assert.ok(stderr.includes(unboundKey))
+})
+
+test("a stack trace of a failed load is shown with places in the TypeScript", (t) => {
+  const file = path.join(__dirname, "..", "out", "config.js")
+  const line =
+    fs
+      .readFileSync(file, "utf8")
+      .split("\n")
+      .findIndex((text) => text.startsWith("function start(")) + 1
+  const frame = `start@${pathToFileURL(file)}:${line + 1}:1`
+  const { status, stderr } = reload(t, [], {
+    load: { report: { status: "failed" }, errors: [`Stack trace: ${frame}`] },
+  })
+
+  assert.equal(status, 1)
+  assert.ok(stderr.includes(`${frame} (config.ts:`), stderr)
 })
 
 test("an hs2 that never answers is stopped once the timeout has passed, with status 1", (t) => {
