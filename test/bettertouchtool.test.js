@@ -97,8 +97,15 @@ test("a trigger is switched off only when its export says so, and that is no dif
   const [off, on] = triggersOf(exported)
   off.BTTEnabled2 = 0
   on.BTTEnabled2 = 1
-  assert.deepEqual(switchedOffTriggers(preset, exported), [remoteTriggers[0]])
+  assert.deepEqual(switchedOffTriggers(exported), [off])
   assert.deepEqual(presetProblems(preset, exported), [])
+})
+
+test("a trigger that was not asked for can be switched off too, and an entry that is no trigger cannot", () => {
+  const exported = exportOf(preset)
+  const extra = { BTTUUID: "extra", BTTEnabled2: 0 }
+  triggersOf(exported).push(extra, null)
+  assert.deepEqual(switchedOffTriggers(exported), [extra])
 })
 
 test("a trigger whose actions are gone, or are no list, differs", () => {
@@ -197,19 +204,27 @@ test("a trigger that is only switched off is switched on, without an import", as
   const { world, pass } = setUp({ held: JSON.stringify(exportWithOneOff()) })
   await settled()
   assert.deepEqual(world.steps, ["export Test", "switch on", "export Test"])
-  assert.deepEqual(world.switchedOn, [remoteTriggers[0]])
+  assert.deepEqual(
+    world.switchedOn.map((trigger) => trigger.BTTUUID),
+    [remoteTriggers[0].BTTUUID],
+  )
 
   world.file = JSON.stringify(exportOf(preset))
   await pass(1)
   assert.equal(world.outcome, "applied")
 })
 
-test("a trigger that is still off after an import is switched on", async () => {
-  const { world, pass } = setUp()
+test("a trigger that is off is switched on before the import that another change needs", async () => {
+  const exported = exportWithOneOff()
+  triggersOf(exported)[1].BTTActionsToExecute = []
+  const { world, pass } = setUp({ held: JSON.stringify(exported) })
   await settled()
-  world.file = JSON.stringify(exportWithOneOff())
+  assert.deepEqual(world.steps, ["export Test", "switch on", "export Test"])
+
+  delete triggersOf(exported)[0].BTTEnabled2
+  world.file = JSON.stringify(exported)
   await pass(1)
-  assert.deepEqual(world.steps, ["export Test", "import", "hide icons", "export Test", "switch on", "export Test"])
+  assert.deepEqual(world.steps, ["export Test", "switch on", "export Test", "import", "hide icons", "export Test"])
 
   world.file = JSON.stringify(exportOf(preset))
   await pass(1)

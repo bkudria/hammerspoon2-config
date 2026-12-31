@@ -52,24 +52,23 @@ function listIn(holder: unknown, key: string): unknown[] {
   return Array.isArray(list) ? list : []
 }
 
-function triggersIn(preset: unknown): Map<unknown, unknown> {
-  const triggers = listIn(preset, "BTTPresetContent").flatMap((app) => listIn(app, "BTTTriggers"))
-  return new Map(triggers.map((trigger) => [isObject(trigger) ? trigger.BTTUUID : undefined, trigger]))
+function triggersIn(preset: unknown): unknown[] {
+  return listIn(preset, "BTTPresetContent").flatMap((app) => listIn(app, "BTTTriggers"))
 }
 
-// Those of the triggers wanted that an exported preset holds switched off. It leaves BTTEnabled2 out when one is on.
-export function switchedOffTriggers(wanted: Preset, exported: unknown): Trigger[] {
-  const actualTriggers = triggersIn(exported)
-  return wanted.BTTPresetContent.flatMap((app) => app.BTTTriggers).filter((trigger) => {
-    const actual = actualTriggers.get(trigger.BTTUUID)
-    return isObject(actual) && actual.BTTEnabled2 === 0
-  })
+function triggersByID(preset: unknown): Map<unknown, unknown> {
+  return new Map(triggersIn(preset).map((trigger) => [isObject(trigger) ? trigger.BTTUUID : undefined, trigger]))
+}
+
+// BetterTouchTool leaves BTTEnabled2 out of a trigger that is on
+export function switchedOffTriggers(exported: unknown): Trigger[] {
+  return triggersIn(exported).filter((trigger): trigger is Trigger => isObject(trigger) && trigger.BTTEnabled2 === 0)
 }
 
 // How the triggers of an exported preset differ from those wanted, apart from being switched off
 export function presetProblems(wanted: Preset, exported: unknown): string[] {
-  const actualTriggers = triggersIn(exported)
-  const wantedTriggers = triggersIn(wanted)
+  const actualTriggers = triggersByID(exported)
+  const wantedTriggers = triggersByID(wanted)
   return [
     ...[...wantedTriggers].flatMap(([id, trigger]) => {
       if (!actualTriggers.has(id)) return [`trigger ${id} is missing`]

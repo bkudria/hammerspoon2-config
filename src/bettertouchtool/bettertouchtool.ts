@@ -59,21 +59,21 @@ export async function applyPreset(preset: Preset, means: Means): Promise<void> {
   }
 
   let held = await heldPreset(name, means)
-  if (presetProblems(preset, held).length > 0) {
-    await replacePreset(preset, means)
-    held = await heldPreset(name, means)
-  }
-
   // An import can hang on a trigger that is off, and leave it off
-  const off = switchedOffTriggers(preset, held)
+  const off = switchedOffTriggers(held)
   if (off.length > 0) {
     await switchOn(off)
     held = await heldPreset(name, means)
   }
 
+  if (presetProblems(preset, held).length > 0) {
+    await replacePreset(preset, means)
+    held = await heldPreset(name, means)
+  }
+
   const problems = [
     ...presetProblems(preset, held),
-    ...switchedOffTriggers(preset, held).map(({ BTTUUID: id }) => `trigger ${id} is switched off`),
+    ...switchedOffTriggers(held).map(({ BTTUUID: id }) => `trigger ${id} is switched off`),
   ]
   if (problems.length > 0) throw new Error(`BetterTouchTool did not take the preset ${name}: ${problems.join(", ")}`)
 }
