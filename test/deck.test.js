@@ -19,10 +19,7 @@ function interaction() {
   const turning = () => state.current().turning
   const volume = { label: "Volume", level: { change: () => {} } }
   const base = { name: "base", buttons: { 1: { label: "Go" } }, dials: { 1: volume } }
-  const handler = createGestureHandler(
-    (slot) => bindingFor([base], slot),
-    () => {},
-  )
+  const handler = createGestureHandler((slot) => bindingFor([base], slot))
   return { ...createDeckInteraction(handler, state), touched, turning, volume, pass: clock.pass }
 }
 
@@ -71,10 +68,9 @@ test("a dial counts as turning only when it is turned and has a level", () => {
   assert.equal(turning(), volume)
 })
 
-test("a change in the surroundings or in the deck's own state is told, and the layers logged, once they have followed it", () => {
+test("a change in the surroundings or in the deck's own state is told once the layers have followed it", () => {
   const clock = createTestClock()
   const told = []
-  const logged = []
   const around = {}
   const deck = createDeck(
     [
@@ -86,14 +82,12 @@ test("a change in the surroundings or in the deck's own state is told, and the l
       follow: (onChange) => (around.change = onChange),
       createState: (onChange) => createOwnState(onChange, clock.now, clock.after),
       onUpdate: () => told.push(deck.active().map(({ name }) => name)),
-      log: (message) => logged.push(message),
     },
   )
   const { touchStrip } = deck.connect()
   around.change({ mode: "media" })
   touchStrip()
   assert.deepEqual(told, [["media"], ["touched", "media"]])
-  assert.deepEqual(logged, ["layers none", "layers media", "layers touched, media"])
 })
 
 test("what is asked for several times together runs once, and again when it is asked for later", async () => {

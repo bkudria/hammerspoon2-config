@@ -92,29 +92,10 @@ test("the first layer that gives a strip gives the deck's, and there is none whe
 })
 
 function gestureHandler(find) {
-  const logged = []
   const failures = []
-  const { handle, anyHeld } = createGestureHandler(
-    find,
-    (message) => logged.push(message),
-    (message) => failures.push(message),
-  )
-  return { handle, anyHeld, logged, failures }
+  const { handle, anyHeld } = createGestureHandler(find, (message) => failures.push(message))
+  return { handle, anyHeld, failures }
 }
-
-test("every gesture is logged with the layer and control that answer, or that none does", () => {
-  const { handle, logged } = gestureHandler((slot) => bindingFor([base], slot))
-  handle(dial(4), "turned right")
-  handle(button(1), "pressed")
-  handle(button(1), "released")
-  handle(button(7), "pressed")
-  assert.deepEqual(logged, [
-    "dial 4 turned right: Volume, from base",
-    "button 1 pressed: Go, from base",
-    "button 1 released: Go, from base",
-    "button 7 pressed: no layer answers for it",
-  ])
-})
 
 test("turning a dial moves its level by 5, up to the right and down to the left", () => {
   const volume = level({ value: 50 })
@@ -134,16 +115,11 @@ test("a press runs once, when the control goes down", () => {
 
 test("a control that is held keeps its meaning until it is released, though the layers change", () => {
   let active = [media, base]
-  const { handle, logged } = gestureHandler((slot) => bindingFor(active, slot))
-  handle(button(1), "pressed")
+  const { handle } = gestureHandler((slot) => bindingFor(active, slot))
+  assert.equal(handle(button(1), "pressed").control.label, "Stop")
   active = [base]
-  handle(button(1), "released")
-  handle(button(1), "pressed")
-  assert.deepEqual(logged, [
-    "button 1 pressed: Stop, from media",
-    "button 1 released: Stop, from media",
-    "button 1 pressed: Go, from base",
-  ])
+  assert.equal(handle(button(1), "released").control.label, "Stop")
+  assert.equal(handle(button(1), "pressed").control.label, "Go")
 })
 
 test("a control that no layer lists when it is pressed answers to none until it is released", () => {
@@ -203,12 +179,12 @@ test("a gesture gives back the binding it went to", () => {
   assert.equal(handle(dial(1), "turned right"), null)
 })
 
-test("the active layers follow the state, and say when they change", () => {
+test("the active layers follow the state", () => {
   const layers = createLayers([media, base], { app: null, mode: null })
   assert.deepEqual(names(layers.active()), ["base"])
-  assert.equal(layers.update({ mode: "media" }), true)
+  layers.update({ mode: "media" })
   assert.deepEqual(names(layers.active()), ["media", "base"])
-  assert.equal(layers.update({ app: null }), false)
+  layers.update({ app: null })
   assert.deepEqual(names(layers.active()), ["media", "base"])
 })
 
@@ -228,7 +204,7 @@ test("a layer that works its buttons out does so from the state as it is, at eac
   const labels = () => [1, 2, 3].map((number) => labelOf(layers, number))
   assert.deepEqual(labels(), ["a", "Other", null])
 
-  assert.equal(layers.update({ items: ["b", "c", "d"] }), false)
+  layers.update({ items: ["b", "c", "d"] })
   assert.deepEqual(labels(), ["b", "c", "d"])
   layers.update({ items: [] })
   assert.deepEqual(labels(), ["Go", "Other", null])

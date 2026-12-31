@@ -54,10 +54,6 @@ export function quietBacklight(brightness: Reading | null, contrast: Reading | n
 
 export const segment = { w: 200, h: 100 }
 
-export function touchedDial(x: number): number {
-  return Math.min(4, Math.floor(x / segment.w) + 1)
-}
-
 export const textFont = "Iosevka"
 
 export const block = (hex: string, frame?: HSCanvasElement["frame"]): HSCanvasElement => ({

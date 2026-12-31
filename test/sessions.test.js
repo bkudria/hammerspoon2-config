@@ -3,7 +3,7 @@
 const test = require("node:test")
 const assert = require("node:assert/strict")
 const { setImmediate: settle } = require("node:timers/promises")
-const { byUrgency, callers, createSessions, logStatuses, parseSessions } = require("../out/src/sessions")
+const { byUrgency, callers, createSessions, parseSessions } = require("../out/src/sessions")
 const { createTestClock } = require("./support/test-clock")
 
 // As `it2 session list --json` prints them, with the status, the job in front and the folder as what was formatted
@@ -333,22 +333,4 @@ test("the sessions are given the folders of the repositories that they are in", 
   sessions.start()
   await settle()
   assert.equal(sessions.current()[0].folder, "project")
-})
-
-test("the statuses are logged when they change, and as unknown while the sessions are stale", async () => {
-  const { sessions, iterm, pass, start } = watched(["a", "config", "working"], ["b", "notes", "idle"])
-  const logged = []
-  logStatuses(sessions, (message) => logged.push(message))
-  await start()
-  assert.deepEqual(logged, ["Sessions: working, idle"])
-
-  iterm.output = listed(["a", "moved", "working"], ["b", "notes", "idle"])
-  await pass(2)
-  assert.equal(logged.length, 1)
-
-  iterm.output = null
-  await pass(2)
-  iterm.output = listed()
-  await pass(2)
-  assert.deepEqual(logged.slice(1), ["Sessions: unknown", "Sessions: none"])
 })

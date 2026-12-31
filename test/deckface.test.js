@@ -9,7 +9,6 @@ const {
   clock,
   dialView,
   drawings,
-  touchedDial,
   turningMeter,
 } = require("../out/src/deck/deckface")
 
@@ -56,10 +55,6 @@ test("the quiet backlight follows the brightness and the contrast of the screens
 test("a backlight with no contrast known goes by brightness alone, and with no brightness is the highest", () => {
   assert.equal(quietBacklight({ value: 60 }, null), 24)
   assert.equal(quietBacklight(null, { value: 20 }), 44)
-})
-
-test("a touch belongs to the dial below it", () => {
-  assert.deepEqual([0, 199, 200, 799, 800].map(touchedDial), [1, 1, 2, 4, 4])
 })
 
 const texts = (elements) => elements.filter(({ type }) => type === "text").map(({ text }) => text)

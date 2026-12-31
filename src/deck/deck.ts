@@ -1,5 +1,5 @@
 import { everyMinute } from "../clock"
-import { buttonSize, type Drawing, drawings, quietBacklight, segment, touchedDial } from "./deckface"
+import { buttonSize, type Drawing, drawings, quietBacklight, segment } from "./deckface"
 import {
   type ActiveLayer,
   backlightOf,
@@ -53,7 +53,6 @@ interface DeckMeans {
   createState: (onChange: () => void) => OwnStateKeeper
   // Called at each change in what the layers follow
   onUpdate: () => void
-  log: (message: string) => void
 }
 
 interface Deck {
@@ -68,18 +67,12 @@ interface Deck {
 
 // The deck without its device: the layers, kept up with the surroundings and with the hands on the deck
 export function createDeck(listed: Layer[], means: DeckMeans): Deck {
-  const { log } = means
   const own = means.createState(() => update(own.current()))
   const layers = createLayers(listed, { ...means.surroundings, ...own.current() })
   const find = (slot: Slot): Binding | null => bindingFor(layers.active(), slot)
 
-  const logLayers = (): void => {
-    const names = layers.active().map(({ name }) => name)
-    log(`layers ${names.join(", ") || "none"}`)
-  }
-
   const update = (change: Partial<DeckState>): void => {
-    if (layers.update(change)) logLayers()
+    layers.update(change)
     means.onUpdate()
   }
   means.follow(update, own)
@@ -88,10 +81,7 @@ export function createDeck(listed: Layer[], means: DeckMeans): Deck {
     active: layers.active,
     state: layers.state,
     own,
-    connect: () => {
-      logLayers()
-      return createDeckInteraction(createGestureHandler(find, log), own)
-    },
+    connect: () => createDeckInteraction(createGestureHandler(find), own),
   }
 }
 
@@ -182,8 +172,7 @@ function listenTo(device: HSStreamDeckDevice, { gesture, touchStrip }: DeckInter
     .onEncoder((_, dial, isDown, left, right) =>
       handle({ kind: "dial", number: dial as DialNumber }, dialGesture(isDown, left, right)),
     )
-    .onScreen((_, touch, x) => {
-      log(`strip ${touch} above dial ${touchedDial(x)}`)
+    .onScreen(() => {
       touchStrip()
       onTouch()
     })
@@ -259,7 +248,6 @@ export function startDeck(listed: Layer[]): void {
     follow: followSurroundings,
     createState: createOwnState,
     onUpdate: show,
-    log,
   })
   hs.hostinfo.on("interfaceStyle", () => {
     style = hs.hostinfo.interfaceStyle()

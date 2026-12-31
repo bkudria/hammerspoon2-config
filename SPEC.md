@@ -128,7 +128,6 @@ The cloak is a black cover over one screen, the OLED, named by its `uuid`.
 - A session calls when its status comes to be waiting, done or error: when it was another in the last reading that succeeded, or the session wasn't in that reading. Nothing calls in the first reading.
 - A reading that fails leaves the sessions as they were last read, and stale, until one succeeds. It is logged, and the failures after it are not, until a reading has succeeded.
 - Stale sessions can be dismissed. There are then none until a reading succeeds.
-- The statuses are logged when they change, and as unknown while the sessions are stale.
 - A jump to a session shows its tab in iTerm, and then brings iTerm forward.
 
 ## The deck

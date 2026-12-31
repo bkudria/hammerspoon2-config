@@ -216,23 +216,6 @@ export const sessions = createSessions({
 // What it takes to follow the sessions
 export type Watched = Pick<Keeper, "current" | "stale" | "watch">
 
-function statusesOf(watched: Watched): string {
-  if (watched.stale()) return "unknown"
-  const statuses = watched.current().map(({ status }) => status)
-  return statuses.join(", ") || "none"
-}
-
-// Logs the statuses whenever they are not those that were last logged
-export function logStatuses(watched: Watched, log: (message: string) => void): void {
-  let logged: string | null = null
-  watched.watch(() => {
-    const statuses = statusesOf(watched)
-    if (statuses !== logged) log(`Sessions: ${statuses}`)
-    logged = statuses
-  })
-}
-
 export function startSessions(): void {
-  logStatuses(sessions, (message) => console.info(message))
   sessions.start()
 }

@@ -50,7 +50,6 @@ function configuredDeck() {
     follow: (onChange, state) => followSessions(watched, onChange, state),
     createState: (onChange) => createOwnState(onChange, now, after),
     onUpdate: () => {},
-    log: () => {},
   })
   const { gesture } = deck.connect()
   const answers = (slot) => bindingFor(deck.active(), slot)

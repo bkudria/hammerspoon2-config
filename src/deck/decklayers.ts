@@ -131,8 +131,7 @@ export function activeLayers(layers: Layer[], state: DeckState, reportFailure: R
 interface Layers {
   // From the highest down
   active: () => ActiveLayer[]
-  // Answers whether other layers are active now
-  update: (change: Partial<DeckState>) => boolean
+  update: (change: Partial<DeckState>) => void
   state: () => DeckState
 }
 
@@ -154,17 +153,14 @@ export function createLayers(layers: Layer[], start: DeckState, reportFailure: R
     }
   }
 
-  let listed = activeLayers(layers, state, reportFailure)
-  let active = listed.map(workOut)
+  const workOutActive = (): ActiveLayer[] => activeLayers(layers, state, reportFailure).map(workOut)
+  let active = workOutActive()
 
   return {
     active: () => active,
     update: (change) => {
       state = { ...state, ...change }
-      const before = listed
-      listed = activeLayers(layers, state, reportFailure)
-      active = listed.map(workOut)
-      return listed.length !== before.length || listed.some((layer, index) => layer !== before[index])
+      active = workOutActive()
     },
     state: () => state,
   }
@@ -213,7 +209,6 @@ export interface GestureHandler {
 // A control that is held keeps the binding it was pressed with, so a change of layers can't give its release to another
 export function createGestureHandler(
   find: (slot: Slot) => Binding | null,
-  log: Report,
   reportFailure: Report = reportError,
 ): GestureHandler {
   const held = new Map<string, Binding | null>()
@@ -224,9 +219,6 @@ export function createGestureHandler(
     if (gesture === "pressed") held.set(name, binding)
     if (gesture === "released") held.delete(name)
 
-    log(
-      `${name} ${gesture}: ${binding ? `${binding.control.label}, from ${binding.layer}` : "no layer answers for it"}`,
-    )
     if (!binding) return null
 
     if (gesture === "pressed") void runPress(name, binding.control, reportFailure)
