@@ -16,6 +16,12 @@ export interface Trigger {
   BTTActionsToExecute?: Action[]
 }
 
+// A trigger with what the messages about it call it, which BetterTouchTool is not told
+export interface NamedTrigger {
+  name: string
+  trigger: Trigger
+}
+
 export interface Preset {
   BTTPresetName: string
   BTTPresetContent: { BTTAppBundleIdentifier: string; BTTAppName: string; BTTTriggers: Trigger[] }[]
@@ -39,12 +45,28 @@ function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null
 }
 
-// Whether everything wanted is there, whatever fields were added to it. A list has to be as long as the one wanted.
-function holds(actual: unknown, wanted: unknown): boolean {
-  if (!isObject(wanted)) return actual === wanted
-  if (!isObject(actual)) return false
-  if (Array.isArray(wanted) && (!Array.isArray(actual) || actual.length !== wanted.length)) return false
-  return Object.entries(wanted).every(([key, value]) => holds(actual[key], value))
+type NameOf = (id: unknown) => string
+
+// What to call the trigger with an ID, which for one that is not among those given is the ID itself
+export function namesOf(triggers: NamedTrigger[]): NameOf {
+  const names = new Map<unknown, string>(triggers.map(({ name, trigger }) => [trigger.BTTUUID, name]))
+  return (id) => names.get(id) ?? `trigger ${id}`
+}
+
+const shown = (value: unknown): string => (value === undefined ? "missing" : JSON.stringify(value))
+
+// Where something wanted is not there, by the path to it. Fields that were added are no difference, but a list has to be
+// as long as the one wanted.
+function differences(actual: unknown, wanted: unknown, path: string[] = []): string[] {
+  const place = path.join(".")
+  if (actual === wanted) return []
+  if (!isObject(wanted) || !isObject(actual) || Array.isArray(wanted) !== Array.isArray(actual)) {
+    return [`${place} is ${shown(actual)} and should be ${shown(wanted)}`]
+  }
+  if (Array.isArray(wanted) && actual.length !== wanted.length) {
+    return [`${place} holds ${actual.length} and should hold ${wanted.length}`]
+  }
+  return Object.entries(wanted).flatMap(([key, value]) => differences(actual[key], value, [...path, key]))
 }
 
 // An export in a form that can be compared. What its triggers hold is unknown.
@@ -86,22 +108,24 @@ export function switchedOffTriggers(exported: Exported): Trigger[] {
     .filter((trigger): trigger is Trigger => isObject(trigger) && trigger.BTTEnabled2 === 0)
 }
 
-// How the triggers with the ID of the one wanted differ from it, or null
-function problemOf({ app, id, trigger }: Placed, found: Placed[]): string | null {
+// How the triggers with the ID of the one wanted differ from it
+function problemsOf({ app, trigger }: Placed, found: Placed[]): string[] {
   const [only, ...others] = found
-  if (!only) return `trigger ${id} is missing`
-  if (others.length > 0) return `trigger ${id} is there ${found.length} times`
-  if (only.app !== app) return `trigger ${id} belongs to ${only.app}`
-  return holds(only.trigger, trigger) ? null : `trigger ${id} differs`
+  if (!only) return ["is missing"]
+  if (others.length > 0) return [`is there ${found.length} times`]
+  if (only.app !== app) return [`belongs to ${only.app}`]
+  return differences(only.trigger, trigger).map((difference) => `differs: ${difference}`)
 }
 
 // How the triggers of an exported preset differ from those wanted, apart from being switched off
-export function presetProblems(wanted: Preset, exported: Exported): string[] {
+export function presetProblems(wanted: Preset, exported: Exported, nameOf: NameOf): string[] {
   const actualTriggers = Map.groupBy(placedTriggers(exported), ({ id }) => id)
   const wantedTriggers = placedTriggers(wanted)
   const wantedIDs = new Set(wantedTriggers.map(({ id }) => id))
   return [
-    ...wantedTriggers.flatMap((placed) => problemOf(placed, actualTriggers.get(placed.id) ?? []) ?? []),
-    ...[...actualTriggers.keys()].filter((id) => !wantedIDs.has(id)).map((id) => `trigger ${id} was not asked for`),
+    ...wantedTriggers.flatMap((placed) =>
+      problemsOf(placed, actualTriggers.get(placed.id) ?? []).map((problem) => `${nameOf(placed.id)} ${problem}`),
+    ),
+    ...[...actualTriggers.keys()].filter((id) => !wantedIDs.has(id)).map((id) => `${nameOf(id)} was not asked for`),
   ]
 }

@@ -3,6 +3,8 @@ import { encodingScript, withConditions } from "./conditions"
 import {
   type Exported,
   isExportOf,
+  type NamedTrigger,
+  namesOf,
   type Preset,
   presetOf,
   presetProblems,
@@ -61,9 +63,13 @@ async function replacePreset(preset: Preset, { encodeCondition, importPreset, hi
 
 // Has BetterTouchTool take the preset in place of the one of that name, unless it holds the same already: an import sets
 // up everything in the preset anew. It gives no sign of whether it worked, so the preset is read back.
-export async function applyPreset(preset: Preset, means: Means): Promise<void> {
+export async function applyPreset(name: string, triggers: NamedTrigger[], means: Means): Promise<void> {
   const { isRunning, switchOn, log } = means
-  const name = preset.BTTPresetName
+  const nameOf = namesOf(triggers)
+  const preset = presetOf(
+    name,
+    triggers.map(({ trigger }) => trigger),
+  )
   // A script for an app that isn't running would launch it
   if (!isRunning()) {
     log(`BetterTouchTool is not running, so the preset ${name} was not applied`)
@@ -78,14 +84,14 @@ export async function applyPreset(preset: Preset, means: Means): Promise<void> {
     held = await heldPreset(name, means)
   }
 
-  if (presetProblems(preset, held).length > 0) {
+  if (presetProblems(preset, held, nameOf).length > 0) {
     await replacePreset(preset, means)
     held = await heldPreset(name, means)
   }
 
   const problems = [
-    ...presetProblems(preset, held),
-    ...switchedOffTriggers(held).map(({ BTTUUID: id }) => `trigger ${id} is switched off`),
+    ...presetProblems(preset, held, nameOf),
+    ...switchedOffTriggers(held).map(({ BTTUUID: id }) => `${nameOf(id)} is switched off`),
   ]
   if (problems.length > 0) throw new Error(`BetterTouchTool did not take the preset ${name}: ${problems.join(", ")}`)
 }
@@ -98,7 +104,7 @@ function updateCommand(id: string, fields: Partial<Trigger> & { BTTEnabled2?: 1 
   return `update_trigger "${id}" json ${JSON.stringify(JSON.stringify(fields))}`
 }
 
-export async function startBetterTouchTool(name: string, triggers: Trigger[]): Promise<void> {
+export async function startBetterTouchTool(name: string, triggers: NamedTrigger[]): Promise<void> {
   const directory = hs.fs.tempDirectory()
   const importPath = `${directory}hammerspoon2-config-import.bttpreset`
   const exportPath = `${directory}hammerspoon2-config-export.bttpreset`
@@ -107,7 +113,7 @@ export async function startBetterTouchTool(name: string, triggers: Trigger[]): P
   }
 
   try {
-    await applyPreset(presetOf(name, triggers), {
+    await applyPreset(name, triggers, {
       isRunning: () => hs.application.matchingBundleID(bundleID) !== null,
       encodeCondition: async (condition) => `${await runJavaScriptForAutomation(encodingScript(condition))}`,
       importPreset: async (json) => {

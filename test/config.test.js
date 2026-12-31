@@ -32,8 +32,14 @@ test("the config gives the layers that the deck starts with", () => {
 })
 
 test("each of BetterTouchTool's triggers has an ID of its own", () => {
-  const ids = loadConfig().bettertouchtoolTriggers.map((trigger) => trigger.BTTUUID)
+  const ids = loadConfig().bettertouchtoolTriggers.map(({ trigger }) => trigger.BTTUUID)
   assert.equal(new Set(ids).size, ids.length)
+})
+
+test("each of BetterTouchTool's triggers has a name of its own", () => {
+  const names = loadConfig().bettertouchtoolTriggers.map(({ name }) => name)
+  assert.ok(names.every(Boolean))
+  assert.equal(new Set(names).size, names.length)
 })
 
 // The configured deck before the first reading of the sessions, with ways to use it and to see what it shows

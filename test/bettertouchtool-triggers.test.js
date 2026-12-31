@@ -20,7 +20,7 @@ test("keys are sent as BetterTouchTool writes them: the codes of the modifiers, 
 })
 
 test("a mouse button acts on its release or its press", () => {
-  const { BTTUUID, ...released } = mouseButton(6, "release", missionControl)
+  const { BTTUUID, ...released } = mouseButton(6, "release", missionControl).trigger
   assert.deepEqual(released, {
     BTTTriggerClass: "BTTTriggerTypeNormalMouse",
     BTTTriggerType: 1006,
@@ -29,7 +29,7 @@ test("a mouse button acts on its release or its press", () => {
   })
   assert.match(BTTUUID, /-000000001006$/)
 
-  const pressed = mouseButton(7, "press", toggleRatchet(mouse))
+  const { trigger: pressed } = mouseButton(7, "press", toggleRatchet(mouse))
   assert.equal(pressed.BTTTriggerOnDown, 0)
   assert.deepEqual(pressed.BTTActionsToExecute, [
     { BTTPredefinedActionType: 565, BTTAdditionalActionData: { BTTActionLogitechMouseName: mouse } },
@@ -37,14 +37,14 @@ test("a mouse button acts on its release or its press", () => {
 })
 
 test("scrolling acts only while the button is held", () => {
-  const down = scroll("down", { whileHolding: 8 }, sendKeys("=", "cmd"))
+  const { trigger: down } = scroll("down", { whileHolding: 8 }, sendKeys("=", "cmd"))
   assert.equal(down.BTTTriggerType, 996)
   assert.equal(down.BTTTriggerConditionsFormatReadOnly, 'currently_pressed_mouse_buttons CONTAINS "8"')
-  assert.equal(scroll("up", { whileHolding: 8 }, sendKeys("-", "cmd")).BTTTriggerType, 997)
+  assert.equal(scroll("up", { whileHolding: 8 }, sendKeys("-", "cmd")).trigger.BTTTriggerType, 997)
 })
 
 test("an event of the Mac can be felt in the mouse", () => {
-  const { BTTUUID, ...changed } = on("clipboardChanged", haptic(mouse, 1))
+  const { BTTUUID, ...changed } = on("clipboardChanged", haptic(mouse, 1)).trigger
   assert.deepEqual(changed, {
     BTTTriggerClass: "BTTTriggerTypeOtherTriggers",
     BTTTriggerType: 783,
@@ -56,12 +56,12 @@ test("an event of the Mac can be felt in the mouse", () => {
     ],
   })
   assert.match(BTTUUID, /-000000000783$/)
-  assert.equal(on("notificationShown", haptic(mouse, 0)).BTTTriggerType, 811)
-  assert.equal(on("audioOutputChanged", haptic(mouse, 5)).BTTTriggerType, 833)
+  assert.equal(on("notificationShown", haptic(mouse, 0)).trigger.BTTTriggerType, 811)
+  assert.equal(on("audioOutputChanged", haptic(mouse, 5)).trigger.BTTTriggerType, 833)
 })
 
 test("a mouse's settings go under BetterTouchTool's names, with the mouse that they are for", () => {
-  const settings = mouseSettings(mouse, { DPI: 2000, ScrollWheelMode: 1 })
+  const { trigger: settings } = mouseSettings(mouse, { DPI: 2000, ScrollWheelMode: 1 })
   assert.equal(settings.BTTTriggerType, 1324)
   assert.deepEqual(settings.BTTAdditionalDataJSON, {
     BTTLogitechMouseName: mouse,
@@ -73,8 +73,8 @@ test("a mouse's settings go under BetterTouchTool's names, with the mouse that t
 })
 
 test("only a trigger with a condition gets one encoded, and the preset itself stays as it was", async () => {
-  const conditional = scroll("down", { whileHolding: 8 }, sendKeys("=", "cmd"))
-  const plain = mouseButton(6, "release", missionControl)
+  const { trigger: conditional } = scroll("down", { whileHolding: 8 }, sendKeys("=", "cmd"))
+  const { trigger: plain } = mouseButton(6, "release", missionControl)
   const preset = presetOf("Test", [conditional, plain])
   const encoded = await withConditions(preset, async (condition) => `encoded ${condition}`)
   assert.deepEqual(encoded.BTTPresetContent[0].BTTTriggers, [

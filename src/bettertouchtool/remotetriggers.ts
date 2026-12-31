@@ -1,6 +1,6 @@
 import { type RemoteButton, remoteNotification } from "../remote"
 import { postNotification } from "./actions"
-import type { Trigger } from "./preset"
+import type { NamedTrigger } from "./preset"
 import { trigger } from "./triggers"
 
 // BetterTouchTool's numbers for the buttons of a Siri Remote
@@ -19,8 +19,8 @@ const triggerTypes: Record<RemoteButton, number> = {
   power: 355,
 }
 
-export const remoteTriggers: Trigger[] = Object.entries(triggerTypes).map(([button, type]) =>
-  trigger("SiriRemote", type, {
+export const remoteTriggers: NamedTrigger[] = Object.entries(triggerTypes).map(([button, type]) =>
+  trigger(`remote button ${button}`, "SiriRemote", type, {
     BTTEnabled: 0,
     BTTActionsToExecute: [postNotification(remoteNotification, { button })],
   }),

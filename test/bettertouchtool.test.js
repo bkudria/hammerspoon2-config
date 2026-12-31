@@ -3,16 +3,18 @@
 const test = require("node:test")
 const assert = require("node:assert/strict")
 const { applyPreset } = require("../out/src/bettertouchtool/bettertouchtool")
-const { sendKeys } = require("../out/src/bettertouchtool/actions")
-const { presetOf, presetProblems, switchedOffTriggers } = require("../out/src/bettertouchtool/preset")
+const { haptic, sendKeys } = require("../out/src/bettertouchtool/actions")
+const { namesOf, presetOf, presetProblems, switchedOffTriggers } = require("../out/src/bettertouchtool/preset")
 const { remoteTriggers } = require("../out/src/bettertouchtool/remotetriggers")
-const { scroll } = require("../out/src/bettertouchtool/triggers")
+const { mouseButton, mouseSettings, on, scroll } = require("../out/src/bettertouchtool/triggers")
 const { buttonPress, remoteNotification } = require("../out/src/remote")
 const { createTestClock } = require("./support/test-clock")
 
 const settled = () => new Promise(setImmediate)
 
-const preset = presetOf("Test", remoteTriggers)
+const remote = remoteTriggers.map(({ trigger }) => trigger)
+const preset = presetOf("Test", remote)
+const problemsIn = (exported) => presetProblems(preset, exported, namesOf(remoteTriggers))
 const triggersOf = (exported) => exported.BTTPresetContent[0].BTTTriggers
 
 // What BetterTouchTool gives back: the preset under another ID, with fields of its own added all through it
@@ -38,18 +40,18 @@ function exportOf({ BTTPresetName, BTTPresetContent: [app] }) {
 const buttonOf = (trigger) => JSON.parse(trigger.BTTActionsToExecute[0].BTTActionUserInfo).button
 
 test("each of the remote's triggers posts the notification that the config listens for, with a button that it knows", () => {
-  for (const { BTTActionsToExecute: actions } of remoteTriggers) {
+  for (const { BTTActionsToExecute: actions } of remote) {
     assert.equal(actions.length, 1)
     assert.equal(actions[0].BTTPredefinedActionType, 136)
     assert.equal(actions[0].BTTPostDistributedNotificationName, remoteNotification)
   }
-  const names = remoteTriggers.map(buttonOf)
+  const names = remote.map(buttonOf)
   assert.equal(new Set(names).size, 12)
   for (const name of names) assert.equal(buttonPress(null, name).error, undefined, name)
 })
 
 test("the triggers are for the remote's own buttons, as BetterTouchTool numbers them", () => {
-  const typeOf = (name) => remoteTriggers.find((trigger) => buttonOf(trigger) === name).BTTTriggerType
+  const typeOf = (name) => remote.find((trigger) => buttonOf(trigger) === name).BTTTriggerType
   const names = ["plus", "minus", "microphone", "playpause", "screen", "back"]
   assert.deepEqual(names.map(typeOf), [320, 321, 322, 323, 324, 325])
   assert.deepEqual(["tapleft", "tapright", "tapup", "tapdown"].map(typeOf), [343, 344, 345, 346])
@@ -57,11 +59,11 @@ test("the triggers are for the remote's own buttons, as BetterTouchTool numbers 
 })
 
 test("a press of the remote shows no icon of BetterTouchTool's on screen", () => {
-  for (const trigger of remoteTriggers) assert.equal(trigger.BTTEnabled, 0)
+  for (const trigger of remote) assert.equal(trigger.BTTEnabled, 0)
 })
 
 test("each trigger has an ID of its own, in the form of a UUID", () => {
-  const ids = remoteTriggers.map((trigger) => trigger.BTTUUID)
+  const ids = remote.map((trigger) => trigger.BTTUUID)
   assert.equal(new Set(ids).size, ids.length)
   for (const id of ids) assert.match(id, /^[0-9A-F]{8}-[0-9A-F]{4}-4[0-9A-F]{3}-[89AB][0-9A-F]{3}-[0-9A-F]{12}$/)
 })
@@ -69,18 +71,18 @@ test("each trigger has an ID of its own, in the form of a UUID", () => {
 test("a preset that BetterTouchTool has filled in and put in another order has no problems", () => {
   const exported = exportOf(preset)
   triggersOf(exported).reverse()
-  assert.deepEqual(presetProblems(preset, exported), [])
+  assert.deepEqual(problemsIn(exported), [])
 })
 
 test("a trigger that is missing, differs or was not asked for is a problem", () => {
   const exported = exportOf(preset)
-  const [missing, changed] = triggersOf(exported)
+  const [, changed] = triggersOf(exported)
   changed.BTTActionsToExecute[0].BTTActionUserInfo = "{}"
   triggersOf(exported).splice(0, 1)
   triggersOf(exported).push({ BTTUUID: "extra" })
-  assert.deepEqual(presetProblems(preset, exported), [
-    `trigger ${missing.BTTUUID} is missing`,
-    `trigger ${changed.BTTUUID} differs`,
+  assert.deepEqual(problemsIn(exported), [
+    "remote button tapup is missing",
+    `remote button tapdown differs: BTTActionsToExecute.0.BTTActionUserInfo is "{}" and should be ${JSON.stringify('{"button":"tapdown"}')}`,
     "trigger extra was not asked for",
   ])
 })
@@ -90,7 +92,7 @@ test("a trigger that was moved to another app is a problem, which names the app"
   const [, finder] = exported.BTTPresetContent
   const [moved] = triggersOf(exported).splice(0, 1)
   finder.BTTTriggers.push(moved)
-  assert.deepEqual(presetProblems(preset, exported), [`trigger ${moved.BTTUUID} belongs to com.apple.finder`])
+  assert.deepEqual(problemsIn(exported), ["remote button tapup belongs to com.apple.finder"])
 })
 
 test("a trigger that is there more than once is a problem, in one app or in several, even when each is as wanted", () => {
@@ -98,21 +100,21 @@ test("a trigger that is there more than once is a problem, in one app or in seve
     const exported = exportOf(preset)
     const [repeated] = triggersOf(exported)
     exported.BTTPresetContent[app].BTTTriggers.push(structuredClone(repeated))
-    assert.deepEqual(presetProblems(preset, exported), [`trigger ${repeated.BTTUUID} is there 2 times`])
+    assert.deepEqual(problemsIn(exported), ["remote button tapup is there 2 times"])
   }
 })
 
 test("a trigger that was not asked for is one problem, however often it is there", () => {
   const exported = exportOf(preset)
   triggersOf(exported).push({ BTTUUID: "extra" }, { BTTUUID: "extra" })
-  assert.deepEqual(presetProblems(preset, exported), ["trigger extra was not asked for"])
+  assert.deepEqual(problemsIn(exported), ["trigger extra was not asked for"])
 })
 
 test("a trigger with another action added differs", () => {
   const exported = exportOf(preset)
   const [trigger] = triggersOf(exported)
   trigger.BTTActionsToExecute.push({ BTTPredefinedActionType: 5 })
-  assert.deepEqual(presetProblems(preset, exported), [`trigger ${trigger.BTTUUID} differs`])
+  assert.deepEqual(problemsIn(exported), ["remote button tapup differs: BTTActionsToExecute holds 2 and should hold 1"])
 })
 
 test("a trigger is switched off only when its export says so, and that is no difference", () => {
@@ -121,7 +123,7 @@ test("a trigger is switched off only when its export says so, and that is no dif
   off.BTTEnabled2 = 0
   on.BTTEnabled2 = 1
   assert.deepEqual(switchedOffTriggers(exported), [off])
-  assert.deepEqual(presetProblems(preset, exported), [])
+  assert.deepEqual(problemsIn(exported), [])
 })
 
 test("a trigger that was not asked for can be switched off too, and an entry that is no trigger cannot", () => {
@@ -132,26 +134,62 @@ test("a trigger that was not asked for can be switched off too, and an entry tha
 })
 
 test("a trigger whose actions are gone, or are no list, differs", () => {
-  const { BTTUUID: id } = remoteTriggers[0]
-  for (const actions of [undefined, "none", { 0: preset.BTTPresetContent[0].BTTTriggers[0].BTTActionsToExecute[0] }]) {
+  const [{ BTTActionsToExecute: wanted }] = remote
+  for (const { actions, shown } of [
+    { actions: undefined, shown: "missing" },
+    { actions: "none", shown: '"none"' },
+    { actions: { 0: wanted[0] }, shown: JSON.stringify({ 0: wanted[0] }) },
+  ]) {
     const exported = exportOf(preset)
     triggersOf(exported)[0].BTTActionsToExecute = actions
-    assert.deepEqual(presetProblems(preset, exported), [`trigger ${id} differs`])
+    assert.deepEqual(problemsIn(exported), [
+      `remote button tapup differs: BTTActionsToExecute is ${shown} and should be ${JSON.stringify(wanted)}`,
+    ])
   }
+})
+
+test("each field of a trigger that differs is a problem of its own", () => {
+  const triggers = [scroll("up", { whileHolding: 8 }, sendKeys("-", "cmd"))]
+  const wanted = presetOf(
+    "Test",
+    triggers.map(({ trigger }) => trigger),
+  )
+  const exported = structuredClone(exportOf(wanted))
+  const [changed] = triggersOf(exported)
+  delete changed.BTTTriggerConditionsFormatReadOnly
+  changed.BTTActionsToExecute[0].BTTShortcutToSend = "55,24"
+  assert.deepEqual(presetProblems(wanted, exported, namesOf(triggers)), [
+    `scroll up while holding mouse button 8 differs: BTTTriggerConditionsFormatReadOnly is missing and should be ${JSON.stringify('currently_pressed_mouse_buttons CONTAINS "8"')}`,
+    'scroll up while holding mouse button 8 differs: BTTActionsToExecute.0.BTTShortcutToSend is "55,24" and should be "55,27"',
+  ])
+})
+
+test("each kind of trigger has a name that says when it fires, or what it sets", () => {
+  const action = haptic("Mouse", 1)
+  const named = [
+    mouseButton(3, "press", action),
+    mouseButton(4, "release", action),
+    on("clipboardChanged", action),
+    mouseSettings("Mouse", {}),
+  ]
+  assert.deepEqual(
+    named.map(({ name }) => name),
+    ["mouse button 3 press", "mouse button 4 release", "event clipboardChanged", "settings of Mouse"],
+  )
 })
 
 test("an entry of an export that is no trigger was not asked for", () => {
   const exported = exportOf(preset)
   triggersOf(exported).push(null)
-  assert.deepEqual(presetProblems(preset, exported), ["trigger undefined was not asked for"])
+  assert.deepEqual(problemsIn(exported), ["trigger undefined was not asked for"])
 })
 
 // A BetterTouchTool that holds no preset at first. Its export after an import is there only once the test says so.
 const nothingHeld = JSON.stringify({ BTTPresetContent: [], BTTPresetSnapAreas: [] })
-function setUp({ running = true, importPreset = async () => {}, applied = preset, held = nothingHeld } = {}) {
+function setUp({ running = true, importPreset = async () => {}, applied = remoteTriggers, held = nothingHeld } = {}) {
   const clock = createTestClock()
   const world = { steps: [], file: null, logs: [], outcome: "applying" }
-  const applying = applyPreset(applied, {
+  const applying = applyPreset("Test", applied, {
     isRunning: () => running,
     encodeCondition: async () => "archive",
     importPreset: async (json) => {
@@ -261,7 +299,7 @@ test("a trigger that is only switched off is switched on, without an import", as
   assert.deepEqual(world.steps, ["export Test", "switch on", "export Test"])
   assert.deepEqual(
     world.switchedOn.map((trigger) => trigger.BTTUUID),
-    [remoteTriggers[0].BTTUUID],
+    [remote[0].BTTUUID],
   )
 
   world.file = JSON.stringify(exportOf(preset))
@@ -292,28 +330,28 @@ test("a trigger that stays off fails, and says so", async () => {
   await settled()
   world.file = held
   await pass(1)
-  const [{ BTTUUID: id }] = remoteTriggers
-  assert.equal(world.outcome, `BetterTouchTool did not take the preset Test: trigger ${id} is switched off`)
+  assert.equal(world.outcome, "BetterTouchTool did not take the preset Test: remote button tapup is switched off")
 })
 
 test("a condition is imported encoded, and compared as text", async () => {
-  const applied = presetOf("Test", [scroll("up", { whileHolding: 8 }, sendKeys("-", "cmd"))])
+  const applied = [scroll("up", { whileHolding: 8 }, sendKeys("-", "cmd"))]
   const { world, pass } = setUp({ applied })
   await settled()
   assert.equal(triggersOf(world.imported)[0].BTTTriggerConditionsData, "archive")
 
-  world.file = JSON.stringify(exportOf(applied))
+  world.file = JSON.stringify(exportOf(presetOf("Test", [applied[0].trigger])))
   await pass(1)
   assert.equal(world.outcome, "applied")
 })
 
 test("the icon is hidden only of the triggers that ask for it, and with none of them nothing is sent", async () => {
   const [hidden, shown] = remoteTriggers
-  const mixed = setUp({ applied: presetOf("Test", [hidden, { ...shown, BTTEnabled: 1 }]) })
+  const withIcon = { ...shown, trigger: { ...shown.trigger, BTTEnabled: 1 } }
+  const mixed = setUp({ applied: [hidden, withIcon] })
   await settled()
-  assert.deepEqual(mixed.world.iconless, [hidden.BTTUUID])
+  assert.deepEqual(mixed.world.iconless, [hidden.trigger.BTTUUID])
 
-  const none = setUp({ applied: presetOf("Test", [{ ...shown, BTTEnabled: 1 }]) })
+  const none = setUp({ applied: [withIcon] })
   await settled()
   assert.deepEqual(none.world.steps, ["export Test", "import", "export Test"])
 })
@@ -321,11 +359,11 @@ test("the icon is hidden only of the triggers that ask for it, and with none of 
 test("a preset that BetterTouchTool holds differently fails, and says what is wrong", async () => {
   const { world, pass } = setUp()
   const exported = exportOf(preset)
-  const [missing] = triggersOf(exported).splice(0, 1)
+  triggersOf(exported).splice(0, 1)
   await settled()
   world.file = JSON.stringify(exported)
   await pass(1)
-  assert.equal(world.outcome, `BetterTouchTool did not take the preset Test: trigger ${missing.BTTUUID} is missing`)
+  assert.equal(world.outcome, "BetterTouchTool did not take the preset Test: remote button tapup is missing")
 })
 
 test("an export that never comes fails after 5 seconds", async () => {

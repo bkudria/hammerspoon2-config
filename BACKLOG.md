@@ -8,7 +8,6 @@ Remove resolved items in the same commit that resolves them.
 
 - Detect a condition added to a trigger that should always fire. The comparison checks a condition only when the config supplies one.
 - Consider comparing the parts of each preset that affect behavior, filling in BetterTouchTool's defaults as the export is read. Weigh that against a few specific checks in `presetProblems`. Ignore incidental metadata and the order of triggers, preserve the order of actions within each trigger, and use the same rules before and after an import.
-- Say what differs when a trigger fails verification. A message naming the button and the changed shortcut or condition would save looking up a UUID and comparing two presets by hand.
 - Check how to give two triggers of the same type distinct, stable IDs. A press and a release of the same mouse button get the same UUID today. The current bindings have distinct IDs, so rejecting a collision before import may be enough until both are wanted.
 - Test against a small, sanitized export from BetterTouchTool. The test helper builds its export from the expected triggers and assumes each has actions, which the mouse settings lack. A real export would also show which defaults BetterTouchTool omits and which fields it adds.
 - Measure the five seconds allowed for an export by elapsed time. Adding 0.05 for each wait takes 101 waits and leaves out time spent reading the file or waiting for a late timer.
