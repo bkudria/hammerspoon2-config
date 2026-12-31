@@ -43,7 +43,6 @@ Remove resolved items in the same commit that resolves them.
 - Check how to give two triggers of the same type distinct, stable IDs. A press and a release of the same mouse button get the same UUID today. The current bindings have distinct IDs, so rejecting a collision before import may be enough until both are wanted.
 - Test against a small, sanitized export from BetterTouchTool. The test helper builds its export from the expected triggers and assumes each has actions, which the mouse settings lack. A real export would also show which defaults BetterTouchTool omits and which fields it adds.
 - Measure the five seconds allowed for an export by elapsed time. Adding 0.05 for each wait takes 101 waits and leaves out time spent reading the file or waiting for a late timer.
-- Keep an earlier export from being read as a new one if cleanup fails. Consider a fresh path for each import and export, and report a failure to remove a temporary file without hiding the original error.
 
 ## Sessions and the deck
 

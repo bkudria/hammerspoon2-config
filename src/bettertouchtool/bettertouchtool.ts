@@ -1,5 +1,6 @@
 import { runAppleScript, runJavaScriptForAutomation } from "../applescript"
 import { encodingScript, withConditions } from "./conditions"
+import { removeFile, removingAfter } from "./files"
 import {
   type Exported,
   isExportOf,
@@ -108,12 +109,9 @@ export async function startBetterTouchTool(name: string, triggers: NamedTrigger[
   const directory = hs.fs.tempDirectory()
   const importPath = `${directory}hammerspoon2-config-import.bttpreset`
   const exportPath = `${directory}hammerspoon2-config-export.bttpreset`
-  const clear = (path: string): void => {
-    if (hs.fs.exists(path)) hs.fs.deletePath(path)
-  }
 
-  try {
-    await applyPreset(name, triggers, {
+  await removingAfter([importPath, exportPath], hs.fs, () =>
+    applyPreset(name, triggers, {
       isRunning: () => hs.application.matchingBundleID(bundleID) !== null,
       encodeCondition: async (condition) => `${await runJavaScriptForAutomation(encodingScript(condition))}`,
       importPreset: async (json) => {
@@ -131,15 +129,12 @@ export async function startBetterTouchTool(name: string, triggers: NamedTrigger[
       },
       exportPreset: async (presetName) => {
         // An earlier export would be taken for this one
-        clear(exportPath)
+        removeFile(exportPath, hs.fs)
         await tell(`export_preset "${presetName}" outputPath "${exportPath}" without compress and includeSettings`)
       },
       readExport: () => (hs.fs.exists(exportPath) ? hs.fs.read(exportPath) : null),
       wait: (seconds) => new Promise((resolve) => void hs.timer.doAfter(seconds, resolve)),
       log: (message) => console.log(message),
-    })
-  } finally {
-    clear(importPath)
-    clear(exportPath)
-  }
+    }),
+  )
 }

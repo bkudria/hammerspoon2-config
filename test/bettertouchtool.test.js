@@ -4,6 +4,7 @@ const test = require("node:test")
 const assert = require("node:assert/strict")
 const { applyPreset } = require("../out/src/bettertouchtool/bettertouchtool")
 const { haptic, sendKeys } = require("../out/src/bettertouchtool/actions")
+const { removeFile, removingAfter } = require("../out/src/bettertouchtool/files")
 const { namesOf, presetOf, presetProblems, switchedOffTriggers } = require("../out/src/bettertouchtool/preset")
 const { remoteTriggers } = require("../out/src/bettertouchtool/remotetriggers")
 const { mouseButton, mouseSettings, on, scroll } = require("../out/src/bettertouchtool/triggers")
@@ -391,4 +392,45 @@ test("with BetterTouchTool not running, the preset is left alone, and that is lo
   assert.equal(world.outcome, "applied")
   assert.deepEqual(world.steps, [])
   assert.deepEqual(world.logs, ["BetterTouchTool is not running, so the preset Test was not applied"])
+})
+
+// Files by their paths, of which those that are stuck can't be deleted
+function filesWith({ paths, stuck = [] }) {
+  const held = new Set(paths)
+  return {
+    held,
+    exists: (path) => held.has(path),
+    deletePath: (path) => !stuck.includes(path) && held.delete(path),
+  }
+}
+
+test("a file is removed if it is there, and one that can't be is an error", () => {
+  const files = filesWith({ paths: ["old", "stuck"], stuck: ["stuck"] })
+  removeFile("old", files)
+  removeFile("missing", files)
+  assert.deepEqual([...files.held], ["stuck"])
+  assert.throws(() => removeFile("stuck", files), /could not remove stuck/)
+})
+
+test("the files are removed after the work, whether or not it failed", async () => {
+  for (const work of [async () => {}, () => Promise.reject(new Error("the work failed"))]) {
+    const files = filesWith({ paths: ["import", "export"] })
+    await removingAfter(["import", "export"], files, work, assert.fail).catch(() => {})
+    assert.deepEqual([...files.held], [])
+  }
+})
+
+test("a file that can't be removed after the work is reported, and hides no error of the work", async () => {
+  const files = filesWith({ paths: ["import", "export"], stuck: ["import"] })
+  const reported = []
+  const report = (message) => reported.push(message)
+  const failing = () => Promise.reject(new Error("the work failed"))
+
+  await assert.rejects(removingAfter(["import", "export"], files, failing, report), /the work failed/)
+  assert.deepEqual([...files.held], ["import"])
+  assert.equal(reported.length, 1)
+  assert.match(reported[0], /could not remove import/)
+
+  await removingAfter(["import"], files, async () => {}, report)
+  assert.equal(reported.length, 2)
 })
