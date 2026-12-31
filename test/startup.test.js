@@ -4,6 +4,11 @@ const test = require("node:test")
 const assert = require("node:assert/strict")
 const { reportStartup, startModules, startupProblems } = require("../out/src/startup")
 
+// An error as Hammerspoon 2 throws it: its stack holds the frames alone, without the message.
+function errorWithStack(message, stack = "") {
+  return Object.assign(new Error(message), { stack })
+}
+
 // A clock that moves on by the given nanoseconds each time it is read.
 function steppingClock(...steps) {
   let now = 0
@@ -56,7 +61,7 @@ test("a start in which every key bound and every module started has no problems"
 test("the problems of a start are those of its keys, then each module that failed with why", () => {
   const starts = [
     { status: "started", name: "clock", microseconds: 3 },
-    { status: "failed", name: "cloak", microseconds: 12_804, error: new Error("Deliberate failure") },
+    { status: "failed", name: "cloak", microseconds: 12_804, error: errorWithStack("Deliberate failure") },
   ]
   assert.deepEqual(startupProblems(["Could not bind Hyper f25 (Open Chrome)"], starts), [
     "Could not bind Hyper f25 (Open Chrome)",
@@ -81,6 +86,29 @@ test("a module that fails in the background finishes with why", async () => {
   assert.deepEqual(await start.finished, { status: "failed", name: "clipboard", microseconds: 5000, error: failure })
 })
 
+test("a module that failed with an error is reported with its stack trace, on lines of its own", () => {
+  const stack = "showCloak@file:///config/out/src/cloak.js:16:18\n@"
+  const failed = {
+    status: "failed",
+    name: "cloak",
+    microseconds: 12,
+    error: errorWithStack("Deliberate failure", stack),
+  }
+  assert.deepEqual(startupProblems([], [failed]), [
+    `cloak failed to start after 12 µs: Error: Deliberate failure\n${stack}`,
+  ])
+})
+
+test("a module that failed with an error without a stack, or with something else, is reported on one line", () => {
+  const failed = (error) => ({ status: "failed", name: "cloak", microseconds: 12, error })
+  const starts = [failed(errorWithStack("Deliberate failure")), failed("a reason"), failed(null)]
+  assert.deepEqual(startupProblems([], starts), [
+    "cloak failed to start after 12 µs: Error: Deliberate failure",
+    "cloak failed to start after 12 µs: a reason",
+    "cloak failed to start after 12 µs: null",
+  ])
+})
+
 // Keeps what a report does, in order, and apart from that what it publishes.
 function recordingSigns() {
   const seen = []
@@ -99,7 +127,7 @@ function recordingSigns() {
 
 test("a report lists what started and every problem, and raises the alarm once", () => {
   const { seen, signs } = recordingSigns()
-  const failed = { status: "failed", name: "cloak", microseconds: 12, error: new Error("Deliberate failure") }
+  const failed = { status: "failed", name: "cloak", microseconds: 12, error: errorWithStack("Deliberate failure") }
   reportStartup(["Could not bind Hyper b"], [{ status: "started", name: "clock", microseconds: 3 }, failed], signs)
   assert.deepEqual(seen, [
     "log: Started clock in 3 µs",
@@ -127,7 +155,7 @@ test("a module still starting is reported as started only once it is ready, with
 test("a failure in the background raises the alarm, and the other modules have started", async () => {
   const { seen, signs } = recordingSigns()
   const starts = startModules(
-    { clipboard: () => Promise.reject(new Error("Deliberate failure")), clock: () => {} },
+    { clipboard: () => Promise.reject(errorWithStack("Deliberate failure")), clock: () => {} },
     steppingClock(0, 0, 3_000, 5_000_000),
   )
   reportStartup([], starts, signs)

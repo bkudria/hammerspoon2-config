@@ -41,16 +41,17 @@ Output:
   After a load with errors, those errors on standard error, and a line that
   points to the console when some of them could not be read.
   After a failed load, the errors that Hammerspoon 2 logged, on standard
-  error: the exception and its stack trace. A stack trace gives positions in
-  the compiled files under out/, and for a required file the line is one too
-  high. The position in the TypeScript follows in parentheses, unless the
-  file has no source map that gives it.
+  error: the exception and its stack trace.
   When a module is still starting at the timeout, its name and the errors
   logged so far, on standard error. The rest of the config is running.
   When the load didn't end in time, that and the errors logged so far, on
   standard error.
   When hs2 fails, what it wrote, on standard error and without color. If the
   timeout cuts the last call short, what the call before it wrote is shown.
+  A stack trace, of a failed load or of a module that failed to start, gives
+  positions in the compiled files under out/, and for a required file the line
+  is one too high. The position in the TypeScript follows in parentheses,
+  unless the file has no source map that gives it.
 
 Exit status:
   0  The config loaded without errors.

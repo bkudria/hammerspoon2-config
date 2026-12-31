@@ -10,6 +10,7 @@
 ## Stack traces
 
 - Source maps are ignored, so positions are in the compiled JavaScript.
+- An error's `stack` holds the frames alone. Unlike in Node, it doesn't start with the message, so log both.
 - In a required file, every line number is one too high, because `require` puts a line before the file's own. In `init.js` the numbers are exact.
 
 ## Callbacks

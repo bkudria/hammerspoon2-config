@@ -57,13 +57,19 @@ export function startModules(
   })
 }
 
+// What was thrown, followed by its stack trace if it has one. In Hammerspoon 2 the trace doesn't repeat the message.
+function withStack(error: unknown): string {
+  const stack = error instanceof Error ? error.stack : undefined
+  return stack ? `${error}\n${stack}` : `${error}`
+}
+
 // What went wrong as the config started: the problems of its keys, then each module that failed
 export function startupProblems(keyProblems: string[], starts: Finished[]): string[] {
   return [
     ...keyProblems,
     ...starts
       .filter((start) => start.status === "failed")
-      .map(({ name, microseconds, error }) => `${name} failed to start after ${microseconds} µs: ${error}`),
+      .map(({ name, microseconds, error }) => `${name} failed to start after ${microseconds} µs: ${withStack(error)}`),
   ]
 }
 
