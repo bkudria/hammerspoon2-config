@@ -1,6 +1,7 @@
 import { runAppleScript, runJavaScriptForAutomation } from "../applescript"
 import { encodingScript, withConditions } from "./conditions"
 import {
+  type Exported,
   isExportOf,
   type Preset,
   presetOf,
@@ -38,7 +39,7 @@ function parsed(json: string | null): { value: unknown } | null {
 
 // What BetterTouchTool holds now. It can answer that it has exported a preset a few milliseconds before the whole file
 // is there. An export in an unknown form is an error, as taking it for an empty preset would have the real one replaced.
-async function heldPreset(name: string, { exportPreset, readExport, wait }: Means): Promise<unknown> {
+async function heldPreset(name: string, { exportPreset, readExport, wait }: Means): Promise<Exported> {
   await exportPreset(name)
   for (let waited = 0; waited < exportSeconds; waited += pollSeconds) {
     const found = parsed(readExport())

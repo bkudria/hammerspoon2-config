@@ -47,45 +47,61 @@ function holds(actual: unknown, wanted: unknown): boolean {
   return Object.entries(wanted).every(([key, value]) => holds(actual[key], value))
 }
 
-function listIn(holder: unknown, key: string): unknown[] {
-  const list = isObject(holder) ? holder[key] : undefined
-  return Array.isArray(list) ? list : []
+// An export in a form that can be compared. What its triggers hold is unknown.
+export interface Exported {
+  BTTPresetContent: { BTTAppBundleIdentifier: string; BTTTriggers: unknown[] }[]
 }
 
-function triggersIn(preset: unknown): unknown[] {
-  return listIn(preset, "BTTPresetContent").flatMap((app) => listIn(app, "BTTTriggers"))
+interface Placed {
+  app: string
+  id: unknown
+  trigger: unknown
 }
 
-function triggersByID(preset: unknown): Map<unknown, unknown> {
-  return new Map(triggersIn(preset).map((trigger) => [isObject(trigger) ? trigger.BTTUUID : undefined, trigger]))
+// Each trigger with the app that it belongs to
+function placedTriggers({ BTTPresetContent: apps }: Exported): Placed[] {
+  return apps.flatMap(({ BTTAppBundleIdentifier: app, BTTTriggers: triggers }) =>
+    triggers.map((trigger) => ({ app, id: isObject(trigger) ? trigger.BTTUUID : undefined, trigger })),
+  )
 }
 
-// Whether this is an export of the preset of that name, in a form that can be compared. For a name that BetterTouchTool
-// doesn't have, it exports an empty list and no name.
-export function isExportOf(name: string, exported: unknown): boolean {
+function isAppWithTriggers(app: unknown): boolean {
+  return isObject(app) && typeof app.BTTAppBundleIdentifier === "string" && Array.isArray(app.BTTTriggers)
+}
+
+// Whether this is an export of the preset of that name. For a name that BetterTouchTool doesn't have, it exports an empty
+// list and no name.
+export function isExportOf(name: string, exported: unknown): exported is Exported {
   if (!isObject(exported)) return false
   const { BTTPresetName: exportedName, BTTPresetContent: apps } = exported
   if (!Array.isArray(apps)) return false
   if (exportedName === undefined) return apps.length === 0
-  return exportedName === name && apps.every((app) => isObject(app) && Array.isArray(app.BTTTriggers))
+  return exportedName === name && apps.every(isAppWithTriggers)
 }
 
 // BetterTouchTool leaves BTTEnabled2 out of a trigger that is on
-export function switchedOffTriggers(exported: unknown): Trigger[] {
-  return triggersIn(exported).filter((trigger): trigger is Trigger => isObject(trigger) && trigger.BTTEnabled2 === 0)
+export function switchedOffTriggers(exported: Exported): Trigger[] {
+  return placedTriggers(exported)
+    .map(({ trigger }) => trigger)
+    .filter((trigger): trigger is Trigger => isObject(trigger) && trigger.BTTEnabled2 === 0)
+}
+
+// How the triggers with the ID of the one wanted differ from it, or null
+function problemOf({ app, id, trigger }: Placed, found: Placed[]): string | null {
+  const [only, ...others] = found
+  if (!only) return `trigger ${id} is missing`
+  if (others.length > 0) return `trigger ${id} is there ${found.length} times`
+  if (only.app !== app) return `trigger ${id} belongs to ${only.app}`
+  return holds(only.trigger, trigger) ? null : `trigger ${id} differs`
 }
 
 // How the triggers of an exported preset differ from those wanted, apart from being switched off
-export function presetProblems(wanted: Preset, exported: unknown): string[] {
-  const actualTriggers = triggersByID(exported)
-  const wantedTriggers = triggersByID(wanted)
+export function presetProblems(wanted: Preset, exported: Exported): string[] {
+  const actualTriggers = Map.groupBy(placedTriggers(exported), ({ id }) => id)
+  const wantedTriggers = placedTriggers(wanted)
+  const wantedIDs = new Set(wantedTriggers.map(({ id }) => id))
   return [
-    ...[...wantedTriggers].flatMap(([id, trigger]) => {
-      if (!actualTriggers.has(id)) return [`trigger ${id} is missing`]
-      return holds(actualTriggers.get(id), trigger) ? [] : [`trigger ${id} differs`]
-    }),
-    ...[...actualTriggers.keys()]
-      .filter((id) => !wantedTriggers.has(id))
-      .map((id) => `trigger ${id} was not asked for`),
+    ...wantedTriggers.flatMap((placed) => problemOf(placed, actualTriggers.get(placed.id) ?? []) ?? []),
+    ...[...actualTriggers.keys()].filter((id) => !wantedIDs.has(id)).map((id) => `trigger ${id} was not asked for`),
   ]
 }

@@ -85,6 +85,29 @@ test("a trigger that is missing, differs or was not asked for is a problem", () 
   ])
 })
 
+test("a trigger that was moved to another app is a problem, which names the app", () => {
+  const exported = exportOf(preset)
+  const [, finder] = exported.BTTPresetContent
+  const [moved] = triggersOf(exported).splice(0, 1)
+  finder.BTTTriggers.push(moved)
+  assert.deepEqual(presetProblems(preset, exported), [`trigger ${moved.BTTUUID} belongs to com.apple.finder`])
+})
+
+test("a trigger that is there more than once is a problem, in one app or in several, even when each is as wanted", () => {
+  for (const app of [0, 1]) {
+    const exported = exportOf(preset)
+    const [repeated] = triggersOf(exported)
+    exported.BTTPresetContent[app].BTTTriggers.push(structuredClone(repeated))
+    assert.deepEqual(presetProblems(preset, exported), [`trigger ${repeated.BTTUUID} is there 2 times`])
+  }
+})
+
+test("a trigger that was not asked for is one problem, however often it is there", () => {
+  const exported = exportOf(preset)
+  triggersOf(exported).push({ BTTUUID: "extra" }, { BTTUUID: "extra" })
+  assert.deepEqual(presetProblems(preset, exported), ["trigger extra was not asked for"])
+})
+
 test("a trigger with another action added differs", () => {
   const exported = exportOf(preset)
   const [trigger] = triggersOf(exported)
@@ -121,11 +144,6 @@ test("an entry of an export that is no trigger was not asked for", () => {
   const exported = exportOf(preset)
   triggersOf(exported).push(null)
   assert.deepEqual(presetProblems(preset, exported), ["trigger undefined was not asked for"])
-})
-
-test("an export that is not a preset is missing every trigger", () => {
-  for (const exported of [null, {}, { BTTPresetContent: "none" }, { BTTPresetContent: [null, {}] }])
-    assert.equal(presetProblems(preset, exported).length, remoteTriggers.length)
 })
 
 // A BetterTouchTool that holds no preset at first. Its export after an import is there only once the test says so.
@@ -209,7 +227,8 @@ test("an export in an unknown form fails, and the preset is left alone", async (
     { BTTPresetName: "Test" },
     { BTTPresetName: "Test", BTTPresetContent: "none" },
     { BTTPresetName: "Test", BTTPresetContent: [null] },
-    { BTTPresetName: "Test", BTTPresetContent: [{ BTTAppName: "Global" }] },
+    { BTTPresetName: "Test", BTTPresetContent: [{ BTTAppBundleIdentifier: "BT.G" }] },
+    { BTTPresetName: "Test", BTTPresetContent: [{ BTTTriggers: [] }] },
     { BTTPresetName: "Another", BTTPresetContent: [] },
     { BTTPresetContent: exportOf(preset).BTTPresetContent },
   ]
