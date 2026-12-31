@@ -8,5 +8,5 @@ export interface App {
   // Taken whenever the app is running, before the app in front
   buttonsWhileRunning?: Buttons
   // What the app's own key does while the app is in front
-  whenFrontmost?: () => void
+  whenFrontmost?: () => void | Promise<void>
 }

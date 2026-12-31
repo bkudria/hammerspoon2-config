@@ -21,6 +21,6 @@ export function openApp(app: App): HyperAction {
   }
 }
 
-export function actionWhenFrontmost(app: App, frontBundleID: string | null): (() => void) | null {
+export function actionWhenFrontmost(app: App, frontBundleID: string | null): NonNullable<App["whenFrontmost"]> | null {
   return frontBundleID === app.bundleID ? (app.whenFrontmost ?? null) : null
 }

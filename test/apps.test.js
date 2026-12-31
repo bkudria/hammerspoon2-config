@@ -16,7 +16,7 @@ test("an app's key has no action of its own while another app is in front, or no
   assert.equal(actionWhenFrontmost(apps.chrome, null), null)
 })
 
-test("only Chrome has an action for its key while it is in front", () => {
+test("only Chrome and iTerm have an action for their key while they are in front", () => {
   const names = Object.keys(apps).filter((name) => actionWhenFrontmost(apps[name], apps[name].bundleID))
-  assert.deepEqual(names, ["chrome"])
+  assert.deepEqual(names, ["chrome", "iterm"])
 })

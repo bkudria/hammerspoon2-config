@@ -1,7 +1,7 @@
 import { type After, createDelay, doAfter } from "../delay"
 import { createLevel, type Level, type Reading } from "./level"
 import { createListener } from "./listener"
-import { createQueue } from "./queue"
+import { createQueue } from "../queue"
 import { reportError } from "../report"
 import { createSharedRead } from "./sharedread"
 

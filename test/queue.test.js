@@ -2,7 +2,7 @@
 
 const test = require("node:test")
 const assert = require("node:assert/strict")
-const { createQueue } = require("../out/src/deck/queue")
+const { createQueue } = require("../out/src/queue")
 
 test("a task starts only when the one before it has ended, and each gets its own result", async () => {
   const inTurn = createQueue()

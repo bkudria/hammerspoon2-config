@@ -129,6 +129,7 @@ The cloak is a black cover over one screen, the OLED, named by its `uuid`.
 - A reading that fails leaves the sessions as they were last read, and stale, until one succeeds. It is logged, and the failures after it are not, until a reading has succeeded.
 - Stale sessions can be dismissed. There are then none until a reading succeeds.
 - A jump to a session shows its tab in iTerm, and then brings iTerm forward.
+- iTerm's key, with iTerm already in front, jumps to the session after the one in front: in the order of urgency, then those that are working, or have any other status with no place in that order, and then from the most urgent again. From a tab whose session isn't in the list it goes to the most urgent. With no other session it does nothing. Quick presses each go one session further.
 
 ## The deck
 

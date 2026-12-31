@@ -1,4 +1,4 @@
-import { iterm } from "./apps/iterm"
+import { listFromIterm } from "./it2"
 import { reportError } from "./report"
 
 // A Claude Code session that iTerm keeps a status for
@@ -176,35 +176,6 @@ export function createSessions({ read, every, isRepository, reportFailure = repo
       void readUnlessReading()
     },
   }
-}
-
-const answerSeconds = 10
-
-// iTerm's command-line tool, which comes inside the app
-function it2(): string {
-  const app = hs.application.pathForBundleID(iterm.bundleID)
-  if (!app) throw new Error("iTerm is not installed")
-  return `${app.replace(/\/$/, "")}/Contents/Resources/utilities/it2`
-}
-
-async function listFromIterm(): Promise<string> {
-  // With iTerm not running there are no sessions
-  if (!hs.application.matchingBundleID(iterm.bundleID)) return "[]"
-
-  const { stdout } = await hs.task.runAsync(
-    it2(),
-    ["session", "list", "--json", "--format", "\\(session.status)|\\(session.jobName)|\\(session.path)"],
-    {
-      timeout: answerSeconds,
-    },
-  )
-  return stdout
-}
-
-// Shows the session's tab, and then brings iTerm forward, which its own tool doesn't
-export async function focusSession(id: string): Promise<void> {
-  await hs.task.runAsync(it2(), ["session", "focus", id], { timeout: answerSeconds })
-  await hs.application.launchOrFocus(iterm.bundleID)
 }
 
 export const sessions = createSessions({
