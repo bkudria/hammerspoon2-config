@@ -60,6 +60,16 @@ function triggersByID(preset: unknown): Map<unknown, unknown> {
   return new Map(triggersIn(preset).map((trigger) => [isObject(trigger) ? trigger.BTTUUID : undefined, trigger]))
 }
 
+// Whether this is an export of the preset of that name, in a form that can be compared. For a name that BetterTouchTool
+// doesn't have, it exports an empty list and no name.
+export function isExportOf(name: string, exported: unknown): boolean {
+  if (!isObject(exported)) return false
+  const { BTTPresetName: exportedName, BTTPresetContent: apps } = exported
+  if (!Array.isArray(apps)) return false
+  if (exportedName === undefined) return apps.length === 0
+  return exportedName === name && apps.every((app) => isObject(app) && Array.isArray(app.BTTTriggers))
+}
+
 // BetterTouchTool leaves BTTEnabled2 out of a trigger that is on
 export function switchedOffTriggers(exported: unknown): Trigger[] {
   return triggersIn(exported).filter((trigger): trigger is Trigger => isObject(trigger) && trigger.BTTEnabled2 === 0)

@@ -1,6 +1,14 @@
 import { runAppleScript, runJavaScriptForAutomation } from "../applescript"
 import { encodingScript, withConditions } from "./conditions"
-import { type Preset, presetOf, presetProblems, switchedOffTriggers, type Trigger, triggersWithoutIcon } from "./preset"
+import {
+  isExportOf,
+  type Preset,
+  presetOf,
+  presetProblems,
+  switchedOffTriggers,
+  type Trigger,
+  triggersWithoutIcon,
+} from "./preset"
 
 const bundleID = "com.hegenberg.BetterTouchTool"
 const pollSeconds = 0.05
@@ -29,12 +37,15 @@ function parsed(json: string | null): { value: unknown } | null {
 }
 
 // What BetterTouchTool holds now. It can answer that it has exported a preset a few milliseconds before the whole file
-// is there. For a preset that it doesn't have, the export holds no triggers.
+// is there. An export in an unknown form is an error, as taking it for an empty preset would have the real one replaced.
 async function heldPreset(name: string, { exportPreset, readExport, wait }: Means): Promise<unknown> {
   await exportPreset(name)
   for (let waited = 0; waited < exportSeconds; waited += pollSeconds) {
     const found = parsed(readExport())
-    if (found) return found.value
+    if (found) {
+      if (isExportOf(name, found.value)) return found.value
+      throw new Error(`BetterTouchTool exported the preset ${name} in a form that this config does not know`)
+    }
     await wait(pollSeconds)
   }
   throw new Error(`BetterTouchTool did not export the preset ${name}`)

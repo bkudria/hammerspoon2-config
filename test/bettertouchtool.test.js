@@ -129,7 +129,7 @@ test("an export that is not a preset is missing every trigger", () => {
 })
 
 // A BetterTouchTool that holds no preset at first. Its export after an import is there only once the test says so.
-const nothingHeld = JSON.stringify({ BTTPresetContent: [] })
+const nothingHeld = JSON.stringify({ BTTPresetContent: [], BTTPresetSnapAreas: [] })
 function setUp({ running = true, importPreset = async () => {}, applied = preset, held = nothingHeld } = {}) {
   const clock = createTestClock()
   const world = { steps: [], file: null, logs: [], outcome: "applying" }
@@ -191,6 +191,42 @@ test("a preset that BetterTouchTool already holds is not imported again", async 
   await settled()
   assert.equal(world.outcome, "applied")
   assert.deepEqual(world.steps, ["export Test"])
+})
+
+test("a preset held without any triggers is imported", async () => {
+  const { world } = setUp({ held: JSON.stringify({ BTTPresetName: "Test", BTTPresetContent: [] }) })
+  await settled()
+  assert.deepEqual(world.steps.slice(0, 2), ["export Test", "import"])
+})
+
+const notUnderstood = "BetterTouchTool exported the preset Test in a form that this config does not know"
+
+test("an export in an unknown form fails, and the preset is left alone", async () => {
+  const unknown = [
+    null,
+    [],
+    {},
+    { BTTPresetName: "Test" },
+    { BTTPresetName: "Test", BTTPresetContent: "none" },
+    { BTTPresetName: "Test", BTTPresetContent: [null] },
+    { BTTPresetName: "Test", BTTPresetContent: [{ BTTAppName: "Global" }] },
+    { BTTPresetName: "Another", BTTPresetContent: [] },
+    { BTTPresetContent: exportOf(preset).BTTPresetContent },
+  ]
+  for (const exported of unknown) {
+    const { world } = setUp({ held: JSON.stringify(exported) })
+    await settled()
+    assert.equal(world.outcome, notUnderstood, JSON.stringify(exported))
+    assert.deepEqual(world.steps, ["export Test"])
+  }
+})
+
+test("an export in an unknown form after an import fails too", async () => {
+  const { world, pass } = setUp()
+  await settled()
+  world.file = "{}"
+  await pass(1)
+  assert.equal(world.outcome, notUnderstood)
 })
 
 // The preset as BetterTouchTool holds it with its first trigger switched off
