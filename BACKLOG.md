@@ -4,10 +4,6 @@ What to consider next, one item at a time. Each item is to be considered anew: i
 
 Remove resolved items in the same commit that resolves them.
 
-## Windows
-
-- Reconsider `windowMove` and its tests. It mostly hands back the neighbor and the boolean it was given. Try inlining it or testing the decision that matters, whether to fill the other screen, keep the window's size or leave it alone.
-
 ## Configuration
 
 - See whether grouping the imports in `config.ts` by feature makes the long list easier to scan.
