@@ -19,15 +19,17 @@ Options:
 
 const compiled = /\.js(\.map)?$/
 
-// Gives the files that it removed, by their paths in the config's directory
-function clearLeftovers(directory) {
+// Says which files it removed, by their paths in the config's directory
+function clearLeftovers(directory, say) {
   const leftovers = fs
     .readdirSync(path.join(directory, "out"), { recursive: true })
     .filter((file) => compiled.test(file) && !fs.existsSync(path.join(directory, file.replace(compiled, ".ts"))))
     .map((file) => path.join("out", file))
     .toSorted()
-  for (const file of leftovers) fs.rmSync(path.join(directory, file))
-  return leftovers
+  for (const file of leftovers) {
+    fs.rmSync(path.join(directory, file))
+    say(`Removed ${file}, whose source is gone`)
+  }
 }
 
 function main(args) {
@@ -38,7 +40,7 @@ function main(args) {
     console.error(`clear-leftovers: unknown argument "${argument}"\nRun it with --help to see how it is used.`)
     process.exitCode = 2
   } else {
-    for (const file of clearLeftovers(path.join(__dirname, ".."))) console.log(`Removed ${file}, whose source is gone`)
+    clearLeftovers(path.join(__dirname, ".."), console.log)
   }
 }
 

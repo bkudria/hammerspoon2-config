@@ -19,6 +19,13 @@ function directoryWith(t, files) {
   return directory
 }
 
+// What it says as it clears the directory
+function clear(directory) {
+  const said = []
+  clearLeftovers(directory, (message) => said.push(message))
+  return said
+}
+
 const filesIn = (directory) =>
   fs
     .readdirSync(directory, { recursive: true, withFileTypes: true })
@@ -30,18 +37,21 @@ test("a compiled file goes with its map once its TypeScript has moved, and the o
   const kept = ["config.ts", "out/config.js", "out/config.js.map", "out/src/queue.js", "out/src/queue.js.map"]
   const directory = directoryWith(t, [...kept, "src/queue.ts", "out/src/deck/queue.js", "out/src/deck/queue.js.map"])
 
-  assert.deepEqual(clearLeftovers(directory), ["out/src/deck/queue.js", "out/src/deck/queue.js.map"])
+  assert.deepEqual(clear(directory), [
+    "Removed out/src/deck/queue.js, whose source is gone",
+    "Removed out/src/deck/queue.js.map, whose source is gone",
+  ])
   assert.deepEqual(filesIn(directory), [...kept, "src/queue.ts"].toSorted())
 })
 
 test("a map goes even when its compiled file has gone already", (t) => {
   const directory = directoryWith(t, ["out/src/old.js.map"])
-  assert.deepEqual(clearLeftovers(directory), ["out/src/old.js.map"])
+  assert.deepEqual(clear(directory), ["Removed out/src/old.js.map, whose source is gone"])
 })
 
 test("a file that the build doesn't write stays", (t) => {
   const directory = directoryWith(t, ["out/notes.txt"])
-  assert.deepEqual(clearLeftovers(directory), [])
+  assert.deepEqual(clear(directory), [])
   assert.deepEqual(filesIn(directory), ["out/notes.txt"])
 })
 
