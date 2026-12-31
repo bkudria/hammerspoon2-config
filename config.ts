@@ -12,7 +12,7 @@ import { toggleConsole } from "./src/console"
 import { followScreens, startDeck } from "./src/deck/deck"
 import { blank, clock, turningMeter } from "./src/deck/deckface"
 import type { Layer } from "./src/deck/decklayers"
-import { nudgeLights, sessionButtons } from "./src/deck/sessiontiles"
+import { createSessionButtons, nudgeLights, type SessionActions } from "./src/deck/sessiontiles"
 import { type HyperKeys, startHyper } from "./src/hyper"
 import { stroke } from "./src/keystrokes"
 import { startLinks } from "./src/links"
@@ -20,7 +20,7 @@ import { brightness, contrast } from "./src/deck/lunar"
 import { chooseMode } from "./src/mode"
 import { reportStartup, startModules } from "./src/startup"
 import { startRemote } from "./src/remote"
-import { startSessions } from "./src/sessions"
+import { focusSession, sessions, startSessions } from "./src/sessions"
 import { startTyper } from "./src/snippets/typer"
 import { volume } from "./src/deck/volume"
 import { maximize, moveToScreen } from "./src/window"
@@ -66,13 +66,13 @@ export const hyperKeys: HyperKeys = {
   down: ["Down, as the app in front means it", arrow("down")],
 }
 
-export const deckLayers: Layer[] = [
+export const deckLayers = (sessionActions: SessionActions): Layer[] => [
   { name: "dark", when: (deck) => deck.dark, backlight: 0, strip: blank, covers: ["buttons"] },
   { name: "touched", when: (deck) => deck.touched, backlight: 100 },
   { name: "turning", when: (deck) => deck.turning !== null, strip: turningMeter },
   { name: "nudged", when: nudgeLights, backlight: 100 },
   { name: "quiet", when: (deck) => deck.quiet, backlight: followScreens, strip: clock },
-  { name: "sessions", buttons: sessionButtons },
+  { name: "sessions", buttons: createSessionButtons(sessionActions) },
   {
     name: "base",
     dials: {
@@ -124,7 +124,7 @@ export function start(): void {
       clock: startHourlyTime,
       colortemp: () => startColorTemperature({ goldenHour: 6500, sunset: 4500, civilDusk: 3400, nauticalDusk: 3000 }),
       cloak: () => startCloaking({ uuid: "7AD41316-E066-4DC9-85A5-8BB89406EC5F" }),
-      deck: () => startDeck(deckLayers),
+      deck: () => startDeck(deckLayers({ jump: focusSession, dismiss: sessions.dismiss })),
       links: startLinks,
       remote: startRemote,
       sessions: startSessions,

@@ -16,10 +16,10 @@ const scene = (style = "dark", blink = false, slowBlink = blink) => ({
 // The buttons for these sessions, the sessions that their presses jumped to, and how often they dismissed them
 function buttonsFor(sessions, sessionsStale = false) {
   const pressed = { jumps: [], dismissals: 0 }
-  const buttons = createSessionButtons(
-    (id) => pressed.jumps.push(id),
-    () => pressed.dismissals++,
-  )({ sessions, sessionsStale })
+  const buttons = createSessionButtons({
+    jump: (id) => pressed.jumps.push(id),
+    dismiss: () => pressed.dismissals++,
+  })({ sessions, sessionsStale })
   return { buttons, pressed }
 }
 

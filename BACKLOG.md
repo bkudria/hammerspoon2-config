@@ -28,7 +28,6 @@ The history holds text and its formatting. What it could do next:
 
 ## Sessions and the deck
 
-- Give the configured deck tests control of the sessions its buttons act on. They supply the list shown, but the buttons still call the real `focusSession` and `sessions.dismiss`. Try passing both operations to `createSessionButtons` when assembling the config. Check that a press selects the right session and that a press after a failed reading dismisses the supplied stale list.
 - Consider remembering which folders hold a `.git` for the duration of one iTerm reading. Sessions in the same folder repeat the same filesystem checks every two seconds. A fresh cache each reading would pick up a repository created or removed in between.
 - Parse the result of a shared `lunar displays --json` reading once. Brightness and contrast already share the command, but each parses its output. Keep the rules about which changes need a later reading.
 - Would moving `createDisplay` and its types into `display.ts` make the canvases and the record of what was last sent easier to follow? Check that an unchanged face sends no images and a drawing that failed can be tried again.

@@ -3,7 +3,7 @@ import { block, buttonSize, textFont } from "./deckface"
 import { type Button, buttonNumbers, type DeckState, type LayerButtons } from "./decklayers"
 import { gruvbox, type Palette } from "./gruvbox"
 import { iconElements, type IconName } from "./icons"
-import { byUrgency, focusSession, type Ranked, type Session, sessions } from "../sessions"
+import { byUrgency, type Ranked, type Session } from "../sessions"
 
 interface Mark {
   // Fills the button
@@ -120,7 +120,7 @@ function tileOf(title: string, look: Look): HSCanvasElement[] {
 const titleOf = ({ folder, name }: Session): string => folder || name
 
 // The session's name over a fill in the color of its status, with the icon of its status, which jumps to it
-function sessionButton(session: Ranked, jump: Jump): Button {
+function sessionButton(session: Ranked, jump: SessionActions["jump"]): Button {
   const title = titleOf(session)
   return {
     label: title,
@@ -134,7 +134,7 @@ function sessionButton(session: Ranked, jump: Jump): Button {
 }
 
 // The same in one gray and without an icon, as its status may have changed since. It dismisses the stale sessions.
-function staleButton(session: Ranked, dismiss: () => void): Button {
+function staleButton(session: Ranked, dismiss: SessionActions["dismiss"]): Button {
   const title = titleOf(session)
   return {
     label: title,
@@ -146,10 +146,14 @@ function staleButton(session: Ranked, dismiss: () => void): Button {
   }
 }
 
-type Jump = (id: string) => void | Promise<unknown>
+// What a press does: jumps to the session, or dismisses them all when they are stale
+export interface SessionActions {
+  jump: (id: string) => void | Promise<unknown>
+  dismiss: () => void
+}
 
 // A button for each session that has one, the most urgent first
-export function createSessionButtons(jump: Jump, dismiss: () => void) {
+export function createSessionButtons({ jump, dismiss }: SessionActions) {
   return (reading: Reading): LayerButtons =>
     Object.fromEntries(
       shown(reading).map((session, index) => [
@@ -158,5 +162,3 @@ export function createSessionButtons(jump: Jump, dismiss: () => void) {
       ]),
     )
 }
-
-export const sessionButtons = createSessionButtons(focusSession, sessions.dismiss)

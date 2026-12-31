@@ -25,10 +25,10 @@ test("the config gives the keys that it binds", () => {
 })
 
 test("the config gives the layers that the deck starts with", () => {
-  const { deckLayers } = loadConfig()
+  const layers = loadConfig().deckLayers({ jump: () => {}, dismiss: () => {} })
   const state = { dark: true, touched: true, sessions: [] }
-  assert.equal(backlightOf(activeLayers(deckLayers, state)), 0)
-  assert.equal(backlightOf(activeLayers(deckLayers, { ...state, dark: false })), 100)
+  assert.equal(backlightOf(activeLayers(layers, state)), 0)
+  assert.equal(backlightOf(activeLayers(layers, { ...state, dark: false })), 100)
 })
 
 test("each of BetterTouchTool's triggers has an ID of its own", () => {
@@ -46,12 +46,17 @@ test("each of BetterTouchTool's triggers has a name of its own", () => {
 function configuredDeck() {
   const { now, after, pass } = createTestClock()
   const iterm = { sessions: [], stale: false, tell: () => {} }
+  const jumps = []
+  const dismiss = () => {
+    iterm.sessions = []
+    iterm.tell([])
+  }
   const watched = {
     current: () => iterm.sessions,
     stale: () => iterm.stale,
     watch: (listener) => (iterm.tell = listener),
   }
-  const deck = createDeck(loadConfig().deckLayers, {
+  const deck = createDeck(loadConfig().deckLayers({ jump: (id) => jumps.push(id), dismiss }), {
     surroundings: { app: null, mode: null, sessions: iterm.sessions, sessionsStale: iterm.stale },
     follow: (onChange, state) => followSessions(watched, onChange, state),
     createState: (onChange) => createOwnState(onChange, now, after),
@@ -59,12 +64,14 @@ function configuredDeck() {
   })
   const { gesture } = deck.connect()
   const answers = (slot) => bindingFor(deck.active(), slot)
-  const slot = { kind: "button", number: 1 }
   return {
-    pressButton1: () => {
+    press: (number) => {
+      const slot = { kind: "button", number }
       gesture(slot, "pressed")
       gesture(slot, "released")
     },
+    // The IDs of the sessions that were jumped to
+    jumps,
     // A reading of the sessions, with those of them that called in it
     read: (sessions, called = []) => {
       iterm.sessions = sessions
@@ -97,6 +104,25 @@ test("a session that is not working has a button, in the order of urgency, and g
   assert.deepEqual(labels(), ["three", "two", null])
   read([session("one", "waiting"), session("two", "idle"), session("three", "working")])
   assert.deepEqual(labels(), ["one", "two", null])
+})
+
+test("a press jumps to the session that the button shows", () => {
+  const { read, press, jumps } = configuredDeck()
+  read([session("one", "working"), session("two", "idle"), session("three", "waiting")])
+  press(2)
+  press(1)
+  press(3)
+  assert.deepEqual(jumps, ["two", "three"])
+})
+
+test("a press after a failed reading dismisses the sessions, and jumps to none", () => {
+  const { read, failToRead, press, label, jumps } = configuredDeck()
+  read([session("one", "waiting"), session("two", "idle")])
+  failToRead()
+  assert.deepEqual([1, 2].map(label), ["one", "two"])
+  press(2)
+  assert.deepEqual([1, 2].map(label), [null, null])
+  assert.deepEqual(jumps, [])
 })
 
 // With the screens' levels unknown, as they are here
@@ -203,9 +229,9 @@ test("a session with a status of no known kind has no button and starts no blink
 })
 
 test("a deck that was just touched keeps its full light through the blinks of a session that calls", () => {
-  const { shown, pressButton1, read, pass } = configuredDeck()
+  const { shown, press, read, pass } = configuredDeck()
   const waiting = session("one", "waiting")
-  pressButton1()
+  press(1)
   read([waiting], [waiting])
   pass(0.4)
   assert.equal(shown().backlight, light.full)
